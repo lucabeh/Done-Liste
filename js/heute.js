@@ -1,20 +1,22 @@
-// Hauptansicht "Heute": Aufgaben des Tages + Tageskalender mit Terminen und getrackter Zeit.
+// Hauptansicht "Heute": Aufgaben des Tages, Ziele, Tageskalender, Feierabend.
 import * as api from './api.js';
 import {
-  zustand, $, el, render, fehler, speicher, aufgabe, aufgabenAm, termineAm, istHeute, montag,
-  reihenfolgeAmEnde, reihenfolgeAmAnfang, sessionEnde, zeitAmTag, zeitImZeitraum,
+  zustand, $, el, render, fehler, speicher, aufgabe, aufgabenAm, istHeute, montag, istHandy,
+  reihenfolgeAmEnde, reihenfolgeAmAnfang, zeitAmTag, zeitImZeitraum, feierabendHeute, privatModus,
 } from './zustand.js';
-import { ausIso, plusTage, tagTitel, hhmm, minutenAusZeit, uhrzeit, dauerKurz } from './datum.js';
+import { ausIso, plusTage, tagTitel, hhmm, dauerKurz } from './datum.js';
 import { aufgabenKarte } from './karte.js';
 import { oeffneFokus } from './fokus.js';
-import { oeffneTermin, fuelleTypAuswahl } from './dialoge.js';
+import { fuelleTypAuswahl } from './dialoge.js';
+import { bloeckeAm, spanne, stundenLinien, tagesSpuren } from './kalender.js';
+import { zieleKarte } from './ziele.js';
 
-const PX_PRO_MIN = 1.1;
 let zuletztGescrollt = null;
 
 export function renderHeute() {
   const tag = zustand.tag;
   const d = ausIso(tag);
+  const feierabend = feierabendHeute();
 
   // ---------- Kopf ----------
   $('#h-datum').textContent = tagTitel(d);
@@ -23,6 +25,15 @@ export function renderHeute() {
   $('#h-std-tag-label').textContent = istHeute(tag) ? 'heute' : 'an dem Tag';
   const mo = montag();
   $('#h-std-woche').textContent = dauerKurz(zeitImZeitraum(mo.getTime(), plusTage(mo, 7).getTime()));
+  $('#h-feierabend').hidden = !istHeute(tag) || !!feierabend;
+
+  const banner = $('#h-privat-banner');
+  banner.hidden = !feierabend;
+  if (feierabend) {
+    $('#h-privat-text').textContent = `Feierabend seit ${hhmm(new Date(feierabend))}`;
+    $('#h-arbeit-zeigen').textContent = zustand.arbeitZeigen ? 'Arbeit ausblenden' : 'Arbeit zeigen';
+  }
+  document.body.classList.toggle('privat', privatModus());
 
   // ---------- Aufgaben ----------
   const alle = aufgabenAm(tag);
@@ -34,9 +45,9 @@ export function renderHeute() {
   liste.dataset.tag = tag;
   liste.replaceChildren(...offen.map((a) => aufgabenKarte(a)));
   $('#h-leer').hidden = offen.length > 0;
-  $('#h-leer').textContent = geschafft.length
-    ? 'Alles erledigt. Stark.'
-    : 'Noch nichts geplant. Tippe oben eine Aufgabe ein.';
+  $('#h-leer').textContent = privatModus()
+    ? 'Keine privaten Aufgaben. Genieß den Abend.'
+    : geschafft.length ? 'Alles erledigt. Stark.' : 'Noch nichts geplant. Tippe oben eine Aufgabe ein.';
 
   $('#h-geschafft').hidden = !geschafft.length;
   $('#h-geschafft-zahl').textContent = geschafft.length;
@@ -49,6 +60,12 @@ export function renderHeute() {
     el('span', { class: 'ohne-titel', onclick: () => oeffneFokus(a.id) }, a.titel),
     el('button', { type: 'button', onclick: () => holeAufTag(a.id) }, istHeute(tag) ? '→ Heute' : '→ Diesen Tag'),
   )));
+
+  // ---------- Ziele: abends oben, tagsüber rechts, am Handy unten ----------
+  const ziel = privatModus() ? '#h-ziele-oben' : istHandy() ? '#h-ziele-unten' : '#h-ziele-rechts';
+  for (const slot of ['#h-ziele-oben', '#h-ziele-unten', '#h-ziele-rechts']) {
+    $(slot).replaceChildren(...(slot === ziel ? [zieleKarte()] : []));
+  }
 
   renderKalender();
 }
@@ -63,16 +80,11 @@ async function holeAufTag(id) {
 }
 
 // ---------- Schnelleingabe ----------
-const neuForm = $('#h-neu-form');
-export function fokussiereSchnelleingabe() {
-  $('#h-neu').focus();
-}
-export function fuelleSchnellTyp() {
-  fuelleTypAuswahl($('#h-neu-typ'), speicher('typ'), 'Typ');
-}
+export const fokussiereSchnelleingabe = () => $('#h-neu').focus();
+export const fuelleSchnellTyp = () => fuelleTypAuswahl($('#h-neu-typ'), speicher('typ'), 'Typ');
 $('#h-neu-typ').addEventListener('change', (e) => speicher('typ', e.target.value));
+$('#h-neu-form').addEventListener('submit', (e) => e.preventDefault());
 
-neuForm.addEventListener('submit', (e) => e.preventDefault());
 $('#h-neu').addEventListener('keydown', async (e) => {
   if (e.key === 'Escape') { e.target.blur(); return; }
   if (e.key !== 'Enter') return;
@@ -83,7 +95,7 @@ $('#h-neu').addEventListener('keydown', async (e) => {
   const felder = {
     titel,
     typ_id: $('#h-neu-typ').value || null,
-    bereich: speicher('bereich') || 'beruflich',
+    bereich: privatModus() ? 'privat' : (speicher('bereich') || 'beruflich'),
     geplanter_tag: tag,
     reihenfolge: e.shiftKey ? reihenfolgeAmAnfang(tag) : reihenfolgeAmEnde(tag),
   };
@@ -100,72 +112,15 @@ $('#h-neu').addEventListener('keydown', async (e) => {
 // ---------- Tageskalender ----------
 export function renderKalender() {
   const tag = zustand.tag;
-  const t0 = ausIso(tag).getTime();
-  const t1 = plusTage(ausIso(tag), 1).getTime();
-
-  const termine = termineAm(tag).map((t) => ({ von: minutenAusZeit(t.start), bis: minutenAusZeit(t.ende), t }));
-  const sessions = zustand.sessions
-    .filter((s) => Date.parse(s.start) < t1 && sessionEnde(s) > t0)
-    .map((s) => ({
-      von: (Math.max(Date.parse(s.start), t0) - t0) / 60000,
-      bis: (Math.min(sessionEnde(s), t1) - t0) / 60000,
-      s,
-    }));
-  const jetzt = istHeute(tag) ? (Date.now() - t0) / 60000 : null;
-
-  let min = 7 * 60;
-  let max = 20 * 60;
-  for (const x of [...termine, ...sessions]) {
-    min = Math.min(min, Math.floor(x.von / 60) * 60);
-    max = Math.max(max, Math.ceil(x.bis / 60) * 60);
-  }
-  if (jetzt !== null) {
-    min = Math.min(min, Math.floor(jetzt / 60) * 60);
-    max = Math.max(max, Math.min(24 * 60, Math.ceil(jetzt / 60) * 60 + 60));
-  }
-  const y = (m) => (m - min) * PX_PRO_MIN;
-  const h = (von, bis) => Math.max(18, (bis - von) * PX_PRO_MIN - 2);
-
-  const linien = [];
-  for (let m = min; m <= max; m += 60) {
-    linien.push(el('div', { class: 'tk-linie', style: `top:${y(m)}px` },
-      el('span', {}, `${String(m / 60).padStart(2, '0')}:00`)));
-  }
-
-  const terminBloecke = termine.map(({ von, bis, t }) => el('div', {
-    class: `tk-block tk-termin bereich-${t.bereich}${bis - von < 35 ? ' klein' : ''}`,
-    style: `top:${y(von)}px;height:${h(von, bis)}px`,
-    title: `${uhrzeit(t.start)}–${uhrzeit(t.ende)} ${t.titel}`,
-    onclick: () => oeffneTermin(t.id),
-  }, el('b', {}, t.titel), el('span', {}, `${uhrzeit(t.start)}–${uhrzeit(t.ende)}`)));
-
-  const sessionBloecke = sessions.map(({ von, bis, s }) => {
-    const a = aufgabe(s.aufgabe_id);
-    const laeuft = !s.ende;
-    const zeit = `${hhmm(new Date(s.start))}–${laeuft ? 'jetzt' : hhmm(new Date(s.ende))}`;
-    return el('div', {
-      class: `tk-block tk-session bereich-${a?.bereich ?? 'beruflich'}${laeuft ? ' laeuft' : ''}${bis - von < 35 ? ' klein' : ''}`,
-      style: `top:${y(von)}px;height:${h(von, bis)}px`,
-      title: `${zeit} · ${a?.titel ?? ''}${s.konzentration ? ` · Konzentration ${s.konzentration}/5` : ''}${s.kommentar ? `\n„${s.kommentar}“` : ''}`,
-      onclick: () => a && oeffneFokus(a.id),
-    },
-      el('b', {}, a?.titel ?? 'Gelöschte Aufgabe'),
-      el('span', {}, zeit, s.konzentration ? ` · ${'●'.repeat(s.konzentration)}${'○'.repeat(5 - s.konzentration)}` : ''),
-    );
-  });
-
+  const b = bloeckeAm(tag);
+  const sp = spanne([b]);
   const koerper = $('#h-kalender-koerper');
-  koerper.style.height = `${y(max) + 8}px`;
-  koerper.replaceChildren(
-    ...linien,
-    el('div', { class: 'tk-spur tk-spur-termine' }, ...terminBloecke),
-    el('div', { class: 'tk-spur tk-spur-sessions' }, ...sessionBloecke),
-    jetzt !== null ? el('div', { class: 'tk-jetzt', style: `top:${y(jetzt)}px` }) : null,
-  );
+  koerper.style.height = `${sp.y(sp.max) + 8}px`;
+  koerper.replaceChildren(...stundenLinien(sp), ...tagesSpuren(b, sp));
 
   if (zuletztGescrollt !== tag) {
     zuletztGescrollt = tag;
-    const ziel = jetzt ?? Math.min(...[...termine, ...sessions].map((x) => x.von), 8 * 60);
-    $('#h-kalender-scroll').scrollTop = Math.max(0, y(ziel) - 120);
+    const ziel = b.jetzt ?? Math.min(...[...b.termine, ...b.getrackt].map((x) => x.von), 8 * 60);
+    $('#h-kalender-scroll').scrollTop = Math.max(0, sp.y(ziel) - 120);
   }
 }

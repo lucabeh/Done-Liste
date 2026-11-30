@@ -2,13 +2,15 @@
 import { db } from './db.js';
 import * as api from './api.js';
 import {
-  zustand, $, $$, render, setzeRender, speicher, fehler, istHandy, montag, aufgabe,
+  zustand, $, $$, render, setzeRender, speicher, fehler, istHandy, montag, aufgabe, aktivePause, privatModus,
 } from './zustand.js';
 import { iso, ausIso, heute, plusTage, montagDerWoche, dauerUhr } from './datum.js';
-import { starteTakt, pruefeNochDran, umschalten } from './timer.js';
+import { starteTakt, pruefeNochDran, pruefePausenErinnerung } from './timer.js';
 import { renderHeute, fokussiereSchnelleingabe, fuelleSchnellTyp } from './heute.js';
 import { renderWoche, beimTagKlick } from './woche.js';
-import { oeffneFokus, schliesseFokus, fokusOffen, fokusAufgabe, renderFokus } from './fokus.js';
+import { oeffneFokus, fokusOffen, renderFokus, fokusTaste, starteFokusPause } from './fokus.js';
+import { feierabendMachen, feierabendAufheben } from './feierabend.js';
+import { oeffneZieleVerwalten } from './ziele.js';
 import { oeffneAufgabe, oeffneTermin, oeffneTypen } from './dialoge.js';
 import { initDnd } from './dnd.js';
 
@@ -84,10 +86,27 @@ function renderAlles() {
   if (zustand.ansicht === 'heute') renderHeute(); else renderWoche();
   if (fokusOffen()) renderFokus();
 
+  $('.filter').classList.toggle('versteckt', privatModus());
+  renderPille();
+}
+
+/** Anzeige oben: laufender Timer oder laufende Pause */
+function renderPille() {
   const s = zustand.laufend;
-  $('#laufend-pill').hidden = !s;
-  $('#laufend-titel').textContent = s ? (aufgabe(s.aufgabe_id)?.titel ?? '') : '';
-  if (s) $('#laufend-zeit').textContent = dauerUhr(Date.now() - Date.parse(s.start));
+  const p = !s && aktivePause();
+  const pille = $('#laufend-pill');
+  const zeit = $('#laufend-zeit');
+  pille.hidden = !s && !p;
+  pille.classList.toggle('pause', !!p);
+  zeit.toggleAttribute('data-laufzeit', !!s);
+  zeit.toggleAttribute('data-countdown', !!p);
+  if (s) {
+    $('#laufend-titel').textContent = aufgabe(s.aufgabe_id)?.titel ?? '';
+    zeit.textContent = dauerUhr(Date.now() - Date.parse(s.start));
+  } else if (p) {
+    $('#laufend-titel').textContent = 'Pause';
+    zeit.textContent = dauerUhr(Date.parse(p.ende) - Date.now());
+  }
 }
 setzeRender(renderAlles);
 
@@ -102,6 +121,7 @@ async function starteApp() {
     await ladeWoche({ erzwingen: true });
     render();
     await pruefeNochDran();
+    pruefePausenErinnerung();
   } catch (e) {
     fehler(e, 'Laden fehlgeschlagen');
   }
@@ -144,7 +164,20 @@ $('#w-neu-ohne').addEventListener('click', () => oeffneAufgabe(null, ''));
 $('#btn-neuer-termin').addEventListener('click', () => oeffneTermin());
 $('#btn-typen').addEventListener('click', oeffneTypen);
 $('#fab').addEventListener('click', () => oeffneAufgabe(null, zustand.tag));
-$('#laufend-pill').addEventListener('click', () => zustand.laufend && oeffneFokus(zustand.laufend.aufgabe_id));
+$('#laufend-pill').addEventListener('click', () => {
+  if (zustand.laufend) oeffneFokus(zustand.laufend.aufgabe_id);
+  else if (aktivePause()?.aufgabe_id) oeffneFokus(aktivePause().aufgabe_id, { pause: true });
+});
+$('#btn-ziele').addEventListener('click', oeffneZieleVerwalten);
+$('#h-feierabend').addEventListener('click', feierabendMachen);
+$('#h-feierabend-weg').addEventListener('click', feierabendAufheben);
+$('#h-arbeit-zeigen').addEventListener('click', () => { zustand.arbeitZeigen = !zustand.arbeitZeigen; render(); });
+$('#pb-5').addEventListener('click', () => starteFokusPause(5));
+$$('[data-wochemodus]').forEach((b) => b.addEventListener('click', () => {
+  zustand.wocheModus = b.dataset.wochemodus;
+  speicher('wochemodus', zustand.wocheModus);
+  render();
+}));
 beimTagKlick((t) => geheZuTag(t, 'heute'));
 
 // ---------------------------------------------------------------------
@@ -155,11 +188,7 @@ document.addEventListener('keydown', (e) => {
   if (document.querySelector('dialog[open]')) return;
   const inFeld = e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable]');
 
-  if (fokusOffen()) {
-    if (e.key === 'Escape') { e.preventDefault(); if (inFeld) e.target.blur(); else schliesseFokus(); }
-    else if (e.key === ' ' && !inFeld) { e.preventDefault(); umschalten(fokusAufgabe()); }
-    return;
-  }
+  if (fokusOffen()) { fokusTaste(e, !!inFeld); return; }
   if (inFeld) return;
 
   const woche = zustand.ansicht === 'woche';
@@ -203,7 +232,11 @@ initDnd();
 starteTakt(() => {
   if (!gestartet) return;
   // nicht neu zeichnen, während gerade etwas gezogen wird
-  if (zustand.ansicht === 'heute' && !document.querySelector('.wird-gezogen')) renderHeute();
+  if (document.querySelector('.wird-gezogen')) return;
+  if (zustand.ansicht === 'heute') renderHeute();
+  else if (zustand.wocheModus === 'kalender') renderWoche();
+  renderPille();
+  if (fokusOffen()) renderFokus();
 });
 
 const linkFehler = linkFehlerAusUrl();

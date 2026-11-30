@@ -2,11 +2,13 @@
 // Der laufende Timer ist eine Session ohne Ende in der Datenbank – daher
 // überlebt er Neuladen, Tab schließen und Gerätewechsel.
 import * as api from './api.js';
-import { zustand, render, aufgabe, $, toast, fehler, el, sessionDauer } from './zustand.js';
+import { zustand, render, aufgabe, $, toast, fehler, el, sessionDauer, aktivePause } from './zustand.js';
 import { hhmm, dauerUhr, dauerKurz } from './datum.js';
 
 const LIMIT_MS = 90 * 60 * 1000;   // nach 90 Min. nachfragen
 const KULANZ_MS = 10 * 60 * 1000;  // ohne Antwort nach 10 Min. rückwirkend beenden
+const PAUSE_NACH_MS = 60 * 60 * 1000;   // nach 60 Min. am Stück an Pause erinnern
+const LUECKE_MS = 5 * 60 * 1000;        // kürzere Lücken zählen nicht als Pause
 
 let beschaeftigt = false;
 async function exklusiv(f) {
@@ -52,6 +54,7 @@ export const starte = (id) => exklusiv(async () => {
   if (laeuftFuer(id)) return;
   try {
     if (zustand.laufend) await beendeLaufende('pausiert');
+    if (aktivePause()) await pauseBeenden();
     benachrichtigungenAnfragen();
     const s = await api.neueSession({ aufgabe_id: id, start: new Date().toISOString() });
     zustand.laufend = s;
@@ -83,6 +86,98 @@ export const fertig = (id) => exklusiv(async () => {
 export const wiederOeffnen = (id) => exklusiv(async () => {
   try { await setzeStatus(id, 'offen'); render(); } catch (e) { fehler(e, 'Speichern fehlgeschlagen'); }
 });
+
+// ---------------------------------------------------------------------
+// Pausen: Timer stoppen + Pause mit Dauer (wird im Tag als Pause gespeichert)
+// ---------------------------------------------------------------------
+export const pauseMachen = (minuten) => exklusiv(async () => {
+  const aufgabeId = zustand.laufend?.aufgabe_id ?? null;
+  try {
+    if (zustand.laufend) await beendeLaufende('pausiert');
+    const start = new Date();
+    const p = await api.neuePause({
+      aufgabe_id: aufgabeId,
+      start: start.toISOString(),
+      ende: new Date(start.getTime() + minuten * 60000).toISOString(),
+      geplant_min: minuten,
+    });
+    zustand.pausen.push(p);
+    benachrichtigungenAnfragen();
+    render();
+  } catch (e) { fehler(e, 'Pause starten fehlgeschlagen'); }
+});
+
+/** Laufende Pause vorzeitig beenden */
+export async function pauseBeenden() {
+  const p = aktivePause();
+  if (!p) return;
+  const ende = new Date().toISOString();
+  p.ende = ende;
+  render();
+  try { Object.assign(p, await api.aenderePause(p.id, { ende })); } catch (e) { fehler(e, 'Speichern fehlgeschlagen'); }
+}
+
+/** "Weiter": Pause beenden und Aufgabe wieder starten */
+export async function weiterNachPause(aufgabeId) {
+  await pauseBeenden();
+  if (aufgabeId && aufgabe(aufgabeId)?.status !== 'fertig') await starte(aufgabeId);
+}
+
+/** Beginn des aktuellen Arbeitsblocks (Sessions mit < 5 Min. Lücke, ohne Pause dazwischen) */
+function arbeitsblockStart() {
+  const s = zustand.laufend;
+  if (!s) return null;
+  let start = Date.parse(s.start);
+  const fertige = zustand.sessions.filter((x) => x.ende);
+  let weiter = true;
+  while (weiter) {
+    weiter = false;
+    for (const x of fertige) {
+      const a = Date.parse(x.start);
+      if (a < start && Date.parse(x.ende) >= start - LUECKE_MS) { start = a; weiter = true; }
+    }
+  }
+  for (const p of zustand.pausen) {
+    const e = Date.parse(p.ende);
+    if (e > start && e <= Date.now()) start = e;
+  }
+  return start;
+}
+
+let erinnertFuer = null;
+let spaeterBis = 0;
+const pausenBanner = $('#pausen-banner');
+
+export function pruefePausenErinnerung() {
+  const blockStart = arbeitsblockStart();
+  if (blockStart === null || aktivePause()) { pausenBanner.hidden = true; return; }
+  const jetzt = Date.now();
+  if (jetzt - blockStart < PAUSE_NACH_MS || jetzt < spaeterBis || erinnertFuer === blockStart) return;
+  erinnertFuer = blockStart;
+  $('#pb-text').textContent = `Seit ${Math.round((jetzt - blockStart) / 60000)} Min. am Stück dran. Kurz 5 Min. durchatmen?`;
+  pausenBanner.hidden = false;
+  benachrichtige('Zeit für eine kurze Pause', '60 Minuten am Stück gearbeitet.');
+}
+
+$('#pb-spaeter').addEventListener('click', () => {
+  pausenBanner.hidden = true;
+  spaeterBis = Date.now() + 20 * 60000;
+  erinnertFuer = null; // nach 20 Min. erneut erinnern
+});
+export function bannerPauseGenommen() { pausenBanner.hidden = true; }
+
+const gemeldetePausen = new Set();
+function pruefePausenEnde() {
+  const jetzt = Date.now();
+  for (const p of zustand.pausen) {
+    const e = Date.parse(p.ende);
+    if (e <= jetzt && jetzt - e < 60000 && !gemeldetePausen.has(p.id)) {
+      gemeldetePausen.add(p.id);
+      benachrichtige('Pause vorbei', 'Weiter geht\'s – in deinem Tempo.');
+      render();
+    }
+  }
+}
 
 // ---------------------------------------------------------------------
 // "Wie lief's?" – ein Klick auf eine Zahl speichert und schließt
@@ -213,9 +308,14 @@ export function starteTakt(minutenRender) {
     const s = zustand.laufend;
     const lauf = s ? Date.now() - Date.parse(s.start) : 0;
     document.querySelectorAll('[data-laufzeit]').forEach((x) => { x.textContent = dauerUhr(lauf); });
-    document.title = s ? `▶ ${dauerUhr(lauf)} · ${aufgabe(s.aufgabe_id)?.titel ?? ''}` : 'Done-Liste';
+    const p = aktivePause();
+    const rest = p ? Date.parse(p.ende) - Date.now() : 0;
+    document.querySelectorAll('[data-countdown]').forEach((x) => { x.textContent = dauerUhr(rest); });
+    document.title = s ? `▶ ${dauerUhr(lauf)} · ${aufgabe(s.aufgabe_id)?.titel ?? ''}`
+      : p ? `Pause ${dauerUhr(rest)}` : 'Done-Liste';
+    pruefePausenEnde();
     const minute = new Date().getMinutes();
     if (minute !== letzteMinute) { letzteMinute = minute; minutenRender(); }
   }, 1000);
-  setInterval(() => pruefeNochDran(), 15000);
+  setInterval(() => { pruefeNochDran(); pruefePausenErinnerung(); }, 15000);
 }

@@ -19,6 +19,12 @@ export const zustand = {
   aufgaben: [],
   sessions: [],
   laufend: null,                              // laufende Session oder null
+  pausen: [],
+  tage: [],                                   // Feierabend je Datum
+  ziele: [],
+  zielEintraege: [],
+  arbeitZeigen: false,                        // nach Feierabend bewusst Arbeit einblenden
+  wocheModus: speicher('wochemodus') || 'planen', // 'planen' | 'kalender'
 };
 
 // ---------- Rendern (wird von app.js gesetzt, vermeidet Import-Kreise) ----------
@@ -61,7 +67,18 @@ export function fehler(e, kontext = 'Fehler') {
 
 // ---------- Abfragen ----------
 export const montag = () => montagDerWoche(ausIso(zustand.tag));
-export const passtFilter = (x) => zustand.filter === 'alle' || x.bereich === zustand.filter;
+/** Feierabend ist heute gedrückt und Arbeit nicht bewusst eingeblendet -> Privatmodus */
+export const feierabendHeute = () => zustand.tage.find((t) => t.datum === iso(heute()))?.feierabend_am ?? null;
+export const privatModus = () => !!feierabendHeute() && !zustand.arbeitZeigen;
+export const passtFilter = (x) => (privatModus()
+  ? x.bereich === 'privat'
+  : zustand.filter === 'alle' || x.bereich === zustand.filter);
+
+/** Pause, die gerade läuft (Start <= jetzt < geplantes Ende) */
+export const aktivePause = () => {
+  const jetzt = Date.now();
+  return zustand.pausen.find((p) => Date.parse(p.start) <= jetzt && jetzt < Date.parse(p.ende)) ?? null;
+};
 export const typName = (id) => zustand.typen.find((t) => t.id === id)?.name;
 export const aufgabe = (id) => zustand.aufgaben.find((a) => a.id === id);
 export const istHeute = (tagIso) => tagIso === iso(heute());
@@ -115,3 +132,18 @@ export function zeitAmTag(tagIso, filter) {
 export const zeitDerAufgabe = (id) => zustand.sessions
   .filter((s) => s.aufgabe_id === id)
   .reduce((summe, s) => summe + sessionDauer(s), 0);
+
+// ---------- Ziele ----------
+/** Fortschritt eines Ziels: { ist, soll, text } – Woche bzw. gewählter Tag */
+export function zielFortschritt(z, tagIso = zustand.tag) {
+  const eintraege = zustand.zielEintraege.filter((e) => e.ziel_id === z.id
+    && (z.zeitraum === 'tag' ? e.datum === tagIso : true));
+  const ist = z.art === 'zeit'
+    ? eintraege.reduce((s, e) => s + (e.dauer_min || 0), 0)
+    : eintraege.length;
+  const soll = Number(z.zielwert);
+  const fmt = (min) => (min >= 60 ? `${(min / 60).toFixed(1).replace('.', ',').replace(',0', '')} h` : `${min} min`);
+  const text = z.art === 'zeit' ? `${fmt(ist)} / ${fmt(soll)}` : `${ist} / ${soll}×`;
+  const wert = eintraege.reduce((s, e) => s + (Number(e.wert) || 0), 0);
+  return { ist, soll, text, wert, eintraege };
+}

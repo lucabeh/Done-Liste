@@ -3,22 +3,24 @@
    Grundidee: ruhiges Graphit, ein einziger Akzent (Minzgrün = "erledigt / läuft").
    ===================================================================== */
 :root {
-  --bg: #0e1014;
-  --flaeche: #15181e;
-  --flaeche-2: #1c2028;
-  --flaeche-3: #242934;
-  --rand: #262b35;
-  --rand-hell: #343a46;
-  --text: #e6e8ee;
-  --text-2: #b4bac6;
-  --leise: #7d8595;
-  --akzent: #34d399;
-  --akzent-dunkel: #0f3b2c;
-  --akzent-text: #06281c;
-  --beruflich: #6ea8fe;
-  --privat: #c38bfa;
-  --warn: #fbbf24;
-  --gefahr: #f87171;
+  /* ruhige, gedeckte Töne – nichts Neonhaftes */
+  --bg: #121416;
+  --flaeche: #181b1f;
+  --flaeche-2: #1f2328;
+  --flaeche-3: #282d33;
+  --rand: #262a30;
+  --rand-hell: #353a41;
+  --text: #e4e2dd;
+  --text-2: #b5b2ab;
+  --leise: #8a8780;
+  --akzent: #8fbba5;          /* Salbei */
+  --akzent-dunkel: #222d28;
+  --akzent-text: #142019;
+  --beruflich: #8aa4c8;       /* Taubenblau */
+  --privat: #c4a5c9;          /* Mauve */
+  --pause: #d4b483;           /* Sand */
+  --warn: #d4b483;
+  --gefahr: #d98c8c;
   --radius: 10px;
   --schrift: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   color-scheme: dark;
@@ -125,7 +127,7 @@ input[type=date], input[type=time] { color-scheme: dark; }
 .laufend-pill:hover { background: color-mix(in srgb, var(--akzent) 22%, var(--bg)); }
 .laufend-titel { color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .puls { width: 8px; height: 8px; border-radius: 50%; background: var(--akzent); animation: puls 1.6s infinite; flex: none; }
-@keyframes puls { 0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, .6); } 70% { box-shadow: 0 0 0 8px rgba(52, 211, 153, 0); } 100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); } }
+@keyframes puls { 0% { box-shadow: 0 0 0 0 rgba(143, 187, 165, .55); } 70% { box-shadow: 0 0 0 8px rgba(143, 187, 165, 0); } 100% { box-shadow: 0 0 0 0 rgba(143, 187, 165, 0); } }
 
 /* ================= Ansicht: Heute ================= */
 .ansicht { padding: 28px 32px 48px; max-width: 1400px; margin: 0 auto; }
@@ -221,17 +223,15 @@ input[type=date], input[type=time] { color-scheme: dark; }
 .ohne-tag li button { padding: 3px 10px; font-size: 12px; }
 
 /* ================= Tageskalender ================= */
-.heute-rechts {
-  background: var(--flaeche); border: 1px solid var(--rand); border-radius: 14px;
-  position: sticky; top: 76px; overflow: hidden;
-}
+.heute-rechts { position: sticky; top: 76px; display: grid; gap: 16px; }
+.kalender-karte { background: var(--flaeche); border: 1px solid var(--rand); border-radius: 14px; overflow: hidden; }
 .tk-kopf {
   display: grid; grid-template-columns: 52px 1fr 1fr; padding: 10px 10px 8px;
   font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: var(--leise);
   border-bottom: 1px solid var(--rand);
 }
 .tk-kopf span:first-child { grid-column: 2; }
-.tk-scroll { max-height: calc(100vh - 170px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--rand-hell) transparent; }
+.tk-scroll { max-height: calc(100vh - 330px); min-height: 260px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--rand-hell) transparent; }
 .tk-koerper { position: relative; margin: 10px 10px 0; }
 .tk-linie { position: absolute; left: 52px; right: 0; border-top: 1px solid var(--rand); }
 .tk-linie span {
@@ -240,7 +240,7 @@ input[type=date], input[type=time] { color-scheme: dark; }
 }
 .tk-spur { position: absolute; top: 0; bottom: 0; }
 .tk-spur-termine { left: 56px; width: calc((100% - 60px) * .46); }
-.tk-spur-sessions { left: calc(60px + (100% - 60px) * .46); right: 0; }
+.tk-spur-getrackt { left: calc(60px + (100% - 60px) * .46); right: 0; }
 .tk-block {
   position: absolute; left: 0; right: 0; border-radius: 6px; padding: 4px 8px; overflow: hidden;
   font-size: 12px; line-height: 1.3; cursor: pointer; display: flex; flex-direction: column;
@@ -307,7 +307,7 @@ input[type=date], input[type=time] { color-scheme: dark; }
 
 /* ================= Fokus-Modus ================= */
 .fokus {
-  position: fixed; inset: 0; z-index: 50; background: radial-gradient(ellipse at 50% 30%, #131820 0%, var(--bg) 70%);
+  position: fixed; inset: 0; z-index: 50; background: radial-gradient(ellipse at 50% 35%, #1a1e1c 0%, var(--bg) 70%);
   overflow-y: auto; display: flex; flex-direction: column;
 }
 .fokus-kopf { display: flex; align-items: center; padding: 14px 24px; }
@@ -323,22 +323,6 @@ input[type=date], input[type=time] { color-scheme: dark; }
 .f-knoepfe { display: flex; gap: 10px; margin-top: 18px; }
 .f-hinweis { min-height: 1.4em; margin: 6px 0 0; }
 #f-summe { margin: 0; font-size: 13px; }
-.fokus-unten {
-  display: grid; grid-template-columns: 1fr 1fr; gap: 20px;
-  width: min(980px, 100%); margin: 0 auto; padding: 0 24px 48px;
-}
-.f-block { background: var(--flaeche); border: 1px solid var(--rand); border-radius: 14px; padding: 16px; }
-.ut-liste { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 2px; }
-.ut-liste li { display: flex; align-items: center; gap: 6px; border-radius: 6px; padding: 2px 4px; }
-.ut-liste li:hover { background: var(--flaeche-2); }
-.ut-liste label { flex: 1; display: flex; align-items: center; gap: 10px; cursor: pointer; padding: 5px 0; }
-.ut-liste li.erledigt span { text-decoration: line-through; color: var(--leise); }
-.ut-liste li button { opacity: 0; padding: 0 8px; }
-.ut-liste li:hover button { opacity: 1; }
-#f-ut-neu { background: transparent; border-style: dashed; }
-#f-ut-erledigte { margin-top: 6px; padding-left: 0; }
-#f-notizen { min-height: 180px; resize: vertical; line-height: 1.55; background: var(--flaeche-2); }
-
 /* ================= Dialoge ================= */
 dialog {
   border: 1px solid var(--rand-hell); border-radius: 16px; padding: 22px;
@@ -378,6 +362,152 @@ dialog label.check { display: flex; align-items: center; gap: 8px; color: var(--
 .stufe:hover, .stufe:focus-visible { background: var(--akzent); border-color: var(--akzent); color: var(--akzent-text); outline: none; }
 .stufe:hover span, .stufe:focus-visible span { color: var(--akzent-text); }
 
+
+/* ================= Kalender: Pausen + Ziele ================= */
+.tk-pause {
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--pause) 16%, transparent) 0 6px, transparent 6px 12px);
+  border-left: 3px solid var(--pause); cursor: default;
+}
+.tk-pause b { color: var(--pause); }
+.tk-ziel { background: color-mix(in srgb, var(--ziel) 22%, var(--flaeche)); border-left: 3px solid var(--ziel); cursor: default; }
+
+/* ================= Kopf: Pille im Pausenzustand, Filter im Privatmodus ================= */
+.laufend-pill.pause { background: color-mix(in srgb, var(--pause) 14%, var(--bg)); border-color: color-mix(in srgb, var(--pause) 45%, transparent); color: var(--pause); }
+.laufend-pill.pause .puls { background: var(--pause); animation: none; }
+.filter.versteckt { visibility: hidden; }
+
+/* ================= Feierabend + Privatmodus ================= */
+.tag-stats { align-items: center; }
+.feierabend-knopf {
+  border-color: color-mix(in srgb, var(--privat) 40%, transparent); color: var(--privat); background: transparent;
+  border-radius: 999px; padding: 6px 16px;
+}
+.feierabend-knopf:hover { background: color-mix(in srgb, var(--privat) 12%, transparent); }
+.privat-banner {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  margin: -12px 0 24px; padding: 10px 14px; border-radius: var(--radius);
+  background: color-mix(in srgb, var(--privat) 9%, var(--flaeche)); border: 1px solid color-mix(in srgb, var(--privat) 25%, transparent);
+}
+.privat-banner .mond { color: var(--privat); font-size: 16px; }
+body.privat .tag-nav h1 { color: var(--privat); }
+
+.dlg-feierabend { width: min(520px, calc(100vw - 24px)); }
+.fa-satz { font-size: 16px; margin: 4px 0 16px; color: var(--text-2); }
+.kacheln { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 16px; }
+.kachel { background: var(--flaeche-2); border-radius: 10px; padding: 10px 8px; display: grid; gap: 2px; text-align: center; }
+.kachel b { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.kachel span { font-size: 11px; color: var(--leise); }
+.fa-block { margin: 14px 0; }
+.fa-block h3 { margin-bottom: 8px; }
+.fa-liste, .fa-ziele { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.fa-liste li { color: var(--text-2); }
+.fa-ziele li { display: flex; align-items: center; gap: 8px; }
+.fa-ziele li span:nth-of-type(1) { flex: 1; }
+
+/* ================= Ziele ================= */
+.ziele-karte { background: var(--flaeche); border: 1px solid var(--rand); border-radius: 14px; padding: 14px 16px; }
+#h-ziele-oben .ziele-karte { margin-bottom: 28px; border-color: color-mix(in srgb, var(--privat) 30%, transparent); }
+#h-ziele-unten .ziele-karte { margin-top: 28px; }
+.ziele-kopf { display: flex; align-items: center; justify-content: space-between; }
+.ziele-kopf .abschnitt { margin: 0; }
+.klein-text { font-size: 13px; margin: 8px 0 0; }
+.ziele-liste { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 12px; }
+.ziel-zeile { display: flex; align-items: center; gap: 8px; }
+.ziel-name { flex: 1; }
+.ziel-name small { color: var(--leise); }
+.ziel-wert { font-size: 12.5px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.ziel.erreicht .ziel-wert { color: var(--ziel); }
+.ziel-plus { width: 26px; height: 26px; padding: 0; border-radius: 50%; line-height: 1; font-size: 16px; color: var(--leise); background: transparent; }
+.ziel-plus:hover { color: var(--bg); background: var(--ziel); border-color: var(--ziel); }
+.balken { height: 5px; background: var(--flaeche-3); border-radius: 3px; margin-top: 6px; overflow: hidden; }
+.balken i { display: block; height: 100%; background: var(--ziel); border-radius: 3px; transition: width .4s; }
+.ziel-punkt { width: 9px; height: 9px; border-radius: 50%; background: var(--ziel); flex: none; display: inline-block; }
+.zv-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.zv-liste li { display: flex; align-items: center; gap: 8px; }
+.zv-name { flex: 1; text-align: left; color: var(--text); padding-left: 4px; }
+.zv-form { display: grid; gap: 12px; border-top: 1px solid var(--rand); padding-top: 14px; }
+
+/* ================= Woche: Umschalter + Kalender ================= */
+.woche-titel-zeile { display: flex; align-items: center; gap: 16px; }
+.segment-knoepfe { display: flex; background: var(--flaeche); border: 1px solid var(--rand); border-radius: 8px; padding: 2px; }
+.segment-knoepfe button { border: 0; background: transparent; color: var(--leise); padding: 4px 12px; font-size: 13px; border-radius: 6px; }
+.segment-knoepfe button.aktiv { background: var(--flaeche-3); color: var(--text); }
+.wk-kopf { display: grid; grid-template-columns: 52px repeat(5, 1fr); border-bottom: 1px solid var(--rand); }
+.wk-tag-kopf { border: 0; border-radius: 0; background: transparent; text-align: left; padding: 12px 10px; font-size: 13px; }
+.wk-tag-kopf.heute b { color: var(--akzent); }
+.wk-scroll { max-height: calc(100vh - 210px); }
+.wk-koerper { position: relative; display: grid; grid-template-columns: 52px repeat(5, 1fr); margin: 10px 0 0; }
+.wk-achse { position: relative; }
+.wk-achse .tk-linie { left: 52px; width: 0; }
+.wk-spalte { position: relative; border-left: 1px solid var(--rand); }
+.wk-spalte.heute { background: color-mix(in srgb, var(--akzent) 4%, transparent); }
+.wk-spalte .tk-linie { left: 0; }
+.wk-spalte .tk-spur-termine { left: 3px; width: calc(42% - 4px); }
+.wk-spalte .tk-spur-getrackt { left: 42%; right: 3px; }
+.wk-spalte .tk-jetzt { left: 0; }
+.wk-spalte .tk-block { padding: 3px 6px; font-size: 11.5px; }
+
+/* ================= Fokus: weniger Text, Seitenleisten ================= */
+.fokus-kopf .leise-btn { font-size: 18px; padding: 4px 12px; }
+.fokus-mitte { flex: 1; justify-content: center; padding-bottom: 12vh; }
+.fokus.pause-modus .f-uhr.laeuft { color: var(--pause); }
+.fokus.pause-modus .f-status { color: var(--pause); }
+.fokus.pause-modus .fokus-mitte h1 { color: var(--leise); font-size: 17px; }
+.chip-pause { border-color: color-mix(in srgb, var(--pause) 50%, transparent); color: var(--pause); }
+.chip-pause .punkt { background: var(--pause); }
+
+.pause-wahl { position: relative; }
+.pause-menue {
+  position: absolute; top: calc(100% + 8px); left: 50%; transform: translateX(-50%); z-index: 5;
+  display: flex; align-items: center; gap: 6px; white-space: nowrap;
+  background: var(--flaeche-2); border: 1px solid var(--rand-hell); border-radius: 12px; padding: 8px 10px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .45);
+}
+.pause-menue span { font-size: 12px; margin-right: 2px; }
+.pause-menue button[data-pause]:not([data-pause="0"]):hover,
+.pause-menue button[data-pause]:not([data-pause="0"]):focus-visible { background: var(--pause); border-color: var(--pause); color: #2a2216; outline: none; }
+
+.f-seite {
+  position: fixed; top: 64px; bottom: 24px; width: 380px; display: flex; z-index: 3;
+  transition: transform .28s ease;
+}
+.f-seite.links { left: 0; transform: translateX(calc(-100% + 34px)); }
+.f-seite.rechts { right: 0; transform: translateX(calc(100% - 34px)); }
+.f-seite:hover, .f-seite:focus-within, .f-seite.offen { transform: translateX(0); }
+.f-panel {
+  flex: 1; background: var(--flaeche); border: 1px solid var(--rand); padding: 18px; overflow-y: auto;
+  display: flex; flex-direction: column; box-shadow: 0 0 40px rgba(0, 0, 0, .35);
+}
+.f-seite.links .f-panel { border-left: 0; border-radius: 0 14px 14px 0; }
+.f-seite.rechts .f-panel { border-right: 0; border-radius: 14px 0 0 14px; }
+.f-griff {
+  width: 34px; padding: 14px 0; border: 0; background: transparent; color: var(--leise);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  writing-mode: vertical-rl; font-size: 12px; letter-spacing: .1em; text-transform: uppercase;
+}
+.f-seite.links .f-griff { transform: rotate(180deg); }
+.f-griff:hover { background: transparent; color: var(--text); }
+.f-griff b { writing-mode: horizontal-tb; color: var(--akzent); font-size: 12px; }
+.f-seite:hover .f-griff, .f-seite.offen .f-griff, .f-seite:focus-within .f-griff { opacity: 0; }
+.ut-liste { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 2px; }
+.ut-liste li { display: flex; align-items: center; gap: 6px; border-radius: 6px; padding: 2px 4px; }
+.ut-liste li:hover { background: var(--flaeche-2); }
+.ut-liste label { flex: 1; display: flex; align-items: center; gap: 10px; cursor: pointer; padding: 5px 0; }
+.ut-liste li.erledigt span { text-decoration: line-through; color: var(--leise); }
+.ut-liste li button { opacity: 0; padding: 0 8px; }
+.ut-liste li:hover button { opacity: 1; }
+#f-ut-neu { background: transparent; border-style: dashed; }
+#f-ut-erledigte { margin-top: 6px; padding-left: 0; align-self: flex-start; }
+#f-notizen { flex: 1; min-height: 200px; resize: none; line-height: 1.6; background: var(--flaeche-2); }
+
+/* ================= Hinweis: Pause nach 60 Min. ================= */
+.pausen-banner {
+  position: fixed; right: 24px; bottom: 24px; z-index: 60; display: flex; align-items: center; gap: 10px;
+  background: var(--flaeche-2); border: 1px solid color-mix(in srgb, var(--pause) 45%, transparent);
+  border-radius: 14px; padding: 12px 14px; box-shadow: 0 12px 32px rgba(0, 0, 0, .45); max-width: calc(100vw - 32px);
+}
+.pausen-banner .primaer { background: var(--pause); border-color: var(--pause); color: #2a2216; }
+
 /* ================= Toast ================= */
 .toast {
   position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
@@ -399,7 +529,9 @@ dialog label.check { display: flex; align-items: center; gap: 8px; color: var(--
   .nur-desktop, .reiter { display: none !important; }
   .kopf { padding: 10px 16px; gap: 10px; }
   .marke span:last-child { display: none; }
-  .laufend-pill { max-width: 60vw; }
+  .laufend-pill { max-width: calc(100vw - 150px); min-width: 0; }
+  .kopf { overflow: hidden; }
+  .menue button { padding: 6px 8px; }
   .ansicht { padding: 16px 16px 110px; }
   .tag-kopf { margin-bottom: 18px; align-items: flex-start; flex-direction: column; gap: 6px; }
   .tag-nav h1 { font-size: 22px; }
@@ -413,8 +545,14 @@ dialog label.check { display: flex; align-items: center; gap: 8px; color: var(--
     background: var(--akzent); color: var(--akzent-text); border: 0;
     box-shadow: 0 6px 20px rgba(0, 0, 0, .5);
   }
-  .fokus-unten { grid-template-columns: 1fr; padding: 0 16px 40px; }
-  .fokus-mitte { padding-top: 3vh; }
+  .fokus-mitte { padding-top: 3vh; padding-bottom: 24px; flex: none; }
+  .f-seite { position: static; width: auto; transform: none !important; margin: 0 16px 16px; }
+  .f-seite .f-panel { border: 1px solid var(--rand) !important; border-radius: 14px !important; box-shadow: none; }
+  .f-griff { display: none; }
+  .pause-menue { flex-wrap: wrap; justify-content: center; white-space: normal; width: 280px; }
+  .kacheln { grid-template-columns: repeat(2, 1fr); }
+  .pausen-banner { left: 16px; right: 16px; bottom: 90px; flex-wrap: wrap; }
+  .privat-banner { margin-top: 0; }
   .f-uhr { font-size: 72px; }
   .stufe { padding: 10px 0 8px; }
   dialog { padding: 18px; }

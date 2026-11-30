@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Done-Liste</title>
-  <meta name="theme-color" content="#0e1014">
+  <meta name="theme-color" content="#121416">
   <meta name="color-scheme" content="dark">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%2334d399'/><path d='M9 16.5l4.5 4.5L23 11' stroke='%230e1014' stroke-width='3.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%238fbba5'/><path d='M9 16.5l4.5 4.5L23 11' stroke='%23142019' stroke-width='3.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -42,6 +42,7 @@
         <button data-filter="privat">Privat</button>
       </div>
       <div class="menue">
+        <button id="btn-ziele" class="leise-btn nur-desktop">Ziele</button>
         <button id="btn-neuer-termin" class="nur-desktop leise-btn" title="Neuer Termin (T)">+ Termin</button>
         <button id="btn-typen" class="nur-desktop leise-btn">Typen</button>
         <button id="btn-abmelden" class="leise-btn">Abmelden</button>
@@ -60,11 +61,22 @@
         <div class="tag-stats">
           <div><b id="h-std-tag"></b> <span id="h-std-tag-label">heute</span></div>
           <div class="leise"><b id="h-std-woche"></b> diese Woche</div>
+          <button id="h-feierabend" class="feierabend-knopf" title="Arbeitstag beenden">Feierabend</button>
         </div>
+      </div>
+
+      <div id="h-privat-banner" class="privat-banner" hidden>
+        <span class="mond" aria-hidden="true">☾</span>
+        <span id="h-privat-text"></span>
+        <span class="leise">· Arbeit ausgeblendet</span>
+        <span class="platz"></span>
+        <button id="h-arbeit-zeigen" class="leise-btn klein">Arbeit zeigen</button>
+        <button id="h-feierabend-weg" class="leise-btn klein">Feierabend aufheben</button>
       </div>
 
       <div class="heute-raster">
         <section class="heute-links">
+          <div id="h-ziele-oben"></div>
           <h2 class="abschnitt">Zu tun</h2>
           <form id="h-neu-form" class="schnell" autocomplete="off">
             <input id="h-neu" placeholder="Aufgabe hinzufügen …" aria-label="Neue Aufgabe">
@@ -83,21 +95,31 @@
             <summary>Ohne Tag <span id="h-ohne-zahl" class="zahl"></span></summary>
             <ul id="h-ohne-liste"></ul>
           </details>
+          <div id="h-ziele-unten"></div>
         </section>
 
-        <section class="heute-rechts nur-desktop" aria-label="Tageskalender">
-          <div class="tk-kopf"><span>Termine</span><span>Getrackt</span></div>
-          <div id="h-kalender-scroll" class="tk-scroll">
-            <div id="h-kalender-koerper" class="tk-koerper"></div>
-          </div>
-        </section>
+        <div class="heute-rechts nur-desktop">
+          <div id="h-ziele-rechts"></div>
+          <section class="kalender-karte" aria-label="Tageskalender">
+            <div class="tk-kopf"><span>Geplant</span><span>Getrackt</span></div>
+            <div id="h-kalender-scroll" class="tk-scroll">
+              <div id="h-kalender-koerper" class="tk-koerper"></div>
+            </div>
+          </section>
+        </div>
       </div>
     </main>
 
     <!-- ---------- Ansicht: Woche ---------- -->
     <main id="ansicht-woche" class="ansicht woche-ansicht" hidden>
       <div class="woche-kopf">
-        <h1>Woche planen</h1>
+        <div class="woche-titel-zeile">
+          <h1>Woche</h1>
+          <div class="segment-knoepfe" role="group" aria-label="Darstellung">
+            <button data-wochemodus="planen">Planen</button>
+            <button data-wochemodus="kalender">Kalender</button>
+          </div>
+        </div>
         <div class="tag-nav">
           <button id="w-zurueck" class="icon" aria-label="Vorige Woche" title="Vorige Woche (←)">‹</button>
           <span id="w-titel" class="w-titel"></span>
@@ -105,7 +127,7 @@
           <button id="w-heute" class="klein">Diese Woche</button>
         </div>
       </div>
-      <div class="woche-raster">
+      <div id="w-planen" class="woche-raster">
         <aside class="w-seite" data-dropbereich>
           <h2 class="abschnitt">Ohne Tag <span id="w-ohne-zahl" class="zahl"></span></h2>
           <ul id="w-ohne" class="aufgabenliste" data-tag=""></ul>
@@ -113,6 +135,10 @@
         </aside>
         <div id="w-spalten" class="w-spalten"></div>
       </div>
+      <section id="w-kalender" class="kalender-karte wk" hidden>
+        <div id="wk-kopf" class="wk-kopf"></div>
+        <div id="wk-scroll" class="tk-scroll wk-scroll"><div id="wk-koerper" class="wk-koerper"></div></div>
+      </section>
     </main>
 
     <button id="fab" class="fab" aria-label="Neue Aufgabe">+</button>
@@ -121,35 +147,60 @@
   <!-- ============ Fokus-Modus ============ -->
   <section id="fokus" class="fokus" hidden aria-label="Fokus">
     <div class="fokus-kopf">
-      <button id="f-zurueck" class="leise-btn">← Zurück <kbd>Esc</kbd></button>
+      <button id="f-zurueck" class="leise-btn" title="Zurück (Esc)" aria-label="Zurück">←</button>
       <span class="platz"></span>
-      <button id="f-bearbeiten" class="leise-btn">Bearbeiten</button>
+      <button id="f-bearbeiten" class="leise-btn" title="Bearbeiten" aria-label="Bearbeiten">✎</button>
     </div>
     <div class="fokus-mitte">
       <div id="f-meta"></div>
       <h1 id="f-titel"></h1>
       <div id="f-uhr" class="f-uhr">00:00</div>
       <div id="f-status" class="f-status"></div>
-      <div class="f-knoepfe">
-        <button id="f-play" class="gross primaer">▶ Start</button>
+      <div id="f-knoepfe-arbeit" class="f-knoepfe">
+        <div class="pause-wahl">
+          <button id="f-play" class="gross primaer">▶ Start</button>
+          <div id="f-pause-menue" class="pause-menue" hidden>
+            <span class="leise">Pause für</span>
+            <button data-pause="5">5 min</button>
+            <button data-pause="10">10 min</button>
+            <button data-pause="15">15 min</button>
+            <button data-pause="30">30 min</button>
+            <button data-pause="0" class="leise-btn">Nur stoppen</button>
+          </div>
+        </div>
         <button id="f-fertig" class="gross">✓ Fertig</button>
       </div>
-      <p id="f-hinweis" class="leise f-hinweis"></p>
-      <p id="f-summe" class="leise"></p>
+      <div id="f-knoepfe-pause" class="f-knoepfe" hidden>
+        <button id="f-weiter" class="gross primaer">▶ Weiter</button>
+        <button id="f-pause-ende" class="gross">Pause beenden</button>
+      </div>
     </div>
-    <div class="fokus-unten">
-      <section class="f-block">
-        <h2 class="abschnitt">Unter-To-dos <span id="f-ut-zaehler" class="zahl"></span></h2>
+
+    <aside id="f-links" class="f-seite links" aria-label="Unter-To-dos">
+      <div class="f-panel">
+        <h2 class="abschnitt">Unter-To-dos</h2>
         <ul id="f-ut-liste" class="ut-liste"></ul>
         <form id="f-ut-form" autocomplete="off"><input id="f-ut-neu" placeholder="+ Unter-To-do (Enter)"></form>
         <button id="f-ut-erledigte" class="leise-btn klein" hidden></button>
-      </section>
-      <section class="f-block">
+      </div>
+      <button class="f-griff" type="button" title="Unter-To-dos (U)"><span>Unter-To-dos</span><b id="f-ut-zaehler"></b></button>
+    </aside>
+
+    <aside id="f-rechts" class="f-seite rechts" aria-label="Notizen">
+      <button class="f-griff" type="button" title="Notizen (N)"><span>Notizen</span><b id="f-notiz-punkt" hidden>•</b></button>
+      <div class="f-panel">
         <h2 class="abschnitt">Notizen <span id="f-notiz-status" class="zahl"></span></h2>
         <textarea id="f-notizen" placeholder="Gedanken, Links, nächster Schritt …"></textarea>
-      </section>
-    </div>
+      </div>
+    </aside>
   </section>
+
+  <!-- ============ Hinweis: Pause nach 60 Min. ============ -->
+  <div id="pausen-banner" class="pausen-banner" role="status" hidden>
+    <span id="pb-text"></span>
+    <button id="pb-5" class="primaer klein">5 min Pause</button>
+    <button id="pb-spaeter" class="leise-btn klein">Später</button>
+  </div>
 
   <!-- ============ Dialog: Wie lief's? ============ -->
   <dialog id="dlg-wie" class="dlg-wie">
@@ -256,6 +307,68 @@
       <div class="dialog-knoepfe">
         <span class="platz"></span>
         <button type="button" data-schliessen class="primaer">Fertig</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ============ Dialog: Feierabend ============ -->
+  <dialog id="dlg-feierabend" class="dlg-feierabend">
+    <h2>Feierabend</h2>
+    <div id="fa-inhalt"></div>
+    <div class="dialog-knoepfe">
+      <button type="button" data-schliessen class="leise-btn">Doch noch nicht</button>
+      <span class="platz"></span>
+      <button type="button" id="fa-bestaetigen" class="primaer">Schönen Feierabend</button>
+    </div>
+  </dialog>
+
+  <!-- ============ Dialog: Ziel-Eintrag ============ -->
+  <dialog id="dlg-ziel-eintrag">
+    <form id="form-ziel-eintrag" method="dialog">
+      <h2>Eintragen</h2>
+      <label>Ziel <select id="ze-ziel"></select></label>
+      <div class="zeile">
+        <label>Datum <input id="ze-datum" type="date" required></label>
+        <label>Uhrzeit (optional) <input id="ze-start" type="time"></label>
+      </div>
+      <div class="zeile">
+        <label>Dauer (min) <input id="ze-dauer" type="number" min="1" max="1440" inputmode="numeric"></label>
+        <label id="ze-wert-feld"><span id="ze-wert-label">Wert</span> <input id="ze-wert" inputmode="decimal"></label>
+      </div>
+      <label>Notiz (optional) <input id="ze-notiz" autocomplete="off"></label>
+      <div class="dialog-knoepfe">
+        <span class="platz"></span>
+        <button type="button" data-schliessen>Abbrechen</button>
+        <button type="submit" class="primaer">Speichern</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ============ Dialog: Ziele verwalten ============ -->
+  <dialog id="dlg-ziele">
+    <form id="form-ziele" method="dialog">
+      <h2>Ziele</h2>
+      <ul id="zv-liste" class="zv-liste"></ul>
+      <p id="zv-leer" class="leise">Noch keine Ziele. Was willst du neben der Arbeit regelmäßig tun?</p>
+      <div class="zv-form">
+        <label>Name <input id="zv-name" placeholder="z. B. Laufen, Gitarre, Lesen" autocomplete="off"></label>
+        <div class="zeile">
+          <label>Art
+            <select id="zv-art">
+              <option value="anzahl-woche">Mal pro Woche</option>
+              <option value="zeit-woche">Zeit pro Woche</option>
+              <option value="zeit-tag">Zeit pro Tag</option>
+              <option value="anzahl-tag">Mal pro Tag</option>
+            </select>
+          </label>
+          <label><span id="zv-wert-label">Wie oft</span> <input id="zv-wert" type="number" min="1" inputmode="numeric"></label>
+        </div>
+        <label>Messwert (optional) <input id="zv-einheit" placeholder="z. B. km" autocomplete="off"></label>
+      </div>
+      <div class="dialog-knoepfe">
+        <span class="platz"></span>
+        <button type="button" data-schliessen>Schließen</button>
+        <button type="submit" id="zv-speichern" class="primaer">Ziel anlegen</button>
       </div>
     </form>
   </dialog>
