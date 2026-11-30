@@ -56,3 +56,38 @@ export function langDatum(d) {
 export function uhrzeit(t) {
   return (t || '').slice(0, 5);
 }
+
+export const MONATE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli',
+  'August', 'September', 'Oktober', 'November', 'Dezember'];
+
+/** 'Montag, 30. November' */
+export function tagTitel(d) {
+  return `${WOCHENTAGE_LANG[wochentagNr(d) - 1]}, ${d.getDate()}. ${MONATE[d.getMonth()]}`;
+}
+
+/** Date -> '14:05' */
+export function hhmm(d) {
+  return `${zwei(d.getHours())}:${zwei(d.getMinutes())}`;
+}
+
+/** '09:30:00' -> Minuten seit Mitternacht */
+export function minutenAusZeit(t) {
+  const [h, m] = t.split(':').map(Number);
+  return h * 60 + m;
+}
+
+/** Millisekunden -> '1:02:03' bzw. '02:03' */
+export function dauerUhr(ms) {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sek = s % 60;
+  return h ? `${h}:${zwei(m)}:${zwei(sek)}` : `${zwei(m)}:${zwei(sek)}`;
+}
+
+/** Millisekunden -> '3,6 h' oder '45 min' */
+export function dauerKurz(ms) {
+  const min = Math.round(ms / 60000);
+  if (min < 60) return `${min} min`;
+  return `${(min / 60).toFixed(1).replace('.', ',')} h`;
+}
