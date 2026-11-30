@@ -25,6 +25,8 @@ export const zustand = {
   zielEintraege: [],
   arbeitZeigen: false,                        // nach Feierabend bewusst Arbeit einblenden
   wocheModus: speicher('wochemodus') || 'planen', // 'planen' | 'kalender'
+  einstellungen: null,
+  wochenEintrag: null,                        // Zeile aus "wochen" für die angezeigte Woche
 };
 
 // ---------- Rendern (wird von app.js gesetzt, vermeidet Import-Kreise) ----------
@@ -95,7 +97,7 @@ export function termineAm(tagIso) {
 
 export function aufgabenAm(tag /* ISO oder null */) {
   return zustand.aufgaben
-    .filter((a) => (a.geplanter_tag || null) === tag)
+    .filter((a) => (a.geplanter_tag || null) === tag && a.status !== 'gestrichen')
     .filter(passtFilter)
     .sort((a, b) => a.reihenfolge - b.reihenfolge || a.erstellt_am.localeCompare(b.erstellt_am));
 }

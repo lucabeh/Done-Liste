@@ -33,7 +33,7 @@ export async function ladeWoche(montag) {
   const sonntag = plusTage(montag, 6);
   const von = montag.toISOString();
   const bis = plusTage(montag, 7).toISOString();
-  const [termine, aufgabenWoche, ohneTag, sessions, laufend, pausen, tage, tagHeute, ziele, eintraege] = await Promise.all([
+  const [termine, aufgabenWoche, ohneTag, sessions, laufend, pausen, tage, tagHeute, ziele, eintraege, wochen] = await Promise.all([
     db.from('termine').select('*'),
     db.from('aufgaben').select('*').gte('geplanter_tag', iso(montag)).lte('geplanter_tag', iso(sonntag)),
     db.from('aufgaben').select('*').is('geplanter_tag', null).neq('status', 'fertig'),
@@ -44,6 +44,7 @@ export async function ladeWoche(montag) {
     db.from('tage').select('*').eq('datum', iso(heute())),
     db.from('ziele').select('*').eq('aktiv', true).order('reihenfolge'),
     db.from('ziel_eintraege').select('*').gte('datum', iso(montag)).lte('datum', iso(sonntag)),
+    db.from('wochen').select('*').eq('montag', iso(montag)),
   ]);
   const aufgaben = [...pruefe(aufgabenWoche), ...pruefe(ohneTag)];
   const lauf = pruefe(laufend)[0] ?? null;
@@ -58,6 +59,7 @@ export async function ladeWoche(montag) {
   return {
     termine: pruefe(termine), aufgaben, sessions: sess, laufend: lauf,
     pausen: pruefe(pausen), tage: alleTage, ziele: pruefe(ziele), zielEintraege: pruefe(eintraege),
+    wochenEintrag: pruefe(wochen)[0] ?? null,
   };
 }
 
@@ -100,3 +102,61 @@ export const neuesZiel = async (f) => pruefe(await db.from('ziele').insert(f).se
 export const aendereZiel = async (id, f) => pruefe(await db.from('ziele').update(f).eq('id', id).select('*').single());
 export const neuerZielEintrag = async (f) => pruefe(await db.from('ziel_eintraege').insert(f).select('*').single());
 export const loescheZielEintrag = async (id) => pruefe(await db.from('ziel_eintraege').delete().eq('id', id));
+
+// ---------- Einstellungen ----------
+export const STANDARD_EINSTELLUNGEN = {
+  woche_start_tag: 1, woche_start_zeit: '08:00:00', woche_ende_tag: 5, woche_ende_zeit: '15:00:00',
+};
+export async function ladeEinstellungen() {
+  const zeilen = pruefe(await db.from('einstellungen').select('*'));
+  return zeilen[0] ?? { ...STANDARD_EINSTELLUNGEN };
+}
+export async function speichereEinstellungen(f) {
+  const zeilen = pruefe(await db.from('einstellungen').select('*'));
+  if (zeilen.length) return pruefe(await db.from('einstellungen').update(f).eq('user_id', zeilen[0].user_id).select('*').single());
+  return pruefe(await db.from('einstellungen').insert(f).select('*').single());
+}
+
+// ---------- Wochen (Briefing / Feedback) ----------
+export async function ladeWochenEintrag(montag) {
+  return pruefe(await db.from('wochen').select('*').eq('montag', iso(montag)))[0] ?? null;
+}
+export async function speichereWoche(montag, f) {
+  const vorhanden = await ladeWochenEintrag(montag);
+  if (vorhanden) return pruefe(await db.from('wochen').update(f).eq('id', vorhanden.id).select('*').single());
+  return pruefe(await db.from('wochen').insert({ montag: iso(montag), ...f }).select('*').single());
+}
+
+/** Offene/pausierte Aufgaben mit Tag vor `montag` */
+export async function ladeOffeneVor(montag) {
+  const zeilen = pruefe(await db.from('aufgaben').select('*').lt('geplanter_tag', iso(montag)).neq('status', 'fertig'));
+  return zeilen.filter((a) => a.status !== 'gestrichen');
+}
+
+/** Alles für eine Wochenbilanz (Mo–So ab `montag`) */
+export async function ladeRueckblick(montag) {
+  const von = montag.toISOString();
+  const bis = plusTage(montag, 7).toISOString();
+  const [sessions, fertig, unter, eintraege, pausen, woche] = await Promise.all([
+    db.from('sessions').select('*').gte('start', von).lt('start', bis),
+    db.from('aufgaben').select('*').gte('erledigt_am', von).lt('erledigt_am', bis),
+    db.from('unteraufgaben').select('*').gte('erledigt_am', von).lt('erledigt_am', bis),
+    db.from('ziel_eintraege').select('*').gte('datum', iso(montag)).lte('datum', iso(plusTage(montag, 6))),
+    db.from('pausen').select('*').gte('start', von).lt('start', bis),
+    ladeWochenEintrag(montag),
+  ]);
+  return {
+    sessions: pruefe(sessions).filter((s) => s.ende),
+    fertig: pruefe(fertig).filter((a) => a.status === 'fertig'),
+    unter: pruefe(unter).filter((u) => u.erledigt),
+    eintraege: pruefe(eintraege),
+    pausen: pruefe(pausen),
+    woche,
+  };
+}
+
+// ---------- Ideen ----------
+export const ladeIdeen = async () => pruefe(await db.from('ideen').select('*').eq('gesendet', false).order('erstellt_am'));
+export const neueIdee = async (text) => pruefe(await db.from('ideen').insert({ text }).select('*').single());
+export const ideeGesendet = async (id) => pruefe(await db.from('ideen').update({ gesendet: true }).eq('id', id).select('*').single());
+export const loescheIdee = async (id) => pruefe(await db.from('ideen').delete().eq('id', id));

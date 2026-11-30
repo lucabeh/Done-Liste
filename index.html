@@ -42,10 +42,20 @@
         <button data-filter="privat">Privat</button>
       </div>
       <div class="menue">
-        <button id="btn-ziele" class="leise-btn nur-desktop">Ziele</button>
+        <button id="btn-idee" class="leise-btn" title="Idee oder Feedback notieren (I)">Idee</button>
         <button id="btn-neuer-termin" class="nur-desktop leise-btn" title="Neuer Termin (T)">+ Termin</button>
-        <button id="btn-typen" class="nur-desktop leise-btn">Typen</button>
-        <button id="btn-abmelden" class="leise-btn">Abmelden</button>
+        <details id="menue-mehr" class="menue-mehr">
+          <summary class="leise-btn" aria-label="Mehr">⋯</summary>
+          <div class="menue-liste">
+            <button id="btn-ziele">Ziele</button>
+            <button id="btn-typen">Typen</button>
+            <button id="btn-briefing">Wochenbriefing</button>
+            <button id="btn-rueckblick">Wochenrückblick</button>
+            <button id="btn-einstellungen">Einstellungen</button>
+            <hr>
+            <button id="btn-abmelden">Abmelden</button>
+          </div>
+        </details>
       </div>
     </header>
 
@@ -58,6 +68,7 @@
           <button id="h-vor" class="icon" aria-label="Nächster Tag" title="Nächster Tag (→)">›</button>
           <button id="h-heute" class="klein">Zu heute</button>
         </div>
+        <p id="h-wochenfokus" class="wochenfokus" hidden></p>
         <div class="tag-stats">
           <div><b id="h-std-tag"></b> <span id="h-std-tag-label">heute</span></div>
           <div class="leise"><b id="h-std-woche"></b> diese Woche</div>
@@ -193,6 +204,23 @@
         <textarea id="f-notizen" placeholder="Gedanken, Links, nächster Schritt …"></textarea>
       </div>
     </aside>
+  </section>
+
+  <!-- ============ Wochenbriefing / Wochenrückblick ============ -->
+  <section id="ritual" class="ritual" hidden aria-label="Woche">
+    <div class="ritual-karte">
+      <div class="ritual-kopf">
+        <div id="ritual-schritt" class="ritual-punkte"></div>
+        <span class="platz"></span>
+        <button id="ritual-spaeter" class="leise-btn klein">Später</button>
+      </div>
+      <div id="ritual-inhalt" class="ritual-inhalt"></div>
+      <div class="ritual-fuss">
+        <button id="ritual-zurueck" class="leise-btn">← Zurück</button>
+        <span class="platz"></span>
+        <button id="ritual-weiter" class="primaer gross">Weiter</button>
+      </div>
+    </div>
   </section>
 
   <!-- ============ Hinweis: Pause nach 60 Min. ============ -->
@@ -369,6 +397,52 @@
         <span class="platz"></span>
         <button type="button" data-schliessen>Schließen</button>
         <button type="submit" id="zv-speichern" class="primaer">Ziel anlegen</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ============ Dialog: Einstellungen ============ -->
+  <dialog id="dlg-einstellungen">
+    <form id="form-einstellungen" method="dialog">
+      <h2>Einstellungen</h2>
+      <h3 class="abschnitt">Wochenstart – dann kommt das Briefing</h3>
+      <div class="zeile">
+        <label>Tag <select id="es-start-tag"></select></label>
+        <label>Uhrzeit <input id="es-start-zeit" type="time"></label>
+      </div>
+      <h3 class="abschnitt">Wochenende – dann kommt der Rückblick</h3>
+      <div class="zeile">
+        <label>Tag <select id="es-ende-tag"></select></label>
+        <label>Uhrzeit <input id="es-ende-zeit" type="time"></label>
+      </div>
+      <div class="dialog-knoepfe">
+        <span class="platz"></span>
+        <button type="button" data-schliessen>Abbrechen</button>
+        <button type="submit" class="primaer">Speichern</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ============ Dialog: Ideen & Feedback ============ -->
+  <dialog id="dlg-ideen">
+    <form id="form-idee" method="dialog">
+      <h2>Idee oder Feedback</h2>
+      <p class="leise">Was dir beim Arbeiten auffällt. Gesammelt kopieren und an Claude schicken.</p>
+      <textarea id="idee-text" rows="3" placeholder="Was ist dir aufgefallen?"></textarea>
+      <div class="dialog-knoepfe">
+        <span class="platz"></span>
+        <button type="submit" class="primaer">Notieren <kbd>⌘↵</kbd></button>
+      </div>
+      <h3 class="abschnitt">Gesammelt <span id="ideen-zahl" class="zahl"></span></h3>
+      <p id="ideen-leer" class="leise">Noch nichts notiert.</p>
+      <ul id="ideen-liste" class="ideen-liste"></ul>
+      <div class="dialog-knoepfe">
+        <span id="ideen-aktionen" class="ideen-aktionen">
+          <button type="button" id="ideen-kopieren">Alle kopieren</button>
+          <button type="button" id="ideen-gesendet" class="leise-btn klein">Als gesendet markieren</button>
+        </span>
+        <span class="platz"></span>
+        <button type="button" data-schliessen>Schließen</button>
       </div>
     </form>
   </dialog>

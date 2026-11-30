@@ -36,7 +36,7 @@ export async function feierabendMachen() {
   const pausenMin = pausen.reduce((x, p) => x + (Date.parse(p.ende) - Date.parse(p.start)) / 60000, 0);
   const geschafft = zustand.aufgaben.filter((a) => a.status === 'fertig' && a.erledigt_am
     && Date.parse(a.erledigt_am) >= t0 && Date.parse(a.erledigt_am) < t1);
-  const offen = zustand.aufgaben.filter((a) => a.geplanter_tag === tag && a.status !== 'fertig' && a.bereich === 'beruflich');
+  const offen = zustand.aufgaben.filter((a) => a.geplanter_tag === tag && a.status !== 'fertig' && a.status !== 'gestrichen' && a.bereich === 'beruflich');
   const ziele = offeneZiele();
 
   const kachel = (wert, text) => el('div', { class: 'kachel' }, el('b', {}, wert), el('span', {}, text));

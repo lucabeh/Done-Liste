@@ -26,6 +26,9 @@ export function renderHeute() {
   const mo = montag();
   $('#h-std-woche').textContent = dauerKurz(zeitImZeitraum(mo.getTime(), plusTage(mo, 7).getTime()));
   $('#h-feierabend').hidden = !istHeute(tag) || !!feierabend;
+  const wochenfokus = zustand.wochenEintrag?.fokus;
+  $('#h-wochenfokus').hidden = !wochenfokus;
+  $('#h-wochenfokus').textContent = wochenfokus ? `Wochenfokus: ${wochenfokus}` : '';
 
   const banner = $('#h-privat-banner');
   banner.hidden = !feierabend;

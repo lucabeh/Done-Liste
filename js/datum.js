@@ -89,5 +89,5 @@ export function dauerUhr(ms) {
 export function dauerKurz(ms) {
   const min = Math.round(ms / 60000);
   if (min < 60) return `${min} min`;
-  return `${(min / 60).toFixed(1).replace('.', ',')} h`;
+  return `${(min / 60).toFixed(1).replace('.', ',').replace(',0', '')} h`;
 }

@@ -1,6 +1,6 @@
 // Aufgabenkarte – wird in "Heute" und "Woche" verwendet.
 import { zustand, el, typName, dndAktiv, zeitDerAufgabe } from './zustand.js';
-import { dauerUhr } from './datum.js';
+import { dauerUhr, ausIso, kurzDatum } from './datum.js';
 import { laeuftFuer, umschalten, fertig, wiederOeffnen } from './timer.js';
 import { oeffneFokus } from './fokus.js';
 
@@ -27,12 +27,13 @@ export function aufgabenKarte(a, { kompakt = false } = {}) {
     }, '✓'),
     el('div', { class: 'a-inhalt' },
       el('span', { class: 'a-titel' }, a.titel),
-      (typ || zeit > 0 || laeuft || a.status === 'pausiert') ? el('span', { class: 'a-meta' },
+      (typ || zeit > 0 || laeuft || a.status === 'pausiert' || a.uebernommen_aus) ? el('span', { class: 'a-meta' },
         typ ? el('span', { class: 'chip' }, el('i', { class: 'punkt' }), typ) : null,
         laeuft
           ? el('span', { class: 'zeit live', 'data-laufzeit': '' }, dauerUhr(Date.now() - Date.parse(zustand.laufend.start)))
           : zeit > 0 ? el('span', { class: 'zeit', title: 'Getrackt diese Woche' }, dauerUhr(zeit)) : null,
         a.status === 'pausiert' && !laeuft ? el('span', { class: 'status' }, 'pausiert') : null,
+        a.uebernommen_aus && !istFertig ? el('span', { class: 'uebernommen', title: `Aus der Vorwoche übernommen (geplant für ${kurzDatum(ausIso(a.uebernommen_aus))})` }, '↻ übernommen') : null,
       ) : null,
     ),
     istFertig ? null : el('button', {

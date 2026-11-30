@@ -11,6 +11,8 @@ import { renderWoche, beimTagKlick } from './woche.js';
 import { oeffneFokus, fokusOffen, renderFokus, fokusTaste, starteFokusPause } from './fokus.js';
 import { feierabendMachen, feierabendAufheben } from './feierabend.js';
 import { oeffneZieleVerwalten } from './ziele.js';
+import { pruefeRituale, oeffneRitual, ritualOffen, oeffneEinstellungen } from './woche-ritual.js';
+import { oeffneIdeen } from './ideen.js';
 import { oeffneAufgabe, oeffneTermin, oeffneTypen } from './dialoge.js';
 import { initDnd } from './dnd.js';
 
@@ -122,6 +124,7 @@ async function starteApp() {
     render();
     await pruefeNochDran();
     pruefePausenErinnerung();
+    await pruefeRituale({ neuLaden: true });
   } catch (e) {
     fehler(e, 'Laden fehlgeschlagen');
   }
@@ -169,6 +172,13 @@ $('#laufend-pill').addEventListener('click', () => {
   else if (aktivePause()?.aufgabe_id) oeffneFokus(aktivePause().aufgabe_id, { pause: true });
 });
 $('#btn-ziele').addEventListener('click', oeffneZieleVerwalten);
+$('#btn-idee').addEventListener('click', oeffneIdeen);
+$('#btn-einstellungen').addEventListener('click', oeffneEinstellungen);
+$('#btn-briefing').addEventListener('click', () => oeffneRitual('briefing'));
+$('#btn-rueckblick').addEventListener('click', () => oeffneRitual('feedback'));
+// Menü schließt nach Auswahl und bei Klick daneben
+$('#menue-mehr').addEventListener('click', (e) => { if (e.target.closest('.menue-liste button')) $('#menue-mehr').open = false; });
+document.addEventListener('click', (e) => { if (!e.target.closest('#menue-mehr')) $('#menue-mehr').open = false; });
 $('#h-feierabend').addEventListener('click', feierabendMachen);
 $('#h-feierabend-weg').addEventListener('click', feierabendAufheben);
 $('#h-arbeit-zeigen').addEventListener('click', () => { zustand.arbeitZeigen = !zustand.arbeitZeigen; render(); });
@@ -185,10 +195,13 @@ beimTagKlick((t) => geheZuTag(t, 'heute'));
 // ---------------------------------------------------------------------
 document.addEventListener('keydown', (e) => {
   if ($('#app').hidden || e.ctrlKey || e.metaKey || e.altKey) return;
-  if (document.querySelector('dialog[open]')) return;
+  if (document.querySelector('dialog[open]') || ritualOffen()) return;
   const inFeld = e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable]');
 
-  if (fokusOffen()) { fokusTaste(e, !!inFeld); return; }
+  if (fokusOffen()) {
+    if (!fokusTaste(e, !!inFeld) && !inFeld && e.key.toLowerCase() === 'i') { e.preventDefault(); oeffneIdeen(); }
+    return;
+  }
   if (inFeld) return;
 
   const woche = zustand.ansicht === 'woche';
@@ -198,6 +211,7 @@ document.addEventListener('keydown', (e) => {
     h: () => zuHeute('heute'),
     w: () => geheZuTag(zustand.tag, 'woche'),
     f: () => zustand.laufend && oeffneFokus(zustand.laufend.aufgabe_id),
+    i: () => oeffneIdeen(),
     arrowleft: () => (woche ? wocheVerschieben(-1) : tagVerschieben(-1)),
     arrowright: () => (woche ? wocheVerschieben(1) : tagVerschieben(1)),
   }[e.key.toLowerCase()];
@@ -220,7 +234,7 @@ $('#ansicht-heute').addEventListener('touchend', (e) => {
 // Beim Zurückkehren in den Tab neu laden (z. B. Timer am Handy gestartet)
 document.addEventListener('visibilitychange', async () => {
   if (document.visibilityState !== 'visible' || !gestartet || document.querySelector('dialog[open]')) return;
-  try { await ladeWoche({ erzwingen: true }); render(); await pruefeNochDran(); } catch { /* still */ }
+  try { await ladeWoche({ erzwingen: true }); render(); await pruefeNochDran(); await pruefeRituale({ neuLaden: true }); } catch { /* still */ }
 });
 
 window.matchMedia('(max-width: 760px)').addEventListener('change', () => render());
@@ -233,6 +247,7 @@ starteTakt(() => {
   if (!gestartet) return;
   // nicht neu zeichnen, während gerade etwas gezogen wird
   if (document.querySelector('.wird-gezogen')) return;
+  pruefeRituale();
   if (zustand.ansicht === 'heute') renderHeute();
   else if (zustand.wocheModus === 'kalender') renderWoche();
   renderPille();

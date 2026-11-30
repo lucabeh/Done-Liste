@@ -23,14 +23,17 @@ js/dnd.js             Drag & Drop
 js/kalender.js        Zeitraster für Tag und Woche
 js/ziele.js           persönliche Ziele + Einträge
 js/feierabend.js      Feierabend-Feedback + Privatmodus
+js/woche-ritual.js    Wochenbriefing, Wochenrückblick, Einstellungen
+js/ideen.js           Ideen & Feedback zur App sammeln
 supabase/01_schema.sql        Tabellen + Row Level Security (einmalig ausführen)
 supabase/02_pausen_ziele.sql  Pausen, Feierabend, Ziele (danach einmalig ausführen)
+supabase/03_woche.sql         Wochenrituale, Einstellungen, Ideen (danach einmalig ausführen)
 ```
 
 ## Einrichtung (einmalig)
 
 1. **Datenbank:** Supabase → *SQL Editor* → *New query* → Inhalt von `supabase/01_schema.sql` einfügen → *Run*.
-   Danach genauso mit `supabase/02_pausen_ziele.sql`.
+   Danach genauso mit `supabase/02_pausen_ziele.sql` und `supabase/03_woche.sql` (Reihenfolge einhalten).
 2. **Eigenen Nutzer anlegen:** *Authentication* → *Users* → *Add user* → *Create new user* → E-Mail eintragen, Passwort beliebig, Haken bei *Auto Confirm User*.
 3. **Registrierung abschalten:** *Authentication* → *Sign In / Providers* → *Allow new users to sign up* **aus**.
 4. **Weiterleitung für den Anmeldelink:** *Authentication* → *URL Configuration*
@@ -47,6 +50,7 @@ supabase/02_pausen_ziele.sql  Pausen, Feierabend, Ziele (danach einmalig ausfüh
 | `N` | neue Aufgabe (in „Heute“: Schnelleingabe; `Enter` unten, `Shift+Enter` oben) |
 | `T` | neuer Termin |
 | `F` | Fokus auf laufenden Timer |
+| `I` | Idee / Feedback notieren (auch im Fokus) |
 | `←` / `→` | Tag (Heute) bzw. Woche zurück / vor |
 | Leertaste | im Fokus: Start bzw. Pausenwahl (dann `1`–`4` = 5/10/15/30 min) |
 | `U` / `N` | im Fokus: Unter-To-dos / Notizen ausklappen |
