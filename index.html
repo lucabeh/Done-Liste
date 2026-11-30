@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Done-Liste</title>
+  <meta name="theme-color" content="#1f6feb">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- ============ Login ============ -->
+  <section id="login" class="login" hidden>
+    <form id="login-form" class="login-karte">
+      <h1>Done-Liste</h1>
+      <p class="leise">Anmelden per Link in deinem E-Mail-Postfach.</p>
+      <label for="login-email">E-Mail</label>
+      <input id="login-email" type="email" autocomplete="email" required>
+      <button type="submit" class="primaer">Anmeldelink schicken</button>
+      <p id="login-meldung" class="meldung" role="status"></p>
+    </form>
+  </section>
+
+  <!-- ============ App ============ -->
+  <div id="app" hidden>
+    <header class="kopf">
+      <div class="marke">Done-Liste</div>
+
+      <div class="wochennav">
+        <button id="btn-zurueck" class="icon" title="Vorige Woche (←)" aria-label="Vorige Woche">‹</button>
+        <button id="btn-heute" title="Zur aktuellen Woche (H)">Heute</button>
+        <button id="btn-vor" class="icon" title="Nächste Woche (→)" aria-label="Nächste Woche">›</button>
+        <span id="wochen-titel" class="wochen-titel"></span>
+      </div>
+
+      <div class="filter" role="group" aria-label="Bereich filtern">
+        <button data-filter="alle" class="aktiv">Alle</button>
+        <button data-filter="beruflich">Beruflich</button>
+        <button data-filter="privat">Privat</button>
+      </div>
+
+      <div class="aktionen">
+        <button id="btn-neue-aufgabe" class="primaer">+ Aufgabe <kbd>N</kbd></button>
+        <button id="btn-neuer-termin" class="nur-desktop">+ Termin <kbd>T</kbd></button>
+        <button id="btn-typen" class="nur-desktop">Typen</button>
+        <button id="btn-abmelden" class="leise-btn">Abmelden</button>
+      </div>
+    </header>
+
+    <!-- Tagesauswahl nur auf dem Handy -->
+    <nav id="tagesleiste" class="tagesleiste" aria-label="Tag wählen"></nav>
+
+    <main class="layout">
+      <aside class="seitenleiste">
+        <h2>Ohne Tag <span id="ohne-tag-zaehler" class="zaehler"></span></h2>
+        <ul id="ohne-tag" class="aufgabenliste" data-tag=""></ul>
+      </aside>
+      <section id="woche" class="woche" aria-live="polite"></section>
+    </main>
+
+    <button id="fab" class="fab" aria-label="Neue Aufgabe">+</button>
+  </div>
+
+  <!-- ============ Dialog: Aufgabe ============ -->
+  <dialog id="dlg-aufgabe">
+    <form id="form-aufgabe" method="dialog">
+      <h2 id="dlg-aufgabe-titel">Neue Aufgabe</h2>
+      <input id="a-titel" name="titel" placeholder="Was ist zu tun?" autocomplete="off" required>
+
+      <div class="zeile">
+        <label>Typ
+          <select id="a-typ" name="typ"></select>
+        </label>
+        <div class="feld">
+          <span class="feld-label">Bereich</span>
+          <div class="segment">
+            <label><input type="radio" name="bereich" value="beruflich" checked><span>Beruflich</span></label>
+            <label><input type="radio" name="bereich" value="privat"><span>Privat</span></label>
+          </div>
+        </div>
+      </div>
+
+      <div class="zeile">
+        <label>Tag
+          <input id="a-tag" name="tag" type="date">
+        </label>
+        <div class="schnell-tage">
+          <button type="button" data-schnelltag="heute">Heute</button>
+          <button type="button" data-schnelltag="morgen">Morgen</button>
+          <button type="button" data-schnelltag="">Ohne Tag</button>
+        </div>
+      </div>
+
+      <label id="a-status-feld">Status
+        <select id="a-status" name="status">
+          <option value="offen">Offen</option>
+          <option value="pausiert">Pausiert</option>
+          <option value="fertig">Fertig</option>
+        </select>
+      </label>
+
+      <div class="dialog-knoepfe">
+        <button type="button" id="a-loeschen" class="gefahr">Löschen</button>
+        <span class="platz"></span>
+        <button type="button" data-schliessen>Abbrechen</button>
+        <button type="submit" class="primaer">Speichern <kbd>↵</kbd></button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ============ Dialog: Termin ============ -->
+  <dialog id="dlg-termin">
+    <form id="form-termin" method="dialog">
+      <h2 id="dlg-termin-titel">Neuer Termin</h2>
+      <input id="t-titel" placeholder="Titel des Termins" autocomplete="off" required>
+
+      <div class="segment">
+        <label><input type="radio" name="t-bereich" value="beruflich" checked><span>Beruflich</span></label>
+        <label><input type="radio" name="t-bereich" value="privat"><span>Privat</span></label>
+      </div>
+
+      <label class="check"><input type="checkbox" id="t-wiederkehrend"> Jede Woche wiederholen</label>
+
+      <div id="t-einmalig" class="zeile">
+        <label>Datum <input id="t-datum" type="date"></label>
+      </div>
+      <div id="t-serie" class="zeile" hidden>
+        <label>Wochentag <select id="t-wochentag"></select></label>
+        <label>Ab <input id="t-ab" type="date"></label>
+        <label>Bis (optional) <input id="t-bis" type="date"></label>
+      </div>
+
+      <div class="zeile">
+        <label>Von <input id="t-start" type="time" required value="09:00"></label>
+        <label>Bis <input id="t-ende" type="time" required value="10:00"></label>
+      </div>
+
+      <div class="dialog-knoepfe">
+        <button type="button" id="t-loeschen" class="gefahr">Löschen</button>
+        <button type="button" id="t-beenden" class="gefahr-leise" title="Serie endet vor der angezeigten Woche">Serie ab dieser Woche beenden</button>
+        <span class="platz"></span>
+        <button type="button" data-schliessen>Abbrechen</button>
+        <button type="submit" class="primaer">Speichern</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ============ Dialog: Typen ============ -->
+  <dialog id="dlg-typen">
+    <form id="form-typ-neu" method="dialog">
+      <h2>Typen</h2>
+      <p class="leise">Umbenennen: Namen ändern und Feld verlassen.</p>
+      <ul id="typen-liste" class="typen-liste"></ul>
+      <div class="zeile">
+        <input id="typ-neu" placeholder="Neuer Typ" autocomplete="off">
+        <button type="submit">Hinzufügen</button>
+      </div>
+      <div class="dialog-knoepfe">
+        <span class="platz"></span>
+        <button type="button" data-schliessen class="primaer">Fertig</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="alert" hidden></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
