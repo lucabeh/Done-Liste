@@ -1,6 +1,6 @@
 // Planungsansicht "Woche": Montag bis Freitag + "Ohne Tag".
 import { zustand, $, el, aufgabenAm, termineAm, montag, zeitAmTag } from './zustand.js';
-import { bloeckeAm, spanne, stundenLinien, tagesSpuren } from './kalender.js';
+import { bloeckeAm, spanne, stundenLinien, tagesSpuren, macheKlickbar } from './kalender.js';
 import { WOCHENTAGE_KURZ, iso, heute, plusTage, kalenderwoche, kurzDatum, langDatum, uhrzeit, dauerKurz } from './datum.js';
 import { aufgabenKarte } from './karte.js';
 import { oeffneAufgabe, oeffneTermin } from './dialoge.js';
@@ -67,8 +67,12 @@ function renderWochenKalender(tage, heuteIso) {
   koerper.style.height = `${sp.y(sp.max) + 8}px`;
   koerper.replaceChildren(
     el('div', { class: 'wk-achse' }, stundenLinien(sp)),
-    ...bloecke.map((b, i) => el('div', { class: `wk-spalte${iso(tage[i]) === heuteIso ? ' heute' : ''}` },
-      stundenLinien(sp, false), tagesSpuren(b, sp))),
+    ...bloecke.map((b, i) => {
+      const spalte = el('div', { class: `wk-spalte${iso(tage[i]) === heuteIso ? ' heute' : ''}` },
+        stundenLinien(sp, false), tagesSpuren(b, sp));
+      macheKlickbar(spalte, iso(tage[i]), sp);
+      return spalte;
+    }),
   );
   const schluessel = iso(tage[0]);
   if (gescrolltFuer !== schluessel) {

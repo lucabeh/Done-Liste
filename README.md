@@ -1,4 +1,4 @@
-# Done-Liste
+# Planit.
 
 Persönliche Wochenplanung. Vanilla HTML/CSS/JS ohne Build-Schritt, Daten und Login über Supabase.
 
@@ -28,12 +28,17 @@ js/ideen.js           Ideen & Feedback zur App sammeln
 supabase/01_schema.sql        Tabellen + Row Level Security (einmalig ausführen)
 supabase/02_pausen_ziele.sql  Pausen, Feierabend, Ziele (danach einmalig ausführen)
 supabase/03_woche.sql         Wochenrituale, Einstellungen, Ideen (danach einmalig ausführen)
+supabase/04_morgen_postits.sql  Mittagspause, Good Morning, Post-its (danach einmalig ausführen)
+js/logo.js            Logo-Animationen (Start, erledigt, Timer läuft)
+js/postits.js         Post-its auf der Fokus-Seite
+icons/                App-Icon und Favicon
+fonts/                Space Grotesk (SIL Open Font License) für die Wortmarke
 ```
 
 ## Einrichtung (einmalig)
 
 1. **Datenbank:** Supabase → *SQL Editor* → *New query* → Inhalt von `supabase/01_schema.sql` einfügen → *Run*.
-   Danach genauso mit `supabase/02_pausen_ziele.sql` und `supabase/03_woche.sql` (Reihenfolge einhalten).
+   Danach genauso mit `02_pausen_ziele.sql`, `03_woche.sql` und `04_morgen_postits.sql` (Reihenfolge einhalten).
 2. **Eigenen Nutzer anlegen:** *Authentication* → *Users* → *Add user* → *Create new user* → E-Mail eintragen, Passwort beliebig, Haken bei *Auto Confirm User*.
 3. **Registrierung abschalten:** *Authentication* → *Sign In / Providers* → *Allow new users to sign up* **aus**.
 4. **Weiterleitung für den Anmeldelink:** *Authentication* → *URL Configuration*
@@ -53,6 +58,7 @@ supabase/03_woche.sql         Wochenrituale, Einstellungen, Ideen (danach einmal
 | `I` | Idee / Feedback notieren (auch im Fokus) |
 | `←` / `→` | Tag (Heute) bzw. Woche zurück / vor |
 | Leertaste | im Fokus: Start bzw. Pausenwahl (dann `1`–`4` = 5/10/15/30 min) |
-| `U` / `N` | im Fokus: Unter-To-dos / Notizen ausklappen |
+| `U` / `N` | im Fokus: Unter-To-dos / Notizen ausklappen (📌 hält sie offen) |
+| `P` | im Fokus: Post-its ein-/ausblenden (Doppelklick auf freie Fläche = neues Post-it) |
 | `1`–`5` | in „Wie lief's?“: Bewertung |
 | `Esc` | Fokus / Dialog schließen |

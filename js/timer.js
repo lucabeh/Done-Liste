@@ -3,6 +3,7 @@
 // überlebt er Neuladen, Tab schließen und Gerätewechsel.
 import * as api from './api.js';
 import { zustand, render, aufgabe, $, toast, fehler, el, sessionDauer, aktivePause } from './zustand.js';
+import { logoErledigt } from './logo.js';
 import { hhmm, dauerUhr, dauerKurz } from './datum.js';
 
 const LIMIT_MS = 90 * 60 * 1000;   // nach 90 Min. nachfragen
@@ -22,6 +23,7 @@ async function setzeStatus(id, status) {
   if (!a || a.status === status) return;
   const felder = { status, erledigt_am: status === 'fertig' ? new Date().toISOString() : null };
   Object.assign(a, felder);
+  if (status === 'fertig') logoErledigt();
   Object.assign(a, await api.aendereAufgabe(id, felder));
 }
 
@@ -90,16 +92,19 @@ export const wiederOeffnen = (id) => exklusiv(async () => {
 // ---------------------------------------------------------------------
 // Pausen: Timer stoppen + Pause mit Dauer (wird im Tag als Pause gespeichert)
 // ---------------------------------------------------------------------
-export const pauseMachen = (minuten) => exklusiv(async () => {
-  const aufgabeId = zustand.laufend?.aufgabe_id ?? null;
+/** minuten = null: offene Pause, läuft bis "Weiter" (z. B. Mittagspause) */
+export const pauseMachen = (minuten, { titel = null, aufgabeId: vorgabe = null } = {}) => exklusiv(async () => {
+  const aufgabeId = zustand.laufend?.aufgabe_id ?? vorgabe;
   try {
     if (zustand.laufend) await beendeLaufende('pausiert');
+    if (aktivePause()) await pauseBeenden();
     const start = new Date();
     const p = await api.neuePause({
       aufgabe_id: aufgabeId,
       start: start.toISOString(),
-      ende: new Date(start.getTime() + minuten * 60000).toISOString(),
-      geplant_min: minuten,
+      ende: minuten ? new Date(start.getTime() + minuten * 60000).toISOString() : null,
+      geplant_min: minuten || null,
+      titel,
     });
     zustand.pausen.push(p);
     benachrichtigungenAnfragen();
@@ -138,6 +143,7 @@ function arbeitsblockStart() {
     }
   }
   for (const p of zustand.pausen) {
+    if (!p.ende) continue;
     const e = Date.parse(p.ende);
     if (e > start && e <= Date.now()) start = e;
   }
@@ -170,6 +176,7 @@ const gemeldetePausen = new Set();
 function pruefePausenEnde() {
   const jetzt = Date.now();
   for (const p of zustand.pausen) {
+    if (!p.ende || !p.geplant_min) continue;
     const e = Date.parse(p.ende);
     if (e <= jetzt && jetzt - e < 60000 && !gemeldetePausen.has(p.id)) {
       gemeldetePausen.add(p.id);
@@ -302,6 +309,9 @@ function benachrichtige(titel, text) {
 // ---------------------------------------------------------------------
 // Sekundentakt: Laufzeiten aktualisieren, Tab-Titel, Minuten-Neuzeichnen
 // ---------------------------------------------------------------------
+/** Countdown bei fester Pause, hochzählend bei offener Pause */
+export const pausenAnzeige = (p) => dauerUhr(p.ende ? Date.parse(p.ende) - Date.now() : Date.now() - Date.parse(p.start));
+
 let letzteMinute = -1;
 export function starteTakt(minutenRender) {
   setInterval(() => {
@@ -309,10 +319,10 @@ export function starteTakt(minutenRender) {
     const lauf = s ? Date.now() - Date.parse(s.start) : 0;
     document.querySelectorAll('[data-laufzeit]').forEach((x) => { x.textContent = dauerUhr(lauf); });
     const p = aktivePause();
-    const rest = p ? Date.parse(p.ende) - Date.now() : 0;
-    document.querySelectorAll('[data-countdown]').forEach((x) => { x.textContent = dauerUhr(rest); });
+    const anzeige = p ? pausenAnzeige(p) : '';
+    document.querySelectorAll('[data-countdown]').forEach((x) => { x.textContent = anzeige; });
     document.title = s ? `▶ ${dauerUhr(lauf)} · ${aufgabe(s.aufgabe_id)?.titel ?? ''}`
-      : p ? `Pause ${dauerUhr(rest)}` : 'Done-Liste';
+      : p ? `${p.titel || 'Pause'} ${anzeige}` : 'Planit.';
     pruefePausenEnde();
     const minute = new Date().getMinutes();
     if (minute !== letzteMinute) { letzteMinute = minute; minutenRender(); }

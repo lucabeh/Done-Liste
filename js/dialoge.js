@@ -1,7 +1,7 @@
 // Dialoge: Aufgabe anlegen/bearbeiten, Termin, Typen.
 import * as api from './api.js';
 import {
-  zustand, $, $$, el, render, toast, fehler, speicher, montag, reihenfolgeAmEnde,
+  zustand, $, $$, el, render, toast, fehler, speicher, montag, reihenfolgeAmEnde, privatModus,
 } from './zustand.js';
 import {
   WOCHENTAGE_KURZ, WOCHENTAGE_LANG, iso, ausIso, heute, plusTage, wochentagNr, langDatum, uhrzeit,
@@ -38,7 +38,7 @@ export function oeffneAufgabe(id = null, vorgabeTag) {
   $('#dlg-aufgabe-titel').textContent = a ? 'Aufgabe bearbeiten' : 'Neue Aufgabe';
   $('#a-titel').value = a?.titel ?? '';
   fuelleTypAuswahl($('#a-typ'), a ? a.typ_id : speicher('typ'));
-  const bereich = a?.bereich ?? speicher('bereich') ?? 'beruflich';
+  const bereich = a?.bereich ?? (privatModus() ? 'privat' : speicher('bereich') ?? 'beruflich');
   formAufgabe.querySelector(`input[name=bereich][value=${bereich}]`).checked = true;
   $('#a-tag').value = a ? (a.geplanter_tag ?? '') : (vorgabeTag ?? zustand.tag);
   $('#a-status').value = a?.status ?? 'offen';
@@ -124,24 +124,26 @@ $('#t-start').addEventListener('change', () => {
   const s = $('#t-start').value;
   if (s && $('#t-ende').value <= s) {
     const [h, m] = s.split(':').map(Number);
-    $('#t-ende').value = h >= 23 ? '23:59' : `${String(h + 1).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    const ende = h * 60 + m + 30;
+    $('#t-ende').value = ende >= 24 * 60 ? '23:59' : `${String(Math.floor(ende / 60)).padStart(2, '0')}:${String(ende % 60).padStart(2, '0')}`;
   }
 });
 
-export function oeffneTermin(id = null) {
+/** vorgabe: { datum, start, ende } – z. B. aus einem Klick in den Kalender */
+export function oeffneTermin(id = null, { datum, start, ende } = {}) {
   const t = id ? zustand.termine.find((x) => x.id === id) : null;
   terminId = t?.id ?? null;
-  const vorgabe = zustand.tag;
+  const vorgabe = datum ?? zustand.tag;
   $('#dlg-termin-titel').textContent = t ? 'Termin bearbeiten' : 'Neuer Termin';
   $('#t-titel').value = t?.titel ?? '';
-  formTermin.querySelector(`input[name=t-bereich][value=${t?.bereich ?? 'beruflich'}]`).checked = true;
+  formTermin.querySelector(`input[name=t-bereich][value=${t?.bereich ?? (privatModus() ? 'privat' : 'beruflich')}]`).checked = true;
   $('#t-wiederkehrend').checked = t?.wiederkehrend_woechentlich ?? false;
   $('#t-datum').value = t?.datum ?? vorgabe;
   $('#t-wochentag').value = String(t?.wochentag ?? wochentagNr(ausIso(vorgabe)));
   $('#t-ab').value = t?.gueltig_ab ?? iso(montag());
   $('#t-bis').value = t?.gueltig_bis ?? '';
-  $('#t-start').value = t ? uhrzeit(t.start) : '09:00';
-  $('#t-ende').value = t ? uhrzeit(t.ende) : '10:00';
+  $('#t-start').value = t ? uhrzeit(t.start) : (start ?? '09:00');
+  $('#t-ende').value = t ? uhrzeit(t.ende) : (ende ?? '09:30');
   $('#t-loeschen').hidden = !t;
   $('#t-beenden').hidden = !t?.wiederkehrend_woechentlich;
   zeigeSerienFelder();

@@ -5,8 +5,11 @@ import { zustand, $, $$, el, aufgabe, typName, fehler, sessionDauer, aktivePause
 import { dauerUhr } from './datum.js';
 import {
   laeuftFuer, starte, pausiere, fertig, wiederOeffnen, pauseMachen, pauseBeenden, weiterNachPause, bannerPauseGenommen,
+  pausenAnzeige,
 } from './timer.js';
 import { oeffneAufgabe } from './dialoge.js';
+import { ladePostits, leerePostits, postitTaste, postitNeuBeiDoppelklick } from './postits.js';
+import { speicher } from './zustand.js';
 
 const fokus = $('#fokus');
 let fokusId = null;
@@ -36,7 +39,20 @@ export async function oeffneFokus(id, { pause = false } = {}) {
   try {
     [alleSessions, unter] = await Promise.all([api.sessionsVonAufgabe(id), api.unteraufgabenVon(id)]);
     if (fokusId === id) renderFokus();
+    await ladePostits(id);
   } catch (e) { fehler(e, 'Laden fehlgeschlagen'); }
+}
+
+/** Pausen-Bildschirm ohne (oder mit) zugehöriger Aufgabe – z. B. Mittagspause */
+export function oeffnePause() {
+  const p = aktivePause();
+  if (p?.aufgabe_id && aufgabe(p.aufgabe_id)) { oeffneFokus(p.aufgabe_id, { pause: true }); return; }
+  fokusId = null;
+  pauseAnsicht = true;
+  leerePostits();
+  fokus.hidden = false;
+  document.body.classList.add('fokus-aktiv');
+  renderFokus();
 }
 
 export async function schliesseFokus() {
@@ -44,15 +60,18 @@ export async function schliesseFokus() {
   fokus.hidden = true;
   fokusId = null;
   pauseAnsicht = false;
+  leerePostits();
   $('#f-pause-menue').hidden = true;
   $$('.f-seite').forEach((x) => x.classList.remove('offen'));
   document.body.classList.remove('fokus-aktiv');
 }
 
 export function renderFokus() {
-  if (!fokusId) return;
-  const a = aufgabe(fokusId);
-  if (!a) { schliesseFokus(); return; }
+  if (fokus.hidden) return;
+  const a = fokusId ? aufgabe(fokusId) : null;
+  if (!a && !pauseAnsicht) { schliesseFokus(); return; }
+  fokus.classList.toggle('ohne-aufgabe', !a);
+  if (!a) { renderPause(null); return; }
   const laeuft = laeuftFuer(a.id);
   const uhr = $('#f-uhr');
   uhr.removeAttribute('data-laufzeit');
@@ -62,17 +81,7 @@ export function renderFokus() {
   $('#f-knoepfe-pause').hidden = !pauseAnsicht;
 
   if (pauseAnsicht) {
-    const p = aktivePause();
-    $('#f-meta').replaceChildren(el('span', { class: 'chip chip-pause' }, el('i', { class: 'punkt' }), 'Pause'));
-    $('#f-titel').textContent = a.titel;
-    if (p) {
-      uhr.setAttribute('data-countdown', '');
-      uhr.textContent = dauerUhr(Date.parse(p.ende) - Date.now());
-    } else uhr.textContent = '00:00';
-    uhr.classList.toggle('laeuft', !!p);
-    $('#f-status').textContent = p ? 'Durchatmen' : 'Pause vorbei';
-    $('#f-pause-ende').hidden = !p;
-    $('#f-weiter').hidden = a.status === 'fertig';
+    renderPause(a);
   } else {
     const sessions = new Map(alleSessions.map((s) => [s.id, s]));
     zustand.sessions.filter((s) => s.aufgabe_id === a.id).forEach((s) => sessions.set(s.id, s));
@@ -101,6 +110,25 @@ export function renderFokus() {
   renderUnter();
 }
 
+function renderPause(a) {
+  const p = aktivePause();
+  const uhr = $('#f-uhr');
+  uhr.removeAttribute('data-laufzeit');
+  uhr.toggleAttribute('data-countdown', !!p);
+  fokus.classList.add('pause-modus');
+  $('#f-knoepfe-arbeit').hidden = true;
+  $('#f-knoepfe-pause').hidden = false;
+  $('#f-meta').replaceChildren(el('span', { class: 'chip chip-pause' }, el('i', { class: 'punkt' }), p?.titel || 'Pause'));
+  $('#f-titel').textContent = a ? a.titel : '';
+  uhr.textContent = p ? pausenAnzeige(p) : '00:00';
+  uhr.classList.toggle('laeuft', !!p);
+  $('#f-status').textContent = !p ? 'Pause vorbei' : p.ende ? 'Durchatmen' : 'Genieß die Pause';
+  // Mit Aufgabe: "Weiter" startet sie wieder. Ohne Aufgabe: "Weiter" beendet nur die Pause.
+  $('#f-weiter').hidden = !!a && a.status === 'fertig';
+  $('#f-weiter').textContent = a ? '▶ Weiter' : '▶ Weiter arbeiten';
+  $('#f-pause-ende').hidden = !p || !a;
+}
+
 // ---------- Pause-Auswahl ----------
 function zeigePausenMenue(an = $('#f-pause-menue').hidden) {
   $('#f-pause-menue').hidden = !an;
@@ -117,21 +145,24 @@ $('#f-pause-menue').addEventListener('click', async (e) => {
   const b = e.target.closest('[data-pause]');
   if (!b) return;
   $('#f-pause-menue').hidden = true;
+  if (b.dataset.pause === 'offen') { await starteFokusPause(null); return; }
   const min = Number(b.dataset.pause);
   if (!min) { await pausiere(); return; }
   await starteFokusPause(min);
 });
 
 /** Pause mit Dauer starten und Pausen-Bildschirm zeigen (auch vom 60-Min.-Hinweis aus) */
-export async function starteFokusPause(min) {
+export async function starteFokusPause(min, titel = null) {
   const id = zustand.laufend?.aufgabe_id ?? fokusId;
   bannerPauseGenommen();
-  await pauseMachen(min);
+  await pauseMachen(min, { titel, aufgabeId: id });
   if (id) await oeffneFokus(id, { pause: true });
+  else oeffnePause();
 }
 
 $('#f-weiter').addEventListener('click', async () => {
   pauseAnsicht = false;
+  if (!fokusId) { await pauseBeenden(); schliesseFokus(); return; }
   await weiterNachPause(fokusId);
   renderFokus();
 });
@@ -143,6 +174,25 @@ $('#f-pause-ende').addEventListener('click', async () => {
 
 // ---------- Seitenleisten (Hover am Rand, Tippen am Handy) ----------
 $$('.f-griff').forEach((g) => g.addEventListener('click', () => g.closest('.f-seite').classList.toggle('offen')));
+
+// Nadel: Leiste bleibt dauerhaft ausgeklappt (wird pro Gerät gemerkt)
+function setzePin(seite, an) {
+  const s = $(seite);
+  s.classList.toggle('angepinnt', an);
+  const knopf = s.querySelector('.f-pin');
+  knopf.classList.toggle('aktiv', an);
+  knopf.title = an ? 'Lösen (klappt wieder ein)' : 'Anpinnen (bleibt offen)';
+  knopf.setAttribute('aria-pressed', String(an));
+  speicher(`pin${seite}`, an ? '1' : '0');
+}
+for (const seite of ['#f-links', '#f-rechts']) {
+  setzePin(seite, speicher(`pin${seite}`) === '1');
+  $(seite).querySelector('.f-pin').addEventListener('click', () => {
+    const an = !$(seite).classList.contains('angepinnt');
+    setzePin(seite, an);
+    if (!an) { $(seite).classList.remove('offen'); document.activeElement?.blur(); }
+  });
+}
 
 function seiteUmschalten(seite, feld) {
   const s = $(seite);
@@ -157,13 +207,14 @@ export function fokusTaste(e, inFeld) {
     e.preventDefault();
     if (!$('#f-pause-menue').hidden) { $('#f-pause-menue').hidden = true; return true; }
     if (inFeld) { e.target.blur(); }
-    const offen = $$('.f-seite.offen');
+    const offen = $$('.f-seite.offen:not(.angepinnt)');
     if (offen.length) { offen.forEach((x) => x.classList.remove('offen')); return true; }
     if (!inFeld) schliesseFokus();
     return true;
   }
   if (inFeld) return false;
   const k = e.key.toLowerCase();
+  if (postitTaste(e)) return true;
   if (e.key === ' ') {
     e.preventDefault();
     if (pauseAnsicht) $('#f-weiter').click();
@@ -263,6 +314,8 @@ window.addEventListener('beforeunload', (e) => { if (notizTimer) { speichereNoti
 
 // ---------- Knöpfe ----------
 $('#f-zurueck').addEventListener('click', schliesseFokus);
+// Doppelklick auf freie Fläche: neues Post-it an dieser Stelle
+fokus.addEventListener('dblclick', (e) => { if (fokusId && !pauseAnsicht) postitNeuBeiDoppelklick(e, fokusId); });
 $('#f-fertig').addEventListener('click', async () => {
   const a = aufgabe(fokusId);
   if (!a) return;

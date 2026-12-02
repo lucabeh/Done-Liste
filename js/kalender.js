@@ -1,6 +1,6 @@
 // Zeitraster: gemeinsam genutzt vom Tageskalender (Heute) und Wochenkalender (Mo–Fr).
 // Pro Tag zwei Spuren: links "Geplant" (Termine), rechts "Getrackt" (Sessions, Pausen, Ziele).
-import { zustand, el, aufgabe, termineAm, istHeute, sessionEnde, passtFilter } from './zustand.js';
+import { zustand, el, aufgabe, termineAm, istHeute, sessionEnde, passtFilter, pausenEnde } from './zustand.js';
 import { ausIso, plusTage, hhmm, minutenAusZeit, uhrzeit } from './datum.js';
 import { oeffneFokus } from './fokus.js';
 import { oeffneTermin } from './dialoge.js';
@@ -26,8 +26,8 @@ export function bloeckeAm(tag) {
   }
   for (const p of zustand.pausen) {
     const start = Date.parse(p.start);
-    const ende = Math.min(Date.parse(p.ende), Math.max(Date.now(), start));
-    if (imTag(start, Date.parse(p.ende))) getrackt.push({ von: minuten(start), bis: minuten(Math.max(ende, start + 60000)), art: 'pause', p });
+    const ende = Math.min(pausenEnde(p), Math.max(Date.now(), start));
+    if (imTag(start, pausenEnde(p))) getrackt.push({ von: minuten(start), bis: minuten(Math.max(ende, start + 60000)), art: 'pause', p });
   }
   for (const e of zustand.zielEintraege) {
     if (e.datum !== tag || !e.start) continue;
@@ -89,17 +89,45 @@ function block(b, y) {
   }
   if (b.art === 'pause') {
     const { p } = b;
-    const laeuft = Date.now() < Date.parse(p.ende);
+    const laeuft = Date.now() < pausenEnde(p) || !p.ende;
+    const zeit = `${hhmm(new Date(p.start))}–${p.ende ? hhmm(new Date(p.ende)) : 'jetzt'}`;
     return el('div', {
       class: `tk-block tk-pause${laeuft ? ' laeuft' : ''}${klein(b.von, b.bis)}`, style,
-      title: `Pause ${hhmm(new Date(p.start))}–${hhmm(new Date(p.ende))}`,
-    }, el('b', {}, 'Pause'), el('span', {}, `${hhmm(new Date(p.start))}–${hhmm(new Date(p.ende))}`));
+      title: `${p.titel || 'Pause'} ${zeit}`,
+    }, el('b', {}, p.titel || 'Pause'), el('span', {}, zeit));
   }
   const { e, z } = b;
   return el('div', {
     class: `tk-block tk-ziel${klein(b.von, b.bis)}`, style: `${style};--ziel:${z?.farbe ?? 'var(--privat)'}`,
     title: `${z?.name ?? 'Ziel'}${e.wert ? ` · ${e.wert} ${z?.einheit ?? ''}` : ''}${e.notiz ? `\n${e.notiz}` : ''}`,
   }, el('b', {}, z?.name ?? 'Ziel'), el('span', {}, `${uhrzeit(e.start)} · ${e.dauer_min ?? '–'} min`));
+}
+
+const hm = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+
+/** Klick auf eine freie Stelle im Raster: neuer Termin (30 Min.) zu genau dieser Uhrzeit */
+export function macheKlickbar(flaeche, tag, sp) {
+  const geist = el('div', { class: 'tk-geist', hidden: true });
+  flaeche.append(geist);
+  const slot = (e) => {
+    const r = flaeche.getBoundingClientRect();
+    const m = sp.min + (e.clientY - r.top) / PX_PRO_MIN;
+    return Math.max(sp.min, Math.min(sp.max - 30, Math.floor(m / 30) * 30));
+  };
+  flaeche.addEventListener('mousemove', (e) => {
+    if (e.target.closest('.tk-block')) { geist.hidden = true; return; }
+    const m = slot(e);
+    geist.hidden = false;
+    geist.style.top = `${sp.y(m)}px`;
+    geist.style.height = `${30 * PX_PRO_MIN - 2}px`;
+    geist.textContent = `+ ${hm(m)}`;
+  });
+  flaeche.addEventListener('mouseleave', () => { geist.hidden = true; });
+  flaeche.addEventListener('click', (e) => {
+    if (e.target.closest('.tk-block')) return;
+    const m = slot(e);
+    oeffneTermin(null, { datum: tag, start: hm(m), ende: hm(m + 30) });
+  });
 }
 
 /** Zwei Spuren eines Tages + Jetzt-Linie */

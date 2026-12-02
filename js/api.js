@@ -33,13 +33,14 @@ export async function ladeWoche(montag) {
   const sonntag = plusTage(montag, 6);
   const von = montag.toISOString();
   const bis = plusTage(montag, 7).toISOString();
-  const [termine, aufgabenWoche, ohneTag, sessions, laufend, pausen, tage, tagHeute, ziele, eintraege, wochen] = await Promise.all([
+  const [termine, aufgabenWoche, ohneTag, sessions, laufend, pausen, offenePausen, tage, tagHeute, ziele, eintraege, wochen] = await Promise.all([
     db.from('termine').select('*'),
     db.from('aufgaben').select('*').gte('geplanter_tag', iso(montag)).lte('geplanter_tag', iso(sonntag)),
     db.from('aufgaben').select('*').is('geplanter_tag', null).neq('status', 'fertig'),
     db.from('sessions').select('*').gte('start', von).lt('start', bis),
     db.from('sessions').select('*').is('ende', null).limit(1),
     db.from('pausen').select('*').gte('start', plusTage(montag, -1).toISOString()).lt('start', bis),
+    db.from('pausen').select('*').is('ende', null),
     db.from('tage').select('*').gte('datum', iso(montag)).lte('datum', iso(sonntag)),
     db.from('tage').select('*').eq('datum', iso(heute())),
     db.from('ziele').select('*').eq('aktiv', true).order('reihenfolge'),
@@ -58,7 +59,7 @@ export async function ladeWoche(montag) {
   for (const t of pruefe(tagHeute)) if (!alleTage.some((x) => x.id === t.id)) alleTage.push(t);
   return {
     termine: pruefe(termine), aufgaben, sessions: sess, laufend: lauf,
-    pausen: pruefe(pausen), tage: alleTage, ziele: pruefe(ziele), zielEintraege: pruefe(eintraege),
+    pausen: [...pruefe(pausen), ...pruefe(offenePausen).filter((p) => !pruefe(pausen).some((x) => x.id === p.id))], tage: alleTage, ziele: pruefe(ziele), zielEintraege: pruefe(eintraege),
     wochenEintrag: pruefe(wochen)[0] ?? null,
   };
 }
@@ -89,13 +90,7 @@ export const neuePause = async (f) => pruefe(await db.from('pausen').insert(f).s
 export const aenderePause = async (id, f) => pruefe(await db.from('pausen').update(f).eq('id', id).select('*').single());
 
 // ---------- Tage (Feierabend) ----------
-export async function setzeFeierabend(datum, feierabend_am) {
-  const vorhanden = pruefe(await db.from('tage').select('*').eq('datum', datum));
-  if (vorhanden.length) {
-    return pruefe(await db.from('tage').update({ feierabend_am }).eq('id', vorhanden[0].id).select('*').single());
-  }
-  return pruefe(await db.from('tage').insert({ datum, feierabend_am }).select('*').single());
-}
+export const setzeFeierabend = (datum, feierabend_am) => aendereTag(datum, { feierabend_am });
 
 // ---------- Ziele ----------
 export const neuesZiel = async (f) => pruefe(await db.from('ziele').insert(f).select('*').single());
@@ -160,3 +155,18 @@ export const ladeIdeen = async () => pruefe(await db.from('ideen').select('*').e
 export const neueIdee = async (text) => pruefe(await db.from('ideen').insert({ text }).select('*').single());
 export const ideeGesendet = async (id) => pruefe(await db.from('ideen').update({ gesendet: true }).eq('id', id).select('*').single());
 export const loescheIdee = async (id) => pruefe(await db.from('ideen').delete().eq('id', id));
+
+// ---------- Tage: Feierabend, Morgen-Briefing, Tagesfokus ----------
+export async function aendereTag(datum, felder) {
+  const vorhanden = pruefe(await db.from('tage').select('*').eq('datum', datum));
+  if (vorhanden.length) {
+    return pruefe(await db.from('tage').update(felder).eq('id', vorhanden[0].id).select('*').single());
+  }
+  return pruefe(await db.from('tage').insert({ datum, ...felder }).select('*').single());
+}
+
+// ---------- Post-its ----------
+export const postitsVon = async (aufgabeId) => pruefe(await db.from('postits').select('*').eq('aufgabe_id', aufgabeId).order('erstellt_am'));
+export const neuesPostit = async (f) => pruefe(await db.from('postits').insert(f).select('*').single());
+export const aenderePostit = async (id, f) => pruefe(await db.from('postits').update(f).eq('id', id).select('*').single());
+export const loeschePostit = async (id) => pruefe(await db.from('postits').delete().eq('id', id));

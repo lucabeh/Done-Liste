@@ -2,13 +2,13 @@
 import * as api from './api.js';
 import {
   zustand, $, el, render, fehler, speicher, aufgabe, aufgabenAm, istHeute, montag, istHandy,
-  reihenfolgeAmEnde, reihenfolgeAmAnfang, zeitAmTag, zeitImZeitraum, feierabendHeute, privatModus,
+  reihenfolgeAmEnde, reihenfolgeAmAnfang, zeitAmTag, zeitImZeitraum, feierabendHeute, privatModus, tagHeute,
 } from './zustand.js';
 import { ausIso, plusTage, tagTitel, hhmm, dauerKurz } from './datum.js';
 import { aufgabenKarte } from './karte.js';
 import { oeffneFokus } from './fokus.js';
 import { fuelleTypAuswahl } from './dialoge.js';
-import { bloeckeAm, spanne, stundenLinien, tagesSpuren } from './kalender.js';
+import { bloeckeAm, spanne, stundenLinien, tagesSpuren, macheKlickbar } from './kalender.js';
 import { zieleKarte } from './ziele.js';
 
 let zuletztGescrollt = null;
@@ -27,8 +27,10 @@ export function renderHeute() {
   $('#h-std-woche').textContent = dauerKurz(zeitImZeitraum(mo.getTime(), plusTage(mo, 7).getTime()));
   $('#h-feierabend').hidden = !istHeute(tag) || !!feierabend;
   const wochenfokus = zustand.wochenEintrag?.fokus;
-  $('#h-wochenfokus').hidden = !wochenfokus;
-  $('#h-wochenfokus').textContent = wochenfokus ? `Wochenfokus: ${wochenfokus}` : '';
+  const tagesfokus = istHeute(tag) ? tagHeute()?.fokus : null;
+  const zeilen = [tagesfokus && `Heute: ${tagesfokus}`, wochenfokus && `Woche: ${wochenfokus}`].filter(Boolean);
+  $('#h-wochenfokus').hidden = !zeilen.length;
+  $('#h-wochenfokus').textContent = zeilen.join('  ·  ');
 
   const banner = $('#h-privat-banner');
   banner.hidden = !feierabend;
@@ -119,7 +121,9 @@ export function renderKalender() {
   const sp = spanne([b]);
   const koerper = $('#h-kalender-koerper');
   koerper.style.height = `${sp.y(sp.max) + 8}px`;
-  koerper.replaceChildren(...stundenLinien(sp), ...tagesSpuren(b, sp));
+  const flaeche = el('div', { class: 'tk-flaeche' }, ...stundenLinien(sp), ...tagesSpuren(b, sp));
+  macheKlickbar(flaeche, tag, sp);
+  koerper.replaceChildren(flaeche);
 
   if (zuletztGescrollt !== tag) {
     zuletztGescrollt = tag;

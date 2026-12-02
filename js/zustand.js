@@ -79,8 +79,12 @@ export const passtFilter = (x) => (privatModus()
 /** Pause, die gerade läuft (Start <= jetzt < geplantes Ende) */
 export const aktivePause = () => {
   const jetzt = Date.now();
-  return zustand.pausen.find((p) => Date.parse(p.start) <= jetzt && jetzt < Date.parse(p.ende)) ?? null;
+  return zustand.pausen.find((p) => Date.parse(p.start) <= jetzt && (!p.ende || jetzt < Date.parse(p.ende))) ?? null;
 };
+/** Ende einer Pause in ms (offene Pause: jetzt) */
+export const pausenEnde = (p) => (p.ende ? Date.parse(p.ende) : Date.now());
+/** Zeile aus "tage" für heute (Feierabend, Morgen-Briefing, Tagesfokus) */
+export const tagHeute = () => zustand.tage.find((t) => t.datum === iso(heute())) ?? null;
 export const typName = (id) => zustand.typen.find((t) => t.id === id)?.name;
 export const aufgabe = (id) => zustand.aufgaben.find((a) => a.id === id);
 export const istHeute = (tagIso) => tagIso === iso(heute());

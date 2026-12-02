@@ -49,7 +49,7 @@ $('#idee-text').addEventListener('keydown', (e) => {
 });
 
 function alsText() {
-  return [`Feedback zur Done-Liste (Stand ${langDatum(new Date())}):`, '', ...ideen.map((i) => `- [${stempel(i)}] ${i.text}`)].join('\n');
+  return [`Feedback zu Planit. (Stand ${langDatum(new Date())}):`, '', ...ideen.map((i) => `- [${stempel(i)}] ${i.text}`)].join('\n');
 }
 
 $('#ideen-kopieren').addEventListener('click', async () => {

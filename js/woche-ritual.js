@@ -1,16 +1,16 @@
 // Wochenrituale: Briefing zum Wochenstart, Rückblick zum Wochenende, Einstellungen dazu.
 // Ton: wertschätzend. Offenes ist "noch nicht dran", nicht "nicht geschafft".
 import * as api from './api.js';
-import { zustand, $, el, fehler, toast, termineAm, reihenfolgeAmEnde } from './zustand.js';
+import { zustand, $, el, fehler, toast, termineAm, reihenfolgeAmEnde, tagHeute, aufgabenAm, speicher, render } from './zustand.js';
 import {
   WOCHENTAGE_KURZ, WOCHENTAGE_LANG, iso, ausIso, heute, plusTage, montagDerWoche, wochentagNr,
-  kalenderwoche, kurzDatum, minutenAusZeit, uhrzeit, dauerKurz,
+  kalenderwoche, kurzDatum, minutenAusZeit, uhrzeit, dauerKurz, tagTitel,
 } from './datum.js';
 import { zielBeschreibung, oeffneZieleVerwalten } from './ziele.js';
 
 const ritual = $('#ritual');
 const zahl = (n) => String(Math.round(n * 10) / 10).replace('.', ',');
-let modus = null;           // 'briefing' | 'feedback'
+let modus = null;           // 'briefing' | 'feedback' | 'morgen'
 let schritte = [];
 let schritt = 0;
 let daten = {};
@@ -35,8 +35,13 @@ function faellig() {
   const mo = montagDerWoche(heute());
   const jetzt = new Date();
   const w = zustand.wocheAktuell;
-  if (jetzt >= zeitpunkt(mo, e.woche_ende_tag, e.woche_ende_zeit)) return w?.feedback_am ? null : 'feedback';
-  if (jetzt >= zeitpunkt(mo, e.woche_start_tag, e.woche_start_zeit)) return w?.briefing_am ? null : 'briefing';
+  const start = zeitpunkt(mo, e.woche_start_tag, e.woche_start_zeit);
+  const ende = zeitpunkt(mo, e.woche_ende_tag, e.woche_ende_zeit);
+  if (jetzt >= ende && !w?.feedback_am) return 'feedback';
+  if (jetzt >= start && jetzt < ende && !w?.briefing_am) return 'briefing';
+  // Good Morning: einmal am Tag, ab 4 Uhr, nicht nach dem Feierabend
+  const t = tagHeute();
+  if (jetzt.getHours() >= 4 && !t?.morgen_am && !t?.feierabend_am) return 'morgen';
   return null;
 }
 
@@ -73,6 +78,10 @@ export async function oeffneRitual(m) {
       const [rueck, offene] = await Promise.all([api.ladeRueckblick(plusTage(mo, -7)), api.ladeOffeneVor(mo)]);
       daten = { mo, rueck, offene, bilanz: bilanz(rueck) };
       schritte = ['rueckblick', ...(offene.length ? ['offen'] : []), 'ziele', 'woche'];
+    } else if (m === 'morgen') {
+      const offene = (await api.ladeOffeneVor(heute())).filter((a) => a.geplanter_tag >= iso(plusTage(mo, -7)));
+      daten = { mo, offene, morgenWahl: new Map(offene.map((a) => [a.id, true])), fokus: tagHeute()?.fokus ?? '' };
+      schritte = ['morgen'];
     } else {
       const rueck = await api.ladeRueckblick(mo);
       daten = { mo, rueck, bilanz: bilanz(rueck) };
@@ -99,6 +108,7 @@ function zeigeSchritt() {
   $('#ritual-weiter').textContent = modus === 'feedback' ? 'Schönes Wochenende' : letzter ? 'Los geht’s' : 'Weiter';
   $('#ritual-inhalt').replaceChildren(...{
     rueckblick: schrittRueckblick, offen: schrittOffen, ziele: schrittZiele, woche: schrittWoche, feedback: schrittFeedback,
+    morgen: schrittMorgen,
   }[name]().filter(Boolean));
   $('#ritual-inhalt').scrollTop = 0;
   ritual.querySelector('.ritual-karte').scrollTop = 0;
@@ -291,13 +301,104 @@ async function uebernimmSchritt(name) {
   }
 }
 
+// ---------------------------------------------------------------------
+// Good Morning: kurz den Tag aufstellen
+// ---------------------------------------------------------------------
+function schrittMorgen() {
+  const tag = iso(heute());
+  const termine = termineAm(tag);
+  const heuteListe = aufgabenAm(tag).filter((a) => a.status !== 'fertig');
+  const ohne = aufgabenAm(null).slice(0, 6);
+  const wochenfokus = zustand.wocheAktuell?.fokus;
+
+  return [
+    el('h1', {}, begruessung(), el('br'), el('span', { class: 'leise' }, `${tagTitel(heute())}.`)),
+    wochenfokus ? el('blockquote', { class: 'r-zitat' }, el('span', { class: 'leise' }, 'Diese Woche: '), `„${wochenfokus}“`) : null,
+
+    daten.offene.length ? el('div', { class: 'r-block' },
+      el('h3', { class: 'abschnitt' }, 'Noch von vorher'),
+      el('ul', { class: 'r-haken' }, daten.offene.map((a) => el('li', {},
+        el('label', {},
+          el('input', { type: 'checkbox', checked: daten.morgenWahl.get(a.id), onchange: (e) => daten.morgenWahl.set(a.id, e.target.checked) }),
+          el('span', {}, a.titel))))),
+      el('p', { class: 'leise klein-text' }, 'Angehakt kommt auf heute, der Rest nach „Ohne Tag“.')) : null,
+
+    el('div', { class: 'r-block' },
+      el('h3', { class: 'abschnitt' }, 'Heute im Kalender'),
+      termine.length
+        ? el('ul', { class: 'r-termine' }, termine.map((t) => el('li', {}, el('b', {}, `${uhrzeit(t.start)}–${uhrzeit(t.ende)}`), el('span', {}, t.titel))))
+        : el('p', { class: 'leise' }, 'Keine Termine – freie Bahn.')),
+
+    el('div', { class: 'r-block' },
+      el('h3', { class: 'abschnitt' }, 'Heute vornehmen'),
+      heuteListe.length
+        ? el('ul', { class: 'r-heute' }, heuteListe.map((a) => el('li', {}, el('i', { class: `punkt bereich-${a.bereich}` }), a.titel,
+          a.uebernommen_aus ? el('small', { class: 'leise' }, ' · übernommen') : null)))
+        : null,
+      el('input', {
+        id: 'r-morgen-neu', placeholder: 'Aufgabe für heute … (Enter)', autocomplete: 'off',
+        onkeydown: async (e) => {
+          if (e.key !== 'Enter' || !e.target.value.trim()) return;
+          e.preventDefault();
+          const titel = e.target.value.trim();
+          e.target.value = '';
+          try {
+            zustand.aufgaben.push(await api.neueAufgabe({
+              titel, geplanter_tag: tag, reihenfolge: reihenfolgeAmEnde(tag),
+              bereich: speicher('bereich') || 'beruflich', typ_id: speicher('typ') || null,
+            }));
+            zeigeSchritt();
+            $('#r-morgen-neu').focus();
+          } catch (err) { e.target.value = titel; fehler(err, 'Anlegen fehlgeschlagen'); }
+        },
+      }),
+      ohne.length ? el('div', { class: 'r-chips' },
+        el('span', { class: 'leise klein-text' }, 'Aus „Ohne Tag“:'),
+        ohne.map((a) => el('button', {
+          type: 'button', class: 'chip-knopf',
+          onclick: async () => {
+            try {
+              Object.assign(a, await api.aendereAufgabe(a.id, { geplanter_tag: tag, reihenfolge: reihenfolgeAmEnde(tag) }));
+              zeigeSchritt();
+            } catch (err) { fehler(err, 'Verschieben fehlgeschlagen'); }
+          },
+        }, `+ ${a.titel}`))) : null),
+
+    el('label', { class: 'r-fokus' },
+      el('span', {}, 'Was ist heute das Wichtigste?'),
+      el('input', { id: 'r-tagesfokus', placeholder: 'Ein Satz reicht', value: daten.fokus, autocomplete: 'off', oninput: (e) => { daten.fokus = e.target.value; } })),
+  ];
+}
+
+async function morgenAbschliessen() {
+  const tag = iso(heute());
+  for (const a of daten.offene) {
+    const aufHeute = daten.morgenWahl.get(a.id);
+    const felder = aufHeute
+      ? { geplanter_tag: tag, reihenfolge: reihenfolgeAmEnde(tag), uebernommen_aus: a.uebernommen_aus ?? a.geplanter_tag }
+      : { geplanter_tag: null, reihenfolge: reihenfolgeAmEnde(null) };
+    const neu = await api.aendereAufgabe(a.id, felder);
+    zustand.aufgaben = [...zustand.aufgaben.filter((x) => x.id !== a.id), neu];
+  }
+  const t = await api.aendereTag(tag, { morgen_am: new Date().toISOString(), fokus: (daten.fokus || '').trim() || null });
+  zustand.tage = [...zustand.tage.filter((x) => x.datum !== tag), t];
+  schliesseRitual();
+  render();
+  toast('Guten Start in den Tag!');
+}
+
 async function abschliessen() {
+  if (modus === 'morgen') { await morgenAbschliessen(); return; }
   const jetzt = new Date().toISOString();
   const felder = modus === 'briefing'
     ? { briefing_am: jetzt, fokus: (daten.fokus ?? zustand.wocheAktuell?.fokus ?? '').trim() || null }
     : { feedback_am: jetzt, reflexion: ($('#r-reflexion')?.value ?? '').trim() || null };
   const w = await api.speichereWoche(daten.mo, felder);
   zustand.wocheAktuell = w;
+  if (modus === 'briefing') {
+    const t = await api.aendereTag(iso(heute()), { morgen_am: jetzt });
+    zustand.tage = [...zustand.tage.filter((x) => x.datum !== t.datum), t];
+  }
   if (iso(montagDerWoche(ausIso(zustand.tag))) === iso(daten.mo)) zustand.wochenEintrag = w;
   schliesseRitual();
   document.dispatchEvent(new Event('dl:neu-laden'));

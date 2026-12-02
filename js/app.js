@@ -8,7 +8,9 @@ import { iso, ausIso, heute, plusTage, montagDerWoche, dauerUhr } from './datum.
 import { starteTakt, pruefeNochDran, pruefePausenErinnerung } from './timer.js';
 import { renderHeute, fokussiereSchnelleingabe, fuelleSchnellTyp } from './heute.js';
 import { renderWoche, beimTagKlick } from './woche.js';
-import { oeffneFokus, fokusOffen, renderFokus, fokusTaste, starteFokusPause } from './fokus.js';
+import { oeffneFokus, fokusOffen, renderFokus, fokusTaste, starteFokusPause, oeffnePause } from './fokus.js';
+import { zeigeIntro, logoLaeuft } from './logo.js';
+import { pausenAnzeige } from './timer.js';
 import { feierabendMachen, feierabendAufheben } from './feierabend.js';
 import { oeffneZieleVerwalten } from './ziele.js';
 import { pruefeRituale, oeffneRitual, ritualOffen, oeffneEinstellungen } from './woche-ritual.js';
@@ -89,6 +91,10 @@ function renderAlles() {
   if (fokusOffen()) renderFokus();
 
   $('.filter').classList.toggle('versteckt', privatModus());
+  // Zwei Stimmungen: Arbeit (Fokus) und Feierabend (Freizeit)
+  document.body.classList.toggle('privat', privatModus());
+  $('#btn-mittag').hidden = privatModus() || !!aktivePause();
+  logoLaeuft(!!zustand.laufend);
   renderPille();
 }
 
@@ -106,8 +112,8 @@ function renderPille() {
     $('#laufend-titel').textContent = aufgabe(s.aufgabe_id)?.titel ?? '';
     zeit.textContent = dauerUhr(Date.now() - Date.parse(s.start));
   } else if (p) {
-    $('#laufend-titel').textContent = 'Pause';
-    zeit.textContent = dauerUhr(Date.parse(p.ende) - Date.now());
+    $('#laufend-titel').textContent = p.titel || 'Pause';
+    zeit.textContent = pausenAnzeige(p);
   }
 }
 setzeRender(renderAlles);
@@ -118,10 +124,12 @@ async function starteApp() {
   if (location.hash.includes('access_token')) history.replaceState(null, '', location.pathname);
   $('#login').hidden = true;
   $('#app').hidden = false;
+  const intro = zeigeIntro();     // läuft parallel zum Laden
   try {
     zustand.typen = await api.standardTypenFallsNeu();
     await ladeWoche({ erzwingen: true });
     render();
+    await intro;
     await pruefeNochDran();
     pruefePausenErinnerung();
     await pruefeRituale({ neuLaden: true });
@@ -169,7 +177,7 @@ $('#btn-typen').addEventListener('click', oeffneTypen);
 $('#fab').addEventListener('click', () => oeffneAufgabe(null, zustand.tag));
 $('#laufend-pill').addEventListener('click', () => {
   if (zustand.laufend) oeffneFokus(zustand.laufend.aufgabe_id);
-  else if (aktivePause()?.aufgabe_id) oeffneFokus(aktivePause().aufgabe_id, { pause: true });
+  else if (aktivePause()) oeffnePause();
 });
 $('#btn-ziele').addEventListener('click', oeffneZieleVerwalten);
 $('#btn-idee').addEventListener('click', oeffneIdeen);
@@ -180,6 +188,7 @@ $('#btn-rueckblick').addEventListener('click', () => oeffneRitual('feedback'));
 $('#menue-mehr').addEventListener('click', (e) => { if (e.target.closest('.menue-liste button')) $('#menue-mehr').open = false; });
 document.addEventListener('click', (e) => { if (!e.target.closest('#menue-mehr')) $('#menue-mehr').open = false; });
 $('#h-feierabend').addEventListener('click', feierabendMachen);
+$('#btn-mittag').addEventListener('click', () => starteFokusPause(null, 'Mittagspause'));
 $('#h-feierabend-weg').addEventListener('click', feierabendAufheben);
 $('#h-arbeit-zeigen').addEventListener('click', () => { zustand.arbeitZeigen = !zustand.arbeitZeigen; render(); });
 $('#pb-5').addEventListener('click', () => starteFokusPause(5));
