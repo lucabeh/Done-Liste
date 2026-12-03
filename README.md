@@ -29,6 +29,9 @@ supabase/01_schema.sql        Tabellen + Row Level Security (einmalig ausführen
 supabase/02_pausen_ziele.sql  Pausen, Feierabend, Ziele (danach einmalig ausführen)
 supabase/03_woche.sql         Wochenrituale, Einstellungen, Ideen (danach einmalig ausführen)
 supabase/04_morgen_postits.sql  Mittagspause, Good Morning, Post-its (danach einmalig ausführen)
+supabase/05_design_meetings.sql Design, Meeting-Notizen, einklappbare Post-its (danach einmalig ausführen)
+js/meeting.js         Meeting-Seite (Notizen vor/während/nach, Aufgaben daraus)
+js/design.js          Hell/Dunkel, Akzentfarbe, generierte Hintergründe
 js/logo.js            Logo-Animationen (Start, erledigt, Timer läuft)
 js/postits.js         Post-its auf der Fokus-Seite
 icons/                App-Icon und Favicon
@@ -38,7 +41,7 @@ fonts/                Space Grotesk (SIL Open Font License) für die Wortmarke
 ## Einrichtung (einmalig)
 
 1. **Datenbank:** Supabase → *SQL Editor* → *New query* → Inhalt von `supabase/01_schema.sql` einfügen → *Run*.
-   Danach genauso mit `02_pausen_ziele.sql`, `03_woche.sql` und `04_morgen_postits.sql` (Reihenfolge einhalten).
+   Danach genauso mit `02_pausen_ziele.sql`, `03_woche.sql`, `04_morgen_postits.sql` und `05_design_meetings.sql` (Reihenfolge einhalten).
 2. **Eigenen Nutzer anlegen:** *Authentication* → *Users* → *Add user* → *Create new user* → E-Mail eintragen, Passwort beliebig, Haken bei *Auto Confirm User*.
 3. **Registrierung abschalten:** *Authentication* → *Sign In / Providers* → *Allow new users to sign up* **aus**.
 4. **Weiterleitung für den Anmeldelink:** *Authentication* → *URL Configuration*
@@ -57,7 +60,7 @@ fonts/                Space Grotesk (SIL Open Font License) für die Wortmarke
 | `F` | Fokus auf laufenden Timer |
 | `I` | Idee / Feedback notieren (auch im Fokus) |
 | `←` / `→` | Tag (Heute) bzw. Woche zurück / vor |
-| Leertaste | im Fokus: Start bzw. Pausenwahl (dann `1`–`4` = 5/10/15/30 min) |
+| Leertaste | im Fokus: Start / Pause (in der Pause: `1`–`4` = +5/+10/+15/+30 min planen) |
 | `U` / `N` | im Fokus: Unter-To-dos / Notizen ausklappen (📌 hält sie offen) |
 | `P` | im Fokus: Post-its ein-/ausblenden (Doppelklick auf freie Fläche = neues Post-it) |
 | `1`–`5` | in „Wie lief's?“: Bewertung |

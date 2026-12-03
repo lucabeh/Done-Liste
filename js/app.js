@@ -8,8 +8,10 @@ import { iso, ausIso, heute, plusTage, montagDerWoche, dauerUhr } from './datum.
 import { starteTakt, pruefeNochDran, pruefePausenErinnerung } from './timer.js';
 import { renderHeute, fokussiereSchnelleingabe, fuelleSchnellTyp } from './heute.js';
 import { renderWoche, beimTagKlick } from './woche.js';
-import { oeffneFokus, fokusOffen, renderFokus, fokusTaste, starteFokusPause, oeffnePause } from './fokus.js';
+import { oeffneFokus, fokusOffen, renderFokus, fokusTaste, starteFokusPause, oeffnePause, schliesseFokus } from './fokus.js';
 import { zeigeIntro, logoLaeuft } from './logo.js';
+import { wendeDesignAn } from './design.js';
+import { meetingOffen, schliesseMeeting, renderMeeting } from './meeting.js';
 import { pausenAnzeige } from './timer.js';
 import { feierabendMachen, feierabendAufheben } from './feierabend.js';
 import { oeffneZieleVerwalten } from './ziele.js';
@@ -89,6 +91,7 @@ function renderAlles() {
 
   if (zustand.ansicht === 'heute') renderHeute(); else renderWoche();
   if (fokusOffen()) renderFokus();
+  renderMeeting();
 
   $('.filter').classList.toggle('versteckt', privatModus());
   // Zwei Stimmungen: Arbeit (Fokus) und Feierabend (Freizeit)
@@ -126,6 +129,8 @@ async function starteApp() {
   $('#app').hidden = false;
   const intro = zeigeIntro();     // läuft parallel zum Laden
   try {
+    zustand.einstellungen = await api.ladeEinstellungen().catch(() => null);
+    wendeDesignAn(zustand.einstellungen ?? {});
     zustand.typen = await api.standardTypenFallsNeu();
     await ladeWoche({ erzwingen: true });
     render();
@@ -189,6 +194,14 @@ $('#menue-mehr').addEventListener('click', (e) => { if (e.target.closest('.menue
 document.addEventListener('click', (e) => { if (!e.target.closest('#menue-mehr')) $('#menue-mehr').open = false; });
 $('#h-feierabend').addEventListener('click', feierabendMachen);
 $('#btn-mittag').addEventListener('click', () => starteFokusPause(null, 'Mittagspause'));
+// Klick aufs Logo: zurück zum heutigen Tag
+async function zumHeutigenTag() {
+  if (meetingOffen()) await schliesseMeeting();
+  if (fokusOffen()) await schliesseFokus();
+  zuHeute('heute');
+}
+$('.marke').addEventListener('click', zumHeutigenTag);
+$('.marke').addEventListener('keydown', (e) => { if (e.key === 'Enter') zumHeutigenTag(); });
 $('#h-feierabend-weg').addEventListener('click', feierabendAufheben);
 $('#h-arbeit-zeigen').addEventListener('click', () => { zustand.arbeitZeigen = !zustand.arbeitZeigen; render(); });
 $('#pb-5').addEventListener('click', () => starteFokusPause(5));
@@ -207,6 +220,10 @@ document.addEventListener('keydown', (e) => {
   if (document.querySelector('dialog[open]') || ritualOffen()) return;
   const inFeld = e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable]');
 
+  if (meetingOffen()) {
+    if (e.key === 'Escape') { e.preventDefault(); if (inFeld) e.target.blur(); else schliesseMeeting(); }
+    return;
+  }
   if (fokusOffen()) {
     if (!fokusTaste(e, !!inFeld) && !inFeld && e.key.toLowerCase() === 'i') { e.preventDefault(); oeffneIdeen(); }
     return;
@@ -261,6 +278,7 @@ starteTakt(() => {
   else if (zustand.wocheModus === 'kalender') renderWoche();
   renderPille();
   if (fokusOffen()) renderFokus();
+  renderMeeting();
 });
 
 const linkFehler = linkFehlerAusUrl();

@@ -4,6 +4,7 @@ import { zustand, el, aufgabe, termineAm, istHeute, sessionEnde, passtFilter, pa
 import { ausIso, plusTage, hhmm, minutenAusZeit, uhrzeit } from './datum.js';
 import { oeffneFokus } from './fokus.js';
 import { oeffneTermin } from './dialoge.js';
+import { oeffneMeeting } from './meeting.js';
 
 export const PX_PRO_MIN = 1.1;
 
@@ -14,7 +15,7 @@ export function bloeckeAm(tag) {
   const imTag = (start, ende) => start < t1 && ende > t0;
   const minuten = (ms) => (Math.min(Math.max(ms, t0), t1) - t0) / 60000;
 
-  const termine = termineAm(tag).map((t) => ({ von: minutenAusZeit(t.start), bis: minutenAusZeit(t.ende), art: 'termin', t }));
+  const termine = termineAm(tag).map((t) => ({ von: minutenAusZeit(t.start), bis: minutenAusZeit(t.ende), art: 'termin', t, tag }));
 
   const getrackt = [];
   for (const s of zustand.sessions) {
@@ -73,8 +74,8 @@ function block(b, y) {
     const { t } = b;
     return el('div', {
       class: `tk-block tk-termin bereich-${t.bereich}${klein(b.von, b.bis)}`, style,
-      title: `${uhrzeit(t.start)}–${uhrzeit(t.ende)} ${t.titel}`,
-      onclick: () => oeffneTermin(t.id),
+      title: `${uhrzeit(t.start)}–${uhrzeit(t.ende)} ${t.titel} – klicken für Notizen`,
+      onclick: () => oeffneMeeting(t.id, b.tag),
     }, el('b', {}, t.titel), el('span', {}, `${uhrzeit(t.start)}–${uhrzeit(t.ende)}`));
   }
   if (b.art === 'session') {

@@ -3,7 +3,8 @@ import { zustand, $, el, aufgabenAm, termineAm, montag, zeitAmTag } from './zust
 import { bloeckeAm, spanne, stundenLinien, tagesSpuren, macheKlickbar } from './kalender.js';
 import { WOCHENTAGE_KURZ, iso, heute, plusTage, kalenderwoche, kurzDatum, langDatum, uhrzeit, dauerKurz } from './datum.js';
 import { aufgabenKarte } from './karte.js';
-import { oeffneAufgabe, oeffneTermin } from './dialoge.js';
+import { oeffneAufgabe } from './dialoge.js';
+import { oeffneMeeting } from './meeting.js';
 
 let zuTagFn = () => {};
 export const beimTagKlick = (f) => { zuTagFn = f; };
@@ -41,7 +42,7 @@ export function renderWoche() {
           zeit > 0 ? dauerKurz(zeit) : '',
           aufgaben.length ? ` · ${fertig}/${aufgaben.length}` : '')),
       termine.length ? el('ul', { class: 'w-termine' }, termine.map((tm) => el('li', {
-        class: `w-termin bereich-${tm.bereich}`, tabindex: 0, onclick: () => oeffneTermin(tm.id),
+        class: `w-termin bereich-${tm.bereich}`, tabindex: 0, title: 'Klicken für Notizen', onclick: () => oeffneMeeting(tm.id, t),
       }, el('span', { class: 'zeit' }, `${uhrzeit(tm.start)}–${uhrzeit(tm.ende)}`), el('span', {}, tm.titel),
       tm.wiederkehrend_woechentlich ? el('span', { class: 'serie', title: 'wöchentlich' }, '↻') : null))) : null,
       el('ul', { class: 'aufgabenliste', 'data-tag': t }, aufgaben.map((a) => aufgabenKarte(a, { kompakt: true }))),

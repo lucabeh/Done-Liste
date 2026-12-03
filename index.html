@@ -9,6 +9,14 @@
   <link rel="icon" type="image/svg+xml" href="icons/favicon.svg">
   <link rel="preload" href="fonts/space-grotesk-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/style.css">
+  <script>
+    // Darstellung sofort setzen (kein Aufblitzen des falschen Designs)
+    try {
+      var d = JSON.parse(localStorage.getItem('dl.design') || '{}');
+      document.documentElement.dataset.design = d.design || 'dunkel';
+      document.documentElement.dataset.akzent = d.akzent || 'petrol';
+    } catch (e) { /* egal */ }
+  </script>
 </head>
 <body>
 
@@ -30,7 +38,7 @@
   <!-- ============ App ============ -->
   <div id="app" hidden>
     <header class="kopf">
-      <div class="marke"><div class="planit-logo on-dark kopf-logo" aria-label="Planit." data-animiert><span>Plan</span><span class="planit-i"><svg class="planit-check" viewBox="0 0 30 24" aria-hidden="true"><path pathLength="1" d="M7 12.5 L15 20.5 L27.5 4.5"/></svg></span><span>t</span><svg class="planit-dot" viewBox="0 0 26 26" aria-hidden="true"><circle class="planit-halo" cx="13" cy="13" r="11"/><circle class="planit-core" cx="13" cy="13" r="11"/></svg></div></div>
+      <div class="marke" role="button" tabindex="0" title="Zu heute"><div class="planit-logo on-dark kopf-logo" aria-label="Planit." data-animiert><span>Plan</span><span class="planit-i"><svg class="planit-check" viewBox="0 0 30 24" aria-hidden="true"><path pathLength="1" d="M7 12.5 L15 20.5 L27.5 4.5"/></svg></span><span>t</span><svg class="planit-dot" viewBox="0 0 26 26" aria-hidden="true"><circle class="planit-halo" cx="13" cy="13" r="11"/><circle class="planit-core" cx="13" cy="13" r="11"/></svg></div></div>
       <nav class="reiter" aria-label="Ansicht">
         <button data-ansicht="heute">Heute <kbd>H</kbd></button>
         <button data-ansicht="woche">Woche <kbd>W</kbd></button>
@@ -74,7 +82,8 @@
         </div>
         <p id="h-wochenfokus" class="wochenfokus" hidden></p>
         <div class="tag-stats">
-          <div><b id="h-std-tag"></b> <span id="h-std-tag-label">heute</span></div>
+          <div><b id="h-std-tag"></b> <span id="h-std-tag-label">Fokus heute</span></div>
+          <div class="leise" title="Termine zählen nicht zur Fokuszeit"><b id="h-std-meetings"></b> Meetings</div>
           <div class="leise"><b id="h-std-woche"></b> diese Woche</div>
           <button id="h-feierabend" class="feierabend-knopf" title="Arbeitstag beenden">Feierabend</button>
         </div>
@@ -164,8 +173,8 @@
     <div class="fokus-kopf">
       <button id="f-zurueck" class="leise-btn" title="Zurück (Esc)" aria-label="Zurück">←</button>
       <span class="platz"></span>
-      <button id="f-postit-neu" class="leise-btn klein" title="Neues Post-it (oder Doppelklick auf eine freie Stelle)">+ Post-it</button>
-      <button id="f-postits-knopf" class="leise-btn klein" title="Post-its ein-/ausblenden (P)" hidden>Post-its</button>
+      <button id="f-postit-neu" class="leise-btn klein" title="Post-it platzieren: klicken, dann an die gewünschte Stelle klicken">+ Post-it</button>
+      <button id="f-postits-knopf" class="leise-btn auge" hidden></button>
       <button id="f-bearbeiten" class="leise-btn" title="Bearbeiten" aria-label="Bearbeiten">✎</button>
     </div>
     <div class="fokus-mitte">
@@ -176,25 +185,22 @@
       <div id="f-knoepfe-arbeit" class="f-knoepfe">
         <div class="pause-wahl">
           <button id="f-play" class="gross primaer">▶ Start</button>
-          <div id="f-pause-menue" class="pause-menue" hidden>
-            <span class="leise">Pause für</span>
-            <button data-pause="5">5 min</button>
-            <button data-pause="10">10 min</button>
-            <button data-pause="15">15 min</button>
-            <button data-pause="30">30 min</button>
-            <button data-pause="offen" title="Läuft, bis du auf „Weiter“ klickst">Offen</button>
-            <button data-pause="0" class="leise-btn">Nur stoppen</button>
-          </div>
         </div>
         <button id="f-fertig" class="gross">✓ Fertig</button>
       </div>
-      <div id="f-knoepfe-pause" class="f-knoepfe" hidden>
+      <div id="f-knoepfe-pause" class="f-knoepfe pause-knoepfe" hidden>
         <button id="f-weiter" class="gross primaer">▶ Weiter</button>
-        <button id="f-pause-ende" class="gross">Pause beenden</button>
+        <div id="f-pause-plus" class="pause-plus" role="group" aria-label="Pause planen">
+          <button data-plus="5" title="Taste 1">+5 min</button>
+          <button data-plus="10" title="Taste 2">+10</button>
+          <button data-plus="15" title="Taste 3">+15</button>
+          <button data-plus="30" title="Taste 4">+30</button>
+        </div>
       </div>
     </div>
 
     <div id="f-postits" class="f-postits"></div>
+    <div id="f-platzier-hinweis" class="platzier-hinweis" hidden>Klicke, wo das Post-it hin soll · <kbd>Esc</kbd> bricht ab</div>
 
     <aside id="f-links" class="f-seite links" aria-label="Unter-To-dos">
       <div class="f-panel">
@@ -228,6 +234,33 @@
         <button id="ritual-zurueck" class="leise-btn">← Zurück</button>
         <span class="platz"></span>
         <button id="ritual-weiter" class="primaer gross">Weiter</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ Meeting-Bildschirm ============ -->
+  <section id="meeting" class="fokus meeting" hidden aria-label="Meeting">
+    <div class="fokus-kopf">
+      <button id="m-zurueck" class="leise-btn" title="Zurück (Esc)" aria-label="Zurück">←</button>
+      <span class="platz"></span>
+      <button id="m-bearbeiten" class="leise-btn" title="Termin bearbeiten" aria-label="Termin bearbeiten">✎</button>
+    </div>
+    <div class="meeting-inhalt">
+      <div id="m-meta" class="m-meta"></div>
+      <h1 id="m-titel"></h1>
+      <div class="m-zeile"><span id="m-datum"></span> · <span id="m-zeit"></span></div>
+      <div id="m-status" class="f-status"></div>
+      <div class="m-raster">
+        <section class="f-block m-notizen">
+          <div class="f-panel-kopf"><h2 class="abschnitt">Notizen <span id="m-notiz-status" class="zahl"></span></h2></div>
+          <textarea id="m-notizen" placeholder="Vorher: Agenda, Fragen …&#10;Während: Mitschrift …&#10;Danach: Ergebnisse, Entscheidungen …"></textarea>
+        </section>
+        <section class="f-block m-aufgaben">
+          <h2 class="abschnitt">Aufgaben daraus</h2>
+          <ul id="m-aufgaben-liste" class="fa-liste"></ul>
+          <input id="m-aufgabe-neu" placeholder="+ Aufgabe (Enter)" autocomplete="off">
+          <p class="leise klein-text">Landet am Tag des Meetings in deiner Liste.</p>
+        </section>
       </div>
     </div>
   </section>
@@ -350,7 +383,6 @@
 
   <!-- ============ Dialog: Feierabend ============ -->
   <dialog id="dlg-feierabend" class="dlg-feierabend">
-    <h2>Feierabend</h2>
     <div id="fa-inhalt"></div>
     <div class="dialog-knoepfe">
       <button type="button" data-schliessen class="leise-btn">Doch noch nicht</button>
@@ -414,6 +446,10 @@
   <dialog id="dlg-einstellungen">
     <form id="form-einstellungen" method="dialog">
       <h2>Einstellungen</h2>
+      <h3 class="abschnitt">Darstellung</h3>
+      <div class="es-zeile"><span>Design</span><div id="es-design" class="segment-knoepfe"></div></div>
+      <div class="es-zeile"><span>Akzentfarbe</span><div id="es-akzent" class="farbpunkte"></div></div>
+      <div class="es-block"><span>Hintergrund für Fokus &amp; Meetings</span><div id="es-hintergrund" class="hg-raster"></div></div>
       <h3 class="abschnitt">Wochenstart – dann kommt das Briefing</h3>
       <div class="zeile">
         <label>Tag <select id="es-start-tag"></select></label>

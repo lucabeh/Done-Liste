@@ -170,3 +170,14 @@ export const postitsVon = async (aufgabeId) => pruefe(await db.from('postits').s
 export const neuesPostit = async (f) => pruefe(await db.from('postits').insert(f).select('*').single());
 export const aenderePostit = async (id, f) => pruefe(await db.from('postits').update(f).eq('id', id).select('*').single());
 export const loeschePostit = async (id) => pruefe(await db.from('postits').delete().eq('id', id));
+
+// ---------- Meeting-Notizen (pro Termin und Datum) ----------
+export async function ladeTerminNotiz(terminId, datum) {
+  return pruefe(await db.from('termin_notizen').select('*').eq('termin_id', terminId).eq('datum', datum))[0] ?? null;
+}
+export async function speichereTerminNotiz(terminId, datum, notizen) {
+  const vorhanden = await ladeTerminNotiz(terminId, datum);
+  const felder = { notizen, aktualisiert_am: new Date().toISOString() };
+  if (vorhanden) return pruefe(await db.from('termin_notizen').update(felder).eq('id', vorhanden.id).select('*').single());
+  return pruefe(await db.from('termin_notizen').insert({ termin_id: terminId, datum, ...felder }).select('*').single());
+}

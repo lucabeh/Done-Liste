@@ -59,6 +59,52 @@ body.privat {
 }
 body { transition: background-color .6s ease, color .6s ease; }
 
+/* ---------- Akzentfarben (aus dem Logo-Set) ---------- */
+:root { --akzent-dunkel: color-mix(in srgb, var(--akzent) 18%, var(--bg)); }
+:root[data-akzent="gruen"]      { --planit-accent: #2F8F5B; --akzent: #74bb91; }
+:root[data-akzent="blau"]       { --planit-accent: #3B5BA9; --akzent: #8fa6de; }
+:root[data-akzent="terrakotta"] { --planit-accent: #C2643A; --akzent: #e29b7b; }
+
+/* ---------- Helles Design ---------- */
+:root[data-design="hell"] {
+  --bg: #F6F5F1;
+  --flaeche: #ffffff;
+  --flaeche-2: #efede8;
+  --flaeche-3: #e4e1da;
+  --rand: #e6e4dd;
+  --rand-hell: #d5d2ca;
+  --text: #1B1F24;
+  --text-2: #4A5058;
+  --leise: #7b8087;
+  --akzent: var(--planit-accent);
+  --akzent-text: #ffffff;
+  --beruflich: #4a6ea8;
+  --privat: #8d5c95;
+  --pause: #a87a2c;
+  --warn: #a87a2c;
+  --gefahr: #b0413e;
+  --fokus-grund: radial-gradient(ellipse at 50% 35%, #ffffff 0%, var(--bg) 70%);
+  color-scheme: light;
+}
+:root[data-design="hell"] body.privat {
+  --bg: #f6efe7;
+  --flaeche: #fffaf4;
+  --flaeche-2: #f0e6db;
+  --flaeche-3: #e6d9ca;
+  --rand: #e8dccf;
+  --rand-hell: #d9c8b6;
+  --text: #2a2220;
+  --text-2: #5b4c45;
+  --leise: #8c7b71;
+  --akzent: #a8702f;
+  --akzent-text: #ffffff;
+  --fokus-grund: radial-gradient(ellipse at 50% 35%, #fffaf3 0%, var(--bg) 70%);
+}
+:root[data-design="hell"] .planit-logo.on-dark:not(.intro-logo) { color: var(--planit-ink); }
+:root[data-design="hell"] .ritual { background: radial-gradient(ellipse at 50% 15%, #ffffff 0%, var(--bg) 65%); }
+:root[data-design="hell"] dialog::backdrop { background: rgba(40, 38, 34, .35); }
+:root[data-design="hell"] .postit { box-shadow: 0 8px 20px rgba(40, 38, 34, .16); }
+
 /* ================= Grundlagen ================= */
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -113,7 +159,7 @@ input, select, textarea {
 input::placeholder, textarea::placeholder { color: var(--leise); }
 input:focus, select:focus, textarea:focus { outline: none; border-color: var(--akzent); }
 input[type=checkbox], input[type=radio] { width: auto; accent-color: var(--akzent); }
-input[type=date], input[type=time] { color-scheme: dark; }
+input[type=date], input[type=time] { color-scheme: inherit; }
 
 .logo {
   display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 7px;
@@ -339,6 +385,11 @@ input[type=date], input[type=time] { color-scheme: dark; }
 .w-seite .w-plus { width: 100%; margin-top: 8px; }
 
 /* ================= Fokus-Modus ================= */
+:root:not([data-hintergrund="ohne"])[data-hintergrund] .fokus {
+  background:
+    linear-gradient(color-mix(in srgb, var(--bg) 50%, transparent), color-mix(in srgb, var(--bg) 72%, transparent)),
+    var(--fokus-bild) center / cover no-repeat;
+}
 .fokus {
   position: fixed; inset: 0; z-index: 50; background: var(--fokus-grund);
   overflow-y: auto; display: flex; flex-direction: column;
@@ -728,6 +779,87 @@ body.privat .tag-nav h1 { color: var(--privat); }
 .fa-haken { color: var(--akzent); margin-right: 8px; }
 body.privat .feierabend-knopf { display: none; }
 
+
+/* ================= Logo als Knopf "zu heute" ================= */
+.marke { cursor: pointer; border-radius: 8px; }
+.marke:focus-visible { outline: 2px solid var(--akzent); outline-offset: 4px; }
+
+/* ================= Pause: hochzählen, +5 min ================= */
+.pause-knoepfe { flex-direction: column; align-items: center; gap: 14px; }
+.pause-plus { display: flex; gap: 6px; }
+.pause-plus button { border-radius: 999px; padding: 5px 14px; font-size: 13px; background: transparent; color: var(--text-2); }
+.pause-plus button:hover { border-color: var(--pause); color: var(--pause); background: transparent; }
+
+/* ================= Post-its: Auge, Platzieren, Farben, Einklappen ================= */
+.auge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; }
+.auge svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.auge span { font-size: 12px; font-variant-numeric: tabular-nums; }
+.auge.aus { opacity: .6; }
+.fokus.platzieren, .fokus.platzieren * { cursor: copy !important; }
+.fokus.platzieren .fokus-mitte { opacity: .55; }
+#f-postit-neu[aria-pressed="true"], .fokus.platzieren #f-postit-neu { color: var(--akzent); }
+.platzier-hinweis {
+  position: absolute; top: 70px; left: 50%; transform: translateX(-50%); z-index: 6;
+  background: var(--flaeche-2); border: 1px solid var(--rand-hell); border-radius: 999px;
+  padding: 7px 16px; font-size: 13px; color: var(--text-2); pointer-events: none;
+}
+.postit-titel { flex: 1; min-width: 0; font-size: 12px; font-weight: 600; color: #4a4238; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: 0; }
+.postit.zu .postit-titel { opacity: 1; }
+.postit.zu textarea { display: none; }
+.postit.zu { width: 180px; padding-bottom: 4px; }
+.postit-klappe { transition: transform .15s; }
+.postit.zu .postit-klappe { transform: rotate(-90deg); }
+.postit-farben { display: flex; gap: 6px; padding: 6px 10px 2px; }
+.postit-farben button {
+  width: 20px; height: 20px; padding: 0; border-radius: 50%; border: 2px solid rgba(0, 0, 0, .15);
+  background: var(--postit);
+}
+.postit-farben button.aktiv { border-color: #2a2620; }
+.postit.farbe-koralle, .postit-farben .farbe-koralle { --postit: #efc8bc; }
+.postit.farbe-nebel, .postit-farben .farbe-nebel { --postit: #dcdcd6; }
+.postit-farben .farbe-sand { --postit: #ecd9b4; }
+.postit-farben .farbe-salbei { --postit: #c9dfd2; }
+.postit-farben .farbe-mauve { --postit: #e3d0e5; }
+.postit-farben .farbe-himmel { --postit: #cfdcec; }
+
+/* ================= Meeting-Bildschirm ================= */
+.meeting-inhalt { flex: 1; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 4vh 24px 48px; }
+.meeting-inhalt h1 { font-size: 34px; font-weight: 500; max-width: 820px; }
+.m-meta { display: flex; gap: 8px; justify-content: center; }
+.m-zeile { color: var(--text-2); font-size: 16px; font-variant-numeric: tabular-nums; }
+.meeting .f-status { margin-bottom: 18px; }
+.m-raster { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; width: min(1040px, 100%); text-align: left; }
+.m-raster .f-block { background: color-mix(in srgb, var(--flaeche) 92%, transparent); backdrop-filter: blur(6px); }
+#m-notizen { width: 100%; min-height: 44vh; resize: vertical; line-height: 1.6; background: var(--flaeche-2); }
+.m-aufgaben { display: flex; flex-direction: column; gap: 10px; }
+#m-aufgabe-neu { border-style: dashed; background: transparent; }
+
+/* ================= Feierabend: ruhig statt Statistik ================= */
+.fa-gruss { font-size: 28px; font-weight: 500; margin: 4px 0 0; }
+.fa-fokus { display: flex; align-items: baseline; gap: 10px; margin: 6px 0 14px; }
+.fa-fokus b { font-size: 30px; font-weight: 600; color: var(--akzent); font-variant-numeric: tabular-nums; }
+.fa-fokus span { color: var(--leise); }
+.fa-projekte { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 6px; }
+.fa-projekte li { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: var(--flaeche-2); border-radius: 8px; }
+.fa-projekt-name { flex: 1; }
+.fa-projekt-zeit { color: var(--text-2); font-variant-numeric: tabular-nums; }
+
+/* ================= Einstellungen: Darstellung ================= */
+.es-zeile { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--text-2); }
+.es-block { display: grid; gap: 8px; color: var(--text-2); }
+.farbpunkte { display: flex; gap: 8px; }
+.farbpunkt { width: 28px; height: 28px; padding: 0; border-radius: 50%; background: var(--punkt); border: 2px solid transparent; }
+.farbpunkt:hover { background: var(--punkt); filter: brightness(1.1); }
+.farbpunkt.aktiv { border-color: var(--text); box-shadow: 0 0 0 2px var(--flaeche) inset; }
+.hg-raster { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.hg-vorschau {
+  aspect-ratio: 16 / 10; padding: 0; border-radius: 8px; background: var(--fokus-grund);
+  background-size: cover; background-position: center; display: flex; align-items: flex-end; overflow: hidden;
+  border: 2px solid var(--rand);
+}
+.hg-vorschau span { width: 100%; font-size: 11px; padding: 3px 6px; text-align: left; background: color-mix(in srgb, var(--bg) 70%, transparent); color: var(--text); }
+.hg-vorschau.aktiv { border-color: var(--akzent); }
+
 /* ================= Toast ================= */
 .toast {
   position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
@@ -735,7 +867,7 @@ body.privat .feierabend-knopf { display: none; }
   border: 1px solid var(--rand-hell); z-index: 100; max-width: calc(100vw - 32px);
   box-shadow: 0 8px 24px rgba(0, 0, 0, .4);
 }
-.toast.fehler { background: #3a1414; border-color: var(--gefahr); }
+.toast.fehler { background: #3a1414; border-color: var(--gefahr); color: #fbeaea; }
 
 /* ================= Handy ================= */
 .fab { display: none; }
@@ -773,6 +905,11 @@ body.privat .feierabend-knopf { display: none; }
   .f-postits { position: static; display: grid; gap: 12px; padding: 0 16px 16px; }
   .postit { position: relative; left: auto !important; top: auto !important; width: auto; transform: none !important; }
   .kopf-logo { font-size: 24px; }
+  .m-raster { grid-template-columns: 1fr; }
+  .meeting-inhalt h1 { font-size: 24px; }
+  #m-notizen { min-height: 30vh; }
+  .hg-raster { grid-template-columns: repeat(2, 1fr); }
+  .tag-stats { flex-wrap: wrap; gap: 6px 16px; }
   #btn-mittag { padding: 6px 8px; font-size: 13px; }
   .pause-menue { flex-wrap: wrap; justify-content: center; white-space: normal; width: 280px; }
   .kacheln { grid-template-columns: repeat(2, 1fr); }

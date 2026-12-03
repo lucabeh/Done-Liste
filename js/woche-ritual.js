@@ -7,6 +7,7 @@ import {
   kalenderwoche, kurzDatum, minutenAusZeit, uhrzeit, dauerKurz, tagTitel,
 } from './datum.js';
 import { zielBeschreibung, oeffneZieleVerwalten } from './ziele.js';
+import { renderDesignAuswahl } from './design.js';
 
 const ritual = $('#ritual');
 const zahl = (n) => String(Math.round(n * 10) / 10).replace('.', ',');
@@ -60,7 +61,7 @@ export async function pruefeRituale({ neuLaden = false } = {}) {
   const m = faellig();
   if (!m || spaeterGesetzt(m) || ritualOffen()) return;
   // nie mitten in die Arbeit platzen
-  if (zustand.laufend || !$('#fokus').hidden || document.querySelector('dialog[open]')) return;
+  if (zustand.laufend || !$('#fokus').hidden || !$('#meeting').hidden || document.querySelector('dialog[open]')) return;
   await oeffneRitual(m);
 }
 
@@ -463,6 +464,7 @@ export async function oeffneEinstellungen() {
   $('#es-start-zeit').value = uhrzeit(e.woche_start_zeit);
   $('#es-ende-tag').value = String(e.woche_ende_tag);
   $('#es-ende-zeit').value = uhrzeit(e.woche_ende_zeit);
+  renderDesignAuswahl();
   dlgEinst.showModal();
 }
 
@@ -480,7 +482,7 @@ $('#form-einstellungen').addEventListener('submit', async (ev) => {
     return;
   }
   try {
-    zustand.einstellungen = await api.speichereEinstellungen(f);
+    zustand.einstellungen = { ...zustand.einstellungen, ...(await api.speichereEinstellungen(f)) };
     dlgEinst.close();
     toast('Gespeichert.');
   } catch (e) { fehler(e, 'Speichern fehlgeschlagen'); }

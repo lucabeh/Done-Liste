@@ -2,9 +2,9 @@
 import * as api from './api.js';
 import {
   zustand, $, el, render, fehler, speicher, aufgabe, aufgabenAm, istHeute, montag, istHandy,
-  reihenfolgeAmEnde, reihenfolgeAmAnfang, zeitAmTag, zeitImZeitraum, feierabendHeute, privatModus, tagHeute,
+  reihenfolgeAmEnde, reihenfolgeAmAnfang, zeitAmTag, zeitImZeitraum, feierabendHeute, privatModus, tagHeute, termineAm,
 } from './zustand.js';
-import { ausIso, plusTage, tagTitel, hhmm, dauerKurz } from './datum.js';
+import { ausIso, plusTage, tagTitel, hhmm, dauerKurz, minutenAusZeit } from './datum.js';
 import { aufgabenKarte } from './karte.js';
 import { oeffneFokus } from './fokus.js';
 import { fuelleTypAuswahl } from './dialoge.js';
@@ -22,7 +22,10 @@ export function renderHeute() {
   $('#h-datum').textContent = tagTitel(d);
   $('#h-heute').hidden = istHeute(tag);
   $('#h-std-tag').textContent = dauerKurz(zeitAmTag(tag));
-  $('#h-std-tag-label').textContent = istHeute(tag) ? 'heute' : 'an dem Tag';
+  $('#h-std-tag-label').textContent = istHeute(tag) ? 'Fokus heute' : 'Fokus an dem Tag';
+  // Meetings zählen bewusst nicht zur Fokuszeit, werden aber daneben gezeigt
+  const meetingMin = termineAm(tag).reduce((x, t) => x + minutenAusZeit(t.ende) - minutenAusZeit(t.start), 0);
+  $('#h-std-meetings').textContent = dauerKurz(meetingMin * 60000);
   const mo = montag();
   $('#h-std-woche').textContent = dauerKurz(zeitImZeitraum(mo.getTime(), plusTage(mo, 7).getTime()));
   $('#h-feierabend').hidden = !istHeute(tag) || !!feierabend;

@@ -4,11 +4,11 @@ import * as api from './api.js';
 import { zustand, $, $$, el, aufgabe, typName, fehler, sessionDauer, aktivePause } from './zustand.js';
 import { dauerUhr } from './datum.js';
 import {
-  laeuftFuer, starte, pausiere, fertig, wiederOeffnen, pauseMachen, pauseBeenden, weiterNachPause, bannerPauseGenommen,
-  pausenAnzeige,
+  laeuftFuer, starte, fertig, wiederOeffnen, pauseMachen, pauseBeenden, weiterNachPause, bannerPauseGenommen,
+  pausenAnzeige, pauseVerlaengern,
 } from './timer.js';
 import { oeffneAufgabe } from './dialoge.js';
-import { ladePostits, leerePostits, postitTaste, postitNeuBeiDoppelklick } from './postits.js';
+import { ladePostits, leerePostits, postitTaste, postitNeuBeiDoppelklick, platzierenAktiv } from './postits.js';
 import { speicher } from './zustand.js';
 
 const fokus = $('#fokus');
@@ -61,7 +61,6 @@ export async function schliesseFokus() {
   fokusId = null;
   pauseAnsicht = false;
   leerePostits();
-  $('#f-pause-menue').hidden = true;
   $$('.f-seite').forEach((x) => x.classList.remove('offen'));
   document.body.classList.remove('fokus-aktiv');
 }
@@ -102,7 +101,6 @@ export function renderFokus() {
     play.hidden = a.status === 'fertig';
     play.textContent = laeuft ? '❚❚ Pause' : (gesamt ? '▶ Weiter' : '▶ Start');
     play.classList.toggle('primaer', !laeuft);
-    if (!laeuft) $('#f-pause-menue').hidden = true;
     $('#f-fertig').textContent = a.status === 'fertig' ? '↺ Wieder öffnen' : '✓ Fertig';
   }
 
@@ -122,33 +120,27 @@ function renderPause(a) {
   $('#f-titel').textContent = a ? a.titel : '';
   uhr.textContent = p ? pausenAnzeige(p) : '00:00';
   uhr.classList.toggle('laeuft', !!p);
-  $('#f-status').textContent = !p ? 'Pause vorbei' : p.ende ? 'Durchatmen' : 'Genieß die Pause';
-  // Mit Aufgabe: "Weiter" startet sie wieder. Ohne Aufgabe: "Weiter" beendet nur die Pause.
-  $('#f-weiter').hidden = !!a && a.status === 'fertig';
-  $('#f-weiter').textContent = a ? '▶ Weiter' : '▶ Weiter arbeiten';
-  $('#f-pause-ende').hidden = !p || !a;
+  // Geplante Länge ist nur eine Orientierung – die Uhr zählt immer weiter
+  const geplantVorbei = p?.geplant_min && Date.now() >= Date.parse(p.start) + p.geplant_min * 60000;
+  $('#f-status').textContent = !p ? 'Pause vorbei'
+    : p.geplant_min ? (geplantVorbei ? `Geplant waren ${p.geplant_min} min` : `Geplant: ${p.geplant_min} min`)
+      : 'Genieß die Pause';
+  $('#f-pause-plus').hidden = !p;
+  // Ein Knopf: mit Aufgabe startet "Weiter" sie wieder, ohne Aufgabe endet nur die Pause
+  $('#f-weiter').textContent = a && a.status !== 'fertig' ? `▶ Weiter mit „${a.titel}“` : '▶ Weiter';
 }
 
 // ---------- Pause-Auswahl ----------
-function zeigePausenMenue(an = $('#f-pause-menue').hidden) {
-  $('#f-pause-menue').hidden = !an;
-  if (an) $('#f-pause-menue button').focus();
-}
 
 $('#f-play').addEventListener('click', () => {
   if (!fokusId) return;
-  if (laeuftFuer(fokusId)) zeigePausenMenue();
+  if (laeuftFuer(fokusId)) starteFokusPause(null);
   else starte(fokusId);
 });
 
-$('#f-pause-menue').addEventListener('click', async (e) => {
-  const b = e.target.closest('[data-pause]');
-  if (!b) return;
-  $('#f-pause-menue').hidden = true;
-  if (b.dataset.pause === 'offen') { await starteFokusPause(null); return; }
-  const min = Number(b.dataset.pause);
-  if (!min) { await pausiere(); return; }
-  await starteFokusPause(min);
+$('#f-pause-plus').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-plus]');
+  if (b) pauseVerlaengern(Number(b.dataset.plus));
 });
 
 /** Pause mit Dauer starten und Pausen-Bildschirm zeigen (auch vom 60-Min.-Hinweis aus) */
@@ -162,13 +154,9 @@ export async function starteFokusPause(min, titel = null) {
 
 $('#f-weiter').addEventListener('click', async () => {
   pauseAnsicht = false;
-  if (!fokusId) { await pauseBeenden(); schliesseFokus(); return; }
+  const a = fokusId ? aufgabe(fokusId) : null;
+  if (!a || a.status === 'fertig') { await pauseBeenden(); schliesseFokus(); return; }
   await weiterNachPause(fokusId);
-  renderFokus();
-});
-$('#f-pause-ende').addEventListener('click', async () => {
-  pauseAnsicht = false;
-  await pauseBeenden();
   renderFokus();
 });
 
@@ -203,9 +191,9 @@ function seiteUmschalten(seite, feld) {
 
 /** Tastenkürzel im Fokus. Gibt true zurück, wenn behandelt. */
 export function fokusTaste(e, inFeld) {
+  if (platzierenAktiv() && postitTaste(e)) return true;
   if (e.key === 'Escape') {
     e.preventDefault();
-    if (!$('#f-pause-menue').hidden) { $('#f-pause-menue').hidden = true; return true; }
     if (inFeld) { e.target.blur(); }
     const offen = $$('.f-seite.offen:not(.angepinnt)');
     if (offen.length) { offen.forEach((x) => x.classList.remove('offen')); return true; }
@@ -221,9 +209,9 @@ export function fokusTaste(e, inFeld) {
     else $('#f-play').click();
     return true;
   }
-  if (!$('#f-pause-menue').hidden && /^[1-4]$/.test(k)) {
+  if (pauseAnsicht && /^[1-4]$/.test(k)) {
     e.preventDefault();
-    $(`#f-pause-menue [data-pause="${[5, 10, 15, 30][Number(k) - 1]}"]`).click();
+    pauseVerlaengern([5, 10, 15, 30][Number(k) - 1]);
     return true;
   }
   if (k === 'u') { e.preventDefault(); seiteUmschalten('#f-links', '#f-ut-neu'); return true; }

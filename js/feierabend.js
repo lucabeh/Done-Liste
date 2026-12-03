@@ -7,7 +7,6 @@ import {
 } from './zustand.js';
 import { WOCHENTAGE_LANG, iso, heute, ausIso, plusTage, wochentagNr, kurzDatum, dauerKurz } from './datum.js';
 import { pausiere, pauseBeenden } from './timer.js';
-import { offeneZiele, oeffneZielEintrag } from './ziele.js';
 
 const dlg = $('#dlg-feierabend');
 const zahl = (n) => String(Math.round(n * 10) / 10).replace('.', ',');
@@ -43,39 +42,31 @@ export async function feierabendMachen() {
   const morgen = naechsterArbeitstag(heute());
 
   const fokusZeit = zeitAmTag(tag);
-  const sessions = zustand.sessions.filter((s) => s.ende && Date.parse(s.start) >= t0 && Date.parse(s.start) < t1);
-  const bewertet = sessions.filter((s) => s.konzentration);
-  const konz = bewertet.length ? bewertet.reduce((x, s) => x + s.konzentration, 0) / bewertet.length : null;
-  const pausen = zustand.pausen.filter((p) => Date.parse(p.start) >= t0 && Date.parse(p.start) < t1);
-  const pausenMin = pausen.reduce((x, p) => x + (pausenEnde(p) - Date.parse(p.start)) / 60000, 0);
-  const geschafft = zustand.aufgaben.filter((a) => a.status === 'fertig' && a.erledigt_am
-    && Date.parse(a.erledigt_am) >= t0 && Date.parse(a.erledigt_am) < t1);
+  // Fokuszeit je Aufgabe ("Projekt") heute
+  const proAufgabe = new Map();
+  for (const s of zustand.sessions) {
+    const von = Math.max(Date.parse(s.start), t0);
+    const bis = Math.min(s.ende ? Date.parse(s.ende) : Date.now(), t1);
+    if (bis > von) proAufgabe.set(s.aufgabe_id, (proAufgabe.get(s.aufgabe_id) || 0) + (bis - von));
+  }
+  const projekte = [...proAufgabe.entries()]
+    .map(([id, ms]) => ({ a: zustand.aufgaben.find((x) => x.id === id), ms }))
+    .filter((x) => x.a && x.ms >= 60000)
+    .sort((x, y) => y.ms - x.ms);
   wandern = zustand.aufgaben.filter((a) => a.geplanter_tag && a.geplanter_tag <= tag
     && (a.status === 'offen' || a.status === 'pausiert') && a.bereich === 'beruflich');
-  const ziele = offeneZiele();
-  const morgenText = `${WOCHENTAGE_LANG[wochentagNr(morgen) - 1]}, ${kurzDatum(morgen)}`;
-
-  const kachel = (wert, text) => el('div', { class: 'kachel' }, el('b', {}, wert), el('span', {}, text));
+  const morgenText = `${WOCHENTAGE_LANG[wochentagNr(morgen) - 1]}`;
 
   $('#fa-inhalt').replaceChildren(...[
+    el('p', { class: 'fa-gruss' }, 'Schönen Feierabend!'),
     el('p', { class: 'fa-satz' }, satzZumTag(fokusZeit)),
-    el('div', { class: 'kacheln' },
-      kachel(dauerKurz(fokusZeit), 'Fokuszeit'),
-      kachel(String(geschafft.length), geschafft.length === 1 ? 'Aufgabe geschafft' : 'Aufgaben geschafft'),
-      kachel(konz ? zahl(konz) : '–', 'Ø Konzentration'),
-      kachel(pausen.length ? `${Math.round(pausenMin)} min` : '–', pausen.length === 1 ? '1 Pause' : `${pausen.length} Pausen`)),
-    geschafft.length ? el('div', { class: 'fa-block' },
-      el('h3', { class: 'abschnitt' }, 'Heute geschafft'),
-      el('ul', { class: 'fa-liste' }, geschafft.map((a) => el('li', {}, el('span', { class: 'fa-haken' }, '✓'), a.titel)))) : null,
-    wandern.length ? el('div', { class: 'fa-block' },
-      el('h3', { class: 'abschnitt' }, `Wandert auf ${morgenText}`),
-      el('ul', { class: 'fa-liste leise' }, wandern.map((a) => el('li', {}, el('span', { class: 'fa-haken' }, '→'), a.titel))),
-      el('p', { class: 'leise klein-text' }, 'Manches braucht einfach länger. Morgen geht es da weiter.')) : null,
-    ziele.length ? el('div', { class: 'fa-block' },
-      el('h3', { class: 'abschnitt' }, 'Zeit für dich – diese Woche noch offen'),
-      el('ul', { class: 'fa-ziele' }, ziele.map(({ z, f }) => el('li', { style: `--ziel:${z.farbe}` },
-        el('i', { class: 'ziel-punkt' }), el('span', {}, z.name), el('span', { class: 'leise' }, f.text),
-        el('button', { type: 'button', class: 'klein', onclick: () => { dlg.close(); oeffneZielEintrag(z.id); } }, '+ eintragen'))))) : null,
+    fokusZeit > 0 ? el('div', { class: 'fa-fokus' },
+      el('b', {}, dauerKurz(fokusZeit)), el('span', {}, 'Fokuszeit heute')) : null,
+    projekte.length ? el('ul', { class: 'fa-projekte' }, projekte.map(({ a, ms }) => el('li', {},
+      el('span', { class: `punkt bereich-${a.bereich}` }), el('span', { class: 'fa-projekt-name' }, a.titel),
+      el('span', { class: 'fa-projekt-zeit' }, dauerKurz(ms))))) : null,
+    wandern.length ? el('p', { class: 'leise klein-text fa-wandern' },
+      `${wandern.length} offene ${wandern.length === 1 ? 'Aufgabe wartet' : 'Aufgaben warten'} auf ${morgenText}.`) : null,
   ].filter(Boolean));
   dlg.showModal();
 }

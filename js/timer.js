@@ -92,8 +92,8 @@ export const wiederOeffnen = (id) => exklusiv(async () => {
 // ---------------------------------------------------------------------
 // Pausen: Timer stoppen + Pause mit Dauer (wird im Tag als Pause gespeichert)
 // ---------------------------------------------------------------------
-/** minuten = null: offene Pause, läuft bis "Weiter" (z. B. Mittagspause) */
-export const pauseMachen = (minuten, { titel = null, aufgabeId: vorgabe = null } = {}) => exklusiv(async () => {
+/** Pause läuft immer, bis man auf "Weiter" klickt. minuten = geplante Länge (optional, nur Erinnerung). */
+export const pauseMachen = (minuten = null, { titel = null, aufgabeId: vorgabe = null } = {}) => exklusiv(async () => {
   const aufgabeId = zustand.laufend?.aufgabe_id ?? vorgabe;
   try {
     if (zustand.laufend) await beendeLaufende('pausiert');
@@ -102,8 +102,8 @@ export const pauseMachen = (minuten, { titel = null, aufgabeId: vorgabe = null }
     const p = await api.neuePause({
       aufgabe_id: aufgabeId,
       start: start.toISOString(),
-      ende: minuten ? new Date(start.getTime() + minuten * 60000).toISOString() : null,
-      geplant_min: minuten || null,
+      ende: null,
+      geplant_min: minuten ? Math.min(240, minuten) : null,
       titel,
     });
     zustand.pausen.push(p);
@@ -120,6 +120,18 @@ export async function pauseBeenden() {
   p.ende = ende;
   render();
   try { Object.assign(p, await api.aenderePause(p.id, { ende })); } catch (e) { fehler(e, 'Speichern fehlgeschlagen'); }
+}
+
+/** "+5 min": geplante Pause verlängern – ab jetzt bzw. ab bisherigem geplantem Ende */
+export async function pauseVerlaengern(minuten) {
+  const p = aktivePause();
+  if (!p) return;
+  const start = Date.parse(p.start);
+  const bisher = p.geplant_min ? start + p.geplant_min * 60000 : 0;
+  const neuesEnde = Math.max(Date.now(), bisher) + minuten * 60000;
+  p.geplant_min = Math.min(240, Math.max(1, Math.round((neuesEnde - start) / 60000)));
+  render();
+  try { Object.assign(p, await api.aenderePause(p.id, { geplant_min: p.geplant_min })); } catch (e) { fehler(e, 'Speichern fehlgeschlagen'); }
 }
 
 /** "Weiter": Pause beenden und Aufgabe wieder starten */
@@ -176,11 +188,12 @@ const gemeldetePausen = new Set();
 function pruefePausenEnde() {
   const jetzt = Date.now();
   for (const p of zustand.pausen) {
-    if (!p.ende || !p.geplant_min) continue;
-    const e = Date.parse(p.ende);
-    if (e <= jetzt && jetzt - e < 60000 && !gemeldetePausen.has(p.id)) {
-      gemeldetePausen.add(p.id);
-      benachrichtige('Pause vorbei', 'Weiter geht\'s – in deinem Tempo.');
+    if (p.ende || !p.geplant_min) continue;
+    const e = Date.parse(p.start) + p.geplant_min * 60000;
+    const schluessel = `${p.id}:${p.geplant_min}`;
+    if (e <= jetzt && !gemeldetePausen.has(schluessel)) {
+      gemeldetePausen.add(schluessel);
+      if (jetzt - e < 60000) benachrichtige('Geplante Pause vorbei', 'Die Pause läuft weiter, bis du auf „Weiter“ klickst.');
       render();
     }
   }
@@ -310,7 +323,8 @@ function benachrichtige(titel, text) {
 // Sekundentakt: Laufzeiten aktualisieren, Tab-Titel, Minuten-Neuzeichnen
 // ---------------------------------------------------------------------
 /** Countdown bei fester Pause, hochzählend bei offener Pause */
-export const pausenAnzeige = (p) => dauerUhr(p.ende ? Date.parse(p.ende) - Date.now() : Date.now() - Date.parse(p.start));
+/** Pausen zählen immer hoch – so sieht man, wie lang die Pause wirklich war */
+export const pausenAnzeige = (p) => dauerUhr((p.ende ? Math.min(Date.parse(p.ende), Date.now()) : Date.now()) - Date.parse(p.start));
 
 let letzteMinute = -1;
 export function starteTakt(minutenRender) {
