@@ -3,6 +3,7 @@ import * as api from './api.js';
 import { zustand, el, typName, dndAktiv, zeitDerAufgabe, render, fehler } from './zustand.js';
 import { dauerUhr, ausIso, kurzDatum } from './datum.js';
 import { laeuftFuer, umschalten, fertig, wiederOeffnen } from './timer.js';
+import { faelligKurz, istBald } from './faellig.js';
 import { oeffneFokus } from './fokus.js';
 
 export async function setzePrio(a, prio) {
@@ -35,8 +36,10 @@ export function aufgabenKarte(a, { kompakt = false } = {}) {
     }, '✓'),
     el('div', { class: 'a-inhalt' },
       el('span', { class: 'a-titel' }, a.titel),
-      (typ || zeit > 0 || laeuft || a.status === 'pausiert' || a.uebernommen_aus) ? el('span', { class: 'a-meta' },
+      (typ || zeit > 0 || laeuft || a.status === 'pausiert' || a.uebernommen_aus || a.zieldatum || a._unter?.gesamt) ? el('span', { class: 'a-meta' },
         typ ? el('span', { class: 'chip' }, el('i', { class: 'punkt' }), typ) : null,
+        a.zieldatum && !istFertig ? el('span', { class: `faellig-chip${istBald(a) ? ' bald' : ''}`, title: 'Zieldatum' }, faelligKurz(a.zieldatum)) : null,
+        a._unter?.gesamt ? el('span', { class: 'unter-zahl', title: 'Unter-To-dos erledigt' }, `☑ ${a._unter.erledigt}/${a._unter.gesamt}`) : null,
         laeuft
           ? el('span', { class: 'zeit live', 'data-laufzeit': '' }, dauerUhr(Date.now() - Date.parse(zustand.laufend.start)))
           : zeit > 0 ? el('span', { class: 'zeit', title: 'Getrackt diese Woche' }, dauerUhr(zeit)) : null,

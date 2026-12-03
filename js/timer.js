@@ -172,7 +172,7 @@ export function pruefePausenErinnerung() {
   const jetzt = Date.now();
   if (jetzt - blockStart < PAUSE_NACH_MS || jetzt < spaeterBis || erinnertFuer === blockStart) return;
   erinnertFuer = blockStart;
-  $('#pb-text').textContent = `Seit ${Math.round((jetzt - blockStart) / 60000)} Min. am Stück dran. Kurz 5 Min. durchatmen?`;
+  $('#pb-text').textContent = `Seit ${Math.round((jetzt - blockStart) / 60000)} Min. am Stück dran. Kurz durchatmen?`;
   pausenBanner.hidden = false;
   benachrichtige('Zeit für eine kurze Pause', '60 Minuten am Stück gearbeitet.');
 }

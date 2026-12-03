@@ -102,6 +102,7 @@
       <div class="heute-raster">
         <section class="heute-links">
           <div id="h-ziele-oben"></div>
+          <section id="h-faellig" class="faellig-block" aria-label="Bald fällig" hidden></section>
           <h2 class="abschnitt">Zu tun</h2>
           <form id="h-neu-form" class="schnell" autocomplete="off">
             <input id="h-neu" placeholder="Aufgabe hinzufügen …" aria-label="Neue Aufgabe">
@@ -178,13 +179,14 @@
     <div class="fokus-kopf">
       <button id="f-zurueck" class="leise-btn" title="Zurück (Esc)" aria-label="Zurück">←</button>
       <span class="platz"></span>
-      <button id="f-postit-neu" class="leise-btn klein" title="Post-it platzieren: klicken, dann an die gewünschte Stelle klicken">+ Post-it</button>
+      <button id="f-postit-neu" class="leise-btn postit-knopf" title="Neues Post-it: klicken, dann an die gewünschte Stelle klicken" aria-label="Neues Post-it"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v10l-5 6H5z"/><path d="M14 20v-6h5"/><path d="M9.5 9h5M12 6.5v5"/></svg></button>
       <button id="f-postits-knopf" class="leise-btn auge" hidden></button>
       <button id="f-bearbeiten" class="leise-btn" title="Bearbeiten" aria-label="Bearbeiten">✎</button>
     </div>
     <div class="fokus-mitte">
       <div id="f-meta"></div>
       <h1 id="f-titel"></h1>
+      <div id="f-fortschritt" class="f-fortschritt" hidden></div>
       <div id="f-uhr" class="f-uhr">00:00</div>
       <div id="f-status" class="f-status"></div>
       <div id="f-knoepfe-arbeit" class="f-knoepfe">
@@ -195,12 +197,6 @@
       </div>
       <div id="f-knoepfe-pause" class="f-knoepfe pause-knoepfe" hidden>
         <button id="f-weiter" class="gross primaer">▶ Weiter</button>
-        <div id="f-pause-plus" class="pause-plus" role="group" aria-label="Pause planen">
-          <button data-plus="5" title="Taste 1">+5 min</button>
-          <button data-plus="10" title="Taste 2">+10</button>
-          <button data-plus="15" title="Taste 3">+15</button>
-          <button data-plus="30" title="Taste 4">+30</button>
-        </div>
       </div>
     </div>
 
@@ -273,7 +269,7 @@
   <!-- ============ Hinweis: Pause nach 60 Min. ============ -->
   <div id="pausen-banner" class="pausen-banner" role="status" hidden>
     <span id="pb-text"></span>
-    <button id="pb-5" class="primaer klein">5 min Pause</button>
+    <button id="pb-5" class="primaer klein">Pause machen</button>
     <button id="pb-spaeter" class="leise-btn klein">Später</button>
   </div>
 
@@ -320,6 +316,10 @@
           <button type="button" data-schnelltag="morgen">Morgen</button>
           <button type="button" data-schnelltag="">Ohne Tag</button>
         </div>
+      </div>
+      <div class="zeile">
+        <label>Zieldatum (optional) <input id="a-zieldatum" type="date"></label>
+        <label>Erinnerung (optional) <input id="a-erinnerung" type="datetime-local"></label>
       </div>
       <label id="a-status-feld">Status
         <select id="a-status" name="status">

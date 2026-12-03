@@ -2,10 +2,11 @@
 // Unter-To-dos (links) und Notizen (rechts) fahren nur beim Hovern an den Rand heraus.
 import * as api from './api.js';
 import { zustand, $, $$, el, aufgabe, typName, fehler, sessionDauer, aktivePause } from './zustand.js';
-import { dauerUhr } from './datum.js';
+import { dauerUhr, dauerKurz } from './datum.js';
+import { faelligLang, istBald } from './faellig.js';
 import {
   laeuftFuer, starte, fertig, wiederOeffnen, pauseMachen, pauseBeenden, weiterNachPause, bannerPauseGenommen,
-  pausenAnzeige, pauseVerlaengern,
+  pausenAnzeige,
 } from './timer.js';
 import { oeffneAufgabe } from './dialoge.js';
 import { ladePostits, leerePostits, postitTaste, postitNeuBeiDoppelklick, platzierenAktiv } from './postits.js';
@@ -16,6 +17,7 @@ let fokusId = null;
 let pauseAnsicht = false;     // Pausen-Bildschirm statt Timer
 let alleSessions = [];        // alle Sessions dieser Aufgabe (nicht nur diese Woche)
 let unter = [];
+let unterGeladen = false;
 let zeigeErledigte = false;
 
 export const fokusOffen = () => !fokus.hidden;
@@ -27,6 +29,7 @@ export async function oeffneFokus(id, { pause = false } = {}) {
   if (fokusId !== id) {
     alleSessions = [];
     unter = [];
+    unterGeladen = false;
     zeigeErledigte = false;
     $('#f-notizen').value = a.notizen ?? '';
     $('#f-notiz-status').textContent = '';
@@ -38,6 +41,7 @@ export async function oeffneFokus(id, { pause = false } = {}) {
   renderFokus();
   try {
     [alleSessions, unter] = await Promise.all([api.sessionsVonAufgabe(id), api.unteraufgabenVon(id)]);
+    unterGeladen = true;
     if (fokusId === id) renderFokus();
     await ladePostits(id);
   } catch (e) { fehler(e, 'Laden fehlgeschlagen'); }
@@ -87,9 +91,13 @@ export function renderFokus() {
     const gesamt = [...sessions.values()].reduce((sum, s) => sum + sessionDauer(s), 0);
 
     const typ = typName(a.typ_id);
-    $('#f-meta').replaceChildren(typ
-      ? el('span', { class: `chip bereich-${a.bereich}` }, el('i', { class: 'punkt' }), typ) : '');
+    $('#f-meta').replaceChildren(...[
+      typ ? el('span', { class: `chip bereich-${a.bereich}` }, el('i', { class: 'punkt' }), typ) : null,
+      a.zieldatum && a.status !== 'fertig'
+        ? el('span', { class: `chip faellig-chip${istBald(a) ? ' bald' : ''}`, title: 'Zieldatum' }, faelligLang(a.zieldatum)) : null,
+    ].filter(Boolean));
     $('#f-titel').textContent = a.titel;
+    renderFortschritt(a, gesamt);
     if (laeuft) {
       uhr.setAttribute('data-laufzeit', '');
       uhr.textContent = dauerUhr(Date.now() - Date.parse(zustand.laufend.start));
@@ -108,7 +116,23 @@ export function renderFokus() {
   renderUnter();
 }
 
+/** Fortschritt der Aufgabe ("Projekt"): Unter-To-dos + investierte Zeit */
+function renderFortschritt(a, gesamtMs) {
+  const box = $('#f-fortschritt');
+  const u = unterGeladen ? { gesamt: unter.length, erledigt: unter.filter((x) => x.erledigt).length } : a._unter;
+  const teile = [];
+  if (u?.gesamt) teile.push(`${u.erledigt}/${u.gesamt} Unter-To-dos`);
+  if (gesamtMs >= 60000) teile.push(`${dauerKurz(gesamtMs)} investiert`);
+  box.hidden = !teile.length;
+  if (!teile.length) return;
+  box.replaceChildren(
+    u?.gesamt ? el('div', { class: 'f-balken' }, el('i', { style: `width:${(u.erledigt / u.gesamt) * 100}%` })) : '',
+    el('span', {}, teile.join(' · ')),
+  );
+}
+
 function renderPause(a) {
+  $('#f-fortschritt').hidden = true;
   const p = aktivePause();
   const uhr = $('#f-uhr');
   uhr.removeAttribute('data-laufzeit');
@@ -120,12 +144,8 @@ function renderPause(a) {
   $('#f-titel').textContent = a ? a.titel : '';
   uhr.textContent = p ? pausenAnzeige(p) : '00:00';
   uhr.classList.toggle('laeuft', !!p);
-  // Geplante Länge ist nur eine Orientierung – die Uhr zählt immer weiter
-  const geplantVorbei = p?.geplant_min && Date.now() >= Date.parse(p.start) + p.geplant_min * 60000;
-  $('#f-status').textContent = !p ? 'Pause vorbei'
-    : p.geplant_min ? (geplantVorbei ? `Geplant waren ${p.geplant_min} min` : `Geplant: ${p.geplant_min} min`)
-      : 'Genieß die Pause';
-  $('#f-pause-plus').hidden = !p;
+  // Die Pausenuhr zählt einfach hoch – keine Planung nötig
+  $('#f-status').textContent = p ? 'Genieß die Pause' : 'Pause vorbei';
   // Ein Knopf: mit Aufgabe startet "Weiter" sie wieder, ohne Aufgabe endet nur die Pause
   $('#f-weiter').textContent = a && a.status !== 'fertig' ? `▶ Weiter mit „${a.titel}“` : '▶ Weiter';
 }
@@ -138,10 +158,6 @@ $('#f-play').addEventListener('click', () => {
   else starte(fokusId);
 });
 
-$('#f-pause-plus').addEventListener('click', (e) => {
-  const b = e.target.closest('[data-plus]');
-  if (b) pauseVerlaengern(Number(b.dataset.plus));
-});
 
 /** Pause mit Dauer starten und Pausen-Bildschirm zeigen (auch vom 60-Min.-Hinweis aus) */
 export async function starteFokusPause(min, titel = null) {
@@ -209,11 +225,6 @@ export function fokusTaste(e, inFeld) {
     else $('#f-play').click();
     return true;
   }
-  if (pauseAnsicht && /^[1-4]$/.test(k)) {
-    e.preventDefault();
-    pauseVerlaengern([5, 10, 15, 30][Number(k) - 1]);
-    return true;
-  }
   if (k === 'u') { e.preventDefault(); seiteUmschalten('#f-links', '#f-ut-neu'); return true; }
   if (k === 'n') { e.preventDefault(); seiteUmschalten('#f-rechts', '#f-notizen'); return true; }
   return false;
@@ -223,6 +234,9 @@ export function fokusTaste(e, inFeld) {
 function renderUnter() {
   const offen = unter.filter((u) => !u.erledigt);
   const erledigt = unter.filter((u) => u.erledigt);
+  // Fortschritt auch auf der Karte aktuell halten
+  const a = fokusId ? aufgabe(fokusId) : null;
+  if (a && unterGeladen) a._unter = { gesamt: unter.length, erledigt: erledigt.length };
   const sichtbar = zeigeErledigte ? [...offen, ...erledigt] : offen;
   $('#f-ut-zaehler').textContent = offen.length ? String(offen.length) : '';
   $('#f-ut-liste').replaceChildren(...sichtbar.map((u) => el('li', { class: u.erledigt ? 'erledigt' : '' },
@@ -239,7 +253,7 @@ function renderUnter() {
 async function hakeAb(u, erledigt) {
   const alt = { ...u };
   Object.assign(u, { erledigt, erledigt_am: erledigt ? new Date().toISOString() : null });
-  setTimeout(renderUnter, erledigt && !zeigeErledigte ? 350 : 0);
+  setTimeout(() => { renderUnter(); renderFokus(); }, erledigt && !zeigeErledigte ? 350 : 0);
   try {
     Object.assign(u, await api.aendereUnteraufgabe(u.id, { erledigt: u.erledigt, erledigt_am: u.erledigt_am }));
   } catch (e) { Object.assign(u, alt); renderUnter(); fehler(e, 'Speichern fehlgeschlagen'); }
@@ -262,6 +276,7 @@ $('#f-ut-form').addEventListener('submit', async (e) => {
   try {
     unter.push(await api.neueUnteraufgabe({ aufgabe_id: fokusId, text, reihenfolge }));
     renderUnter();
+    renderFokus();
   } catch (err) { $('#f-ut-neu').value = text; fehler(err, 'Anlegen fehlgeschlagen'); }
 });
 

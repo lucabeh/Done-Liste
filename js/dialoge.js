@@ -3,6 +3,7 @@ import * as api from './api.js';
 import {
   zustand, $, $$, el, render, toast, fehler, speicher, montag, reihenfolgeAmEnde, privatModus,
 } from './zustand.js';
+import { alsLokal, ausLokal } from './faellig.js';
 import {
   WOCHENTAGE_KURZ, WOCHENTAGE_LANG, iso, ausIso, heute, plusTage, wochentagNr, langDatum, uhrzeit,
 } from './datum.js';
@@ -81,6 +82,8 @@ export function oeffneAufgabe(id = null, vorgabeTag) {
   const bereich = a?.bereich ?? (privatModus() ? 'privat' : speicher('bereich') ?? 'beruflich');
   formAufgabe.querySelector(`input[name=bereich][value=${bereich}]`).checked = true;
   $('#a-tag').value = a ? (a.geplanter_tag ?? '') : (vorgabeTag ?? zustand.tag);
+  $('#a-zieldatum').value = a?.zieldatum ?? '';
+  $('#a-erinnerung').value = alsLokal(a?.erinnerung_am);
   $('#a-status').value = a?.status ?? 'offen';
   $('#a-status-feld').hidden = !a;
   $('#a-loeschen').hidden = !a;
@@ -104,7 +107,12 @@ formAufgabe.addEventListener('submit', async (e) => {
     typ_id: $('#a-typ').value || null,
     bereich: formAufgabe.querySelector('input[name=bereich]:checked').value,
     geplanter_tag: tag,
+    zieldatum: $('#a-zieldatum').value || null,
+    erinnerung_am: ausLokal($('#a-erinnerung').value),
   };
+  if (felder.erinnerung_am && 'Notification' in window && Notification.permission === 'default') {
+    Notification.requestPermission().catch(() => {});
+  }
   speicher('typ', felder.typ_id ?? '');
   speicher('bereich', felder.bereich);
   try {

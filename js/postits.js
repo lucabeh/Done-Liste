@@ -147,7 +147,16 @@ function postitEl(p) {
   return karte;
 }
 
+// Zuletzt berührtes Post-it liegt immer im Vordergrund
+let ebeneZ = 10;
+function nachVorne(karte) {
+  ebeneZ += 1;
+  karte.style.zIndex = String(ebeneZ);
+}
+
 function ziehbar(karte, griff, p) {
+  karte.addEventListener('pointerdown', () => nachVorne(karte));
+  karte.addEventListener('focusin', () => nachVorne(karte));
   let start = null;
   griff.addEventListener('pointerdown', (e) => {
     if (e.target.closest('button') || window.matchMedia('(max-width: 760px)').matches) return;

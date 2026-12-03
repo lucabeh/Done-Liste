@@ -8,6 +8,7 @@ import {
 } from './datum.js';
 import { zielBeschreibung, oeffneZieleVerwalten } from './ziele.js';
 import { renderDesignAuswahl } from './design.js';
+import { baldFaellig, faelligKurz, tageBis } from './faellig.js';
 
 const ritual = $('#ritual');
 const zahl = (n) => String(Math.round(n * 10) / 10).replace('.', ',');
@@ -81,7 +82,11 @@ export async function oeffneRitual(m) {
       schritte = ['rueckblick', ...(offene.length ? ['offen'] : []), 'ziele', 'woche'];
     } else if (m === 'morgen') {
       const offene = (await api.ladeOffeneVor(heute())).filter((a) => a.geplanter_tag >= iso(plusTage(mo, -7)));
-      daten = { mo, offene, morgenWahl: new Map(offene.map((a) => [a.id, true])), prioWahl: new Map() };
+      const faellig = baldFaellig().filter((a) => tageBis(a.zieldatum) <= 0 && !offene.some((o) => o.id === a.id));
+      daten = {
+        mo, offene, morgenWahl: new Map(offene.map((a) => [a.id, true])), prioWahl: new Map(),
+        faellig, faelligWahl: new Map(faellig.map((a) => [a.id, a.geplanter_tag !== iso(heute())])),
+      };
       schritte = ['morgen'];
     } else {
       const rueck = await api.ladeRueckblick(mo);
@@ -309,12 +314,24 @@ function schrittMorgen() {
   const tag = iso(heute());
   const termine = termineAm(tag);
   const heuteListe = aufgabenAm(tag).filter((a) => a.status !== 'fertig');
-  const ohne = aufgabenAm(null).slice(0, 6);
+  const ohne = aufgabenAm(null).filter((a) => !daten.faellig.some((f) => f.id === a.id)).slice(0, 6);
   const wochenfokus = zustand.wocheAktuell?.fokus;
 
   return [
     el('h1', {}, begruessung(), el('br'), el('span', { class: 'leise' }, `${tagTitel(heute())}.`)),
     wochenfokus ? el('blockquote', { class: 'r-zitat' }, el('span', { class: 'leise' }, 'Diese Woche: '), `„${wochenfokus}“`) : null,
+
+    daten.faellig.length ? el('div', { class: 'r-block r-faellig' },
+      el('h3', { class: 'abschnitt' }, 'Fällig'),
+      el('ul', { class: 'r-haken' }, daten.faellig.map((a) => el('li', {},
+        el('label', {},
+          el('input', {
+            type: 'checkbox', checked: daten.faelligWahl.get(a.id), disabled: a.geplanter_tag === iso(heute()),
+            onchange: (e) => daten.faelligWahl.set(a.id, e.target.checked),
+          }),
+          el('span', {}, a.titel),
+          el('span', { class: 'faellig-chip bald' }, faelligKurz(a.zieldatum)))))),
+      el('p', { class: 'leise klein-text' }, 'Angehakt kommt auf heute.')) : null,
 
     daten.offene.length ? el('div', { class: 'r-block' },
       el('h3', { class: 'abschnitt' }, 'Noch von vorher'),
@@ -390,6 +407,10 @@ async function morgenAbschliessen() {
       : { geplanter_tag: null, reihenfolge: reihenfolgeAmEnde(null) };
     const neu = await api.aendereAufgabe(a.id, felder);
     zustand.aufgaben = [...zustand.aufgaben.filter((x) => x.id !== a.id), neu];
+  }
+  for (const a of daten.faellig) {
+    if (!daten.faelligWahl.get(a.id) || a.geplanter_tag === tag) continue;
+    Object.assign(a, await api.aendereAufgabe(a.id, { geplanter_tag: tag, reihenfolge: reihenfolgeAmEnde(tag) }));
   }
   for (const [id, prio] of daten.prioWahl) {
     const a = zustand.aufgaben.find((x) => x.id === id);

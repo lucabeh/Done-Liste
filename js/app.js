@@ -12,6 +12,7 @@ import { renderWoche, beimTagKlick } from './woche.js';
 import { oeffneFokus, fokusOffen, renderFokus, fokusTaste, starteFokusPause, oeffnePause, schliesseFokus } from './fokus.js';
 import { zeigeIntro, logoLaeuft } from './logo.js';
 import { wendeDesignAn } from './design.js';
+import { pruefeErinnerungen, beimErinnerungKlick } from './faellig.js';
 import { meetingOffen, schliesseMeeting, renderMeeting } from './meeting.js';
 import { pausenAnzeige } from './timer.js';
 import { feierabendMachen, feierabendAufheben } from './feierabend.js';
@@ -147,6 +148,7 @@ async function starteApp() {
     await intro;
     await pruefeNochDran();
     pruefePausenErinnerung();
+    pruefeErinnerungen();
     await pruefeRituale({ neuLaden: true });
   } catch (e) {
     fehler(e, 'Laden fehlgeschlagen');
@@ -214,7 +216,7 @@ $('.marke').addEventListener('click', zumHeutigenTag);
 $('.marke').addEventListener('keydown', (e) => { if (e.key === 'Enter') zumHeutigenTag(); });
 $('#h-feierabend-weg').addEventListener('click', feierabendAufheben);
 $('#h-arbeit-zeigen').addEventListener('click', () => { zustand.arbeitZeigen = !zustand.arbeitZeigen; render(); });
-$('#pb-5').addEventListener('click', () => starteFokusPause(5));
+$('#pb-5').addEventListener('click', () => starteFokusPause(null));
 $$('[data-wochemodus]').forEach((b) => b.addEventListener('click', () => {
   zustand.wocheModus = b.dataset.wochemodus;
   speicher('wochemodus', zustand.wocheModus);
@@ -290,7 +292,9 @@ starteTakt(() => {
   renderTagesKnoepfe();
   if (fokusOffen()) renderFokus();
   renderMeeting();
+  pruefeErinnerungen();
 });
+beimErinnerungKlick((id) => oeffneFokus(id));
 
 const linkFehler = linkFehlerAusUrl();
 db.auth.onAuthStateChange((_ereignis, session) => {

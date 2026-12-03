@@ -31,7 +31,9 @@ supabase/03_woche.sql         Wochenrituale, Einstellungen, Ideen (danach einmal
 supabase/04_morgen_postits.sql  Mittagspause, Good Morning, Post-its (danach einmalig ausführen)
 supabase/05_design_meetings.sql Design, Meeting-Notizen, einklappbare Post-its (danach einmalig ausführen)
 supabase/06_kopfzeile.sql       Knopfwechsel Mittagspause → Feierabend (danach einmalig ausführen)
-supabase/07_prio.sql            Prio-Stern und Top-Prio des Tages (danach einmalig ausführen)
+supabase/07_prio.sql            Prio-Stern (danach einmalig ausführen)
+supabase/08_zieldatum.sql       Zieldatum + Erinnerung (danach einmalig ausführen)
+js/faellig.js         Zieldatum, „Bald fällig“, Erinnerungen
 ROADMAP.md                     Bereiche, Stand und nächste Schritte
 js/meeting.js         Meeting-Seite (Notizen vor/während/nach, Aufgaben daraus)
 js/design.js          Hell/Dunkel, Akzentfarbe, generierte Hintergründe
@@ -44,7 +46,7 @@ fonts/                Space Grotesk (SIL Open Font License) für die Wortmarke
 ## Einrichtung (einmalig)
 
 1. **Datenbank:** Supabase → *SQL Editor* → *New query* → Inhalt von `supabase/01_schema.sql` einfügen → *Run*.
-   Danach genauso mit `02_pausen_ziele.sql`, `03_woche.sql`, `04_morgen_postits.sql`, `05_design_meetings.sql`, `06_kopfzeile.sql` und `07_prio.sql` (Reihenfolge einhalten).
+   Danach genauso mit `02_pausen_ziele.sql`, `03_woche.sql`, `04_morgen_postits.sql`, `05_design_meetings.sql`, `06_kopfzeile.sql`, `07_prio.sql` und `08_zieldatum.sql` (Reihenfolge einhalten).
 2. **Eigenen Nutzer anlegen:** *Authentication* → *Users* → *Add user* → *Create new user* → E-Mail eintragen, Passwort beliebig, Haken bei *Auto Confirm User*.
 3. **Registrierung abschalten:** *Authentication* → *Sign In / Providers* → *Allow new users to sign up* **aus**.
 4. **Weiterleitung für den Anmeldelink:** *Authentication* → *URL Configuration*

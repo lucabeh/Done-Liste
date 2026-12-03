@@ -3,6 +3,7 @@ import * as api from './api.js';
 import {
   zustand, $, el, render, fehler, speicher, aufgabe, aufgabenAm, istHeute, montag, istHandy,
   reihenfolgeAmEnde, reihenfolgeAmAnfang, zeitAmTag, zeitImZeitraum, feierabendHeute, privatModus, termineAm,
+  passtFilter,
 } from './zustand.js';
 import { ausIso, plusTage, tagTitel, hhmm, dauerKurz, minutenAusZeit } from './datum.js';
 import { aufgabenKarte } from './karte.js';
@@ -10,6 +11,8 @@ import { oeffneFokus } from './fokus.js';
 import { fuelleTypAuswahl } from './dialoge.js';
 import { bloeckeAm, spanne, stundenLinien, tagesSpuren, macheKlickbar } from './kalender.js';
 import { zieleKarte } from './ziele.js';
+import { baldFaellig, faelligKurz, tageBis } from './faellig.js';
+import { oeffneAufgabe } from './dialoge.js';
 
 let zuletztGescrollt = null;
 
@@ -46,6 +49,8 @@ export function renderHeute() {
   const geschafft = alle.filter((a) => a.status === 'fertig')
     .sort((a, b) => (a.erledigt_am ?? '').localeCompare(b.erledigt_am ?? ''));
 
+  renderFaellig(tag);
+
   // ★ Prio oben, darunter alle weiteren – zwischen beiden per Drag & Drop verschiebbar
   const prio = offen.filter((a) => a.prio);
   const weitere = offen.filter((a) => !a.prio);
@@ -79,6 +84,24 @@ export function renderHeute() {
   }
 
   renderKalender();
+}
+
+// ---------- Bald fällig (1 Tag vorher, am Tag, oder Ziel schon vorbei) ----------
+function renderFaellig(tag) {
+  const box = $('#h-faellig');
+  const liste = istHeute(tag) && !privatModus() ? baldFaellig().filter(passtFilter) : [];
+  box.hidden = !liste.length;
+  if (!liste.length) return;
+  box.replaceChildren(
+    el('h2', { class: 'abschnitt' }, 'Bald fällig'),
+    el('ul', {}, liste.map((a) => el('li', {},
+      el('span', { class: `faellig-chip${tageBis(a.zieldatum) <= 1 ? ' bald' : ''}` }, faelligKurz(a.zieldatum)),
+      el('span', { class: 'faellig-titel', onclick: () => oeffneFokus(a.id) }, a.titel),
+      tageBis(a.zieldatum) < 0
+        ? el('button', { type: 'button', class: 'klein leise-btn', onclick: () => oeffneAufgabe(a.id) }, 'Neues Datum')
+        : a.geplanter_tag !== tag
+          ? el('button', { type: 'button', class: 'klein', onclick: () => holeAufTag(a.id) }, '→ Heute')
+          : el('span', { class: 'leise klein-text' }, 'heute geplant')))));
 }
 
 async function holeAufTag(id) {

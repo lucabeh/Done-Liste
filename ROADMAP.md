@@ -16,25 +16,29 @@ Status: ✅ fertig · 🧪 im Test · 🔨 in Arbeit · ⏳ geplant
 - ✅ Automatische deutsche Silbentrennung (nach Wörterbuch, keine Stummel unter 3 Buchstaben)
 - ✅ Fix: Einstellung „Nur ein Knopf“ war zusammengequetscht
 
-## 2 · Heute — 🧪 im Test
+## 2 · Heute — ✅ abgehakt (Ziele → eigener Bereich)
 - ✅ ★ Prio: markierte Aufgaben stehen oben; zwischen „Prio“ und den übrigen per Drag & Drop
 - ✅ Good Morning fragt „Was ist heute Prio?“ (antippen setzt den Stern)
 - ❌ Top-Prio-Feld wieder entfernt – Stern reicht (Entscheidung nach Test)
-- ✅ Ziele in Heute abhaken: „Mal“-Ziele mit 1 Klick (Rückgängig möglich), Zeit-Ziele 15/30/45/60 min, mit Messwert „✓ erledigt“ oder „Mit km …“
+- ✅ Ziele in Heute abhaken (erste Version) – Feinschliff im eigenen Bereich „Ziele“
 
-## 3 · Aufgaben als Projekte + Fokus — ⏳
-- Aufgaben sind die Projekte (kein eigener Projekt-Typ)
-- Zieldatum pro Aufgabe + Erinnerung (Browser-Hinweis; Push erst mit Bereich 7)
-- Fortschritt sichtbar (Unter-To-dos erledigt, investierte Zeit gesamt)
-- Post-it-Knopf als kleines Post-it-Symbol statt „+ Post-it“
-- Zuletzt berührtes Post-it liegt immer oben
-- Pause: „+5 / +10 …“ entfernen (Pause zählt ohnehin hoch)
+## 3 · Aufgaben als Projekte + Fokus — 🧪 im Test
+- ✅ Aufgaben sind die Projekte (kein eigener Projekt-Typ)
+- ✅ Zieldatum pro Aufgabe (Karte: „bis Fr 12.12.“, Fokus: „noch 9 Tage“)
+- ✅ Erinnerung: 1 Tag vorher „Bald fällig“ in Heute, am Tag oben im Good Morning, optional eigene Erinnerung (nur bei offener App; Push mit Bereich 7)
+- ✅ Fortschritt sichtbar: Unter-To-dos (Karte ☑ 2/3, Fokus mit Balken) + investierte Zeit
+- ✅ Post-it-Knopf als Post-it-Symbol
+- ✅ Zuletzt berührtes Post-it liegt immer oben
+- ✅ Pause: „+5 / +10 …“ entfernt, Uhr zählt einfach hoch
 
 ## 4 · Meeting — ⏳
 - (Feedback aus den Tests sammeln)
 
 ## 5 · Woche — ⏳
 - (Feedback aus den Tests sammeln)
+
+## Ziele — ⏳ eigenes Thema (gemeinsam besprechen)
+- Wie werden Ziele angelegt, abgehakt, ausgewertet? Was fehlt im Alltag?
 
 ## 6 · Design-Feinschliff — ⏳
 - erst, wenn die Funktionen stehen

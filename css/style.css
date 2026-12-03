@@ -923,6 +923,33 @@ body:has(.wird-gezogen) .prio-block.leer .aufgabenliste {
 
 .chip-knopf.gewaehlt { border-color: var(--akzent); color: var(--akzent); background: color-mix(in srgb, var(--akzent) 10%, transparent); }
 
+/* ================= Bereich 3: Zieldatum, Fortschritt, Post-it-Symbol ================= */
+.faellig-chip { white-space: nowrap; color: var(--leise); }
+.faellig-chip.bald { color: var(--pause); }
+.chip.faellig-chip { border-color: color-mix(in srgb, var(--pause) 40%, transparent); }
+.unter-zahl { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.faellig-block { margin-bottom: 24px; }
+.faellig-block ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.faellig-block li {
+  display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: var(--radius);
+  background: color-mix(in srgb, var(--pause) 7%, var(--flaeche)); border: 1px solid color-mix(in srgb, var(--pause) 25%, transparent);
+}
+.faellig-block .faellig-chip { font-size: 12px; min-width: 90px; }
+.faellig-titel { flex: 1; cursor: pointer; }
+.faellig-titel:hover { text-decoration: underline; }
+.r-faellig .faellig-chip { margin-left: auto; font-size: 12px; }
+.r-faellig label { width: 100%; }
+.f-fortschritt { display: grid; justify-items: center; gap: 6px; font-size: 12.5px; color: var(--leise); margin-top: -2px; }
+.f-balken { width: 180px; height: 4px; border-radius: 2px; background: var(--flaeche-3); overflow: hidden; }
+.f-balken i { display: block; height: 100%; background: var(--akzent); border-radius: 2px; transition: width .3s; }
+.postit-knopf { display: inline-flex; align-items: center; padding: 5px 8px; }
+.postit-knopf svg {
+  width: 22px; height: 22px; fill: color-mix(in srgb, #ecd9b4 85%, transparent); stroke: #8a7550; stroke-width: 1.4; stroke-linejoin: round;
+}
+.postit-knopf svg path:last-child { fill: none; stroke: #6b5a3c; stroke-width: 1.6; stroke-linecap: round; }
+.postit-knopf:hover svg { transform: rotate(-6deg); }
+.fokus.platzieren .postit-knopf svg { fill: var(--akzent); }
+
 /* ================= Toast ================= */
 .toast {
   position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);

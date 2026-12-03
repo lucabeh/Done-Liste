@@ -33,7 +33,7 @@ export async function ladeWoche(montag) {
   const sonntag = plusTage(montag, 6);
   const von = montag.toISOString();
   const bis = plusTage(montag, 7).toISOString();
-  const [termine, aufgabenWoche, ohneTag, sessions, laufend, pausen, offenePausen, tage, tagHeute, ziele, eintraege, wochen] = await Promise.all([
+  const [termine, aufgabenWoche, ohneTag, sessions, laufend, pausen, offenePausen, tage, tagHeute, ziele, eintraege, wochen, mitZieldatum, mitErinnerung] = await Promise.all([
     db.from('termine').select('*'),
     db.from('aufgaben').select('*').gte('geplanter_tag', iso(montag)).lte('geplanter_tag', iso(sonntag)),
     db.from('aufgaben').select('*').is('geplanter_tag', null).neq('status', 'fertig'),
@@ -46,8 +46,14 @@ export async function ladeWoche(montag) {
     db.from('ziele').select('*').eq('aktiv', true).order('reihenfolge'),
     db.from('ziel_eintraege').select('*').gte('datum', iso(montag)).lte('datum', iso(sonntag)),
     db.from('wochen').select('*').eq('montag', iso(montag)),
+    // für "bald fällig" und Erinnerungen – unabhängig davon, auf welchem Tag die Aufgabe liegt
+    db.from('aufgaben').select('*').gte('zieldatum', '1900-01-01').neq('status', 'fertig'),
+    db.from('aufgaben').select('*').gte('erinnerung_am', plusTage(heute(), -1).toISOString()).neq('status', 'fertig'),
   ]);
   const aufgaben = [...pruefe(aufgabenWoche), ...pruefe(ohneTag)];
+  for (const a of [...pruefe(mitZieldatum), ...pruefe(mitErinnerung)]) {
+    if (a.status !== 'gestrichen' && !aufgaben.some((x) => x.id === a.id)) aufgaben.push(a);
+  }
   const lauf = pruefe(laufend)[0] ?? null;
   // Aufgabe des laufenden Timers kann in einer anderen Woche liegen
   if (lauf && !aufgaben.some((a) => a.id === lauf.aufgabe_id)) {
@@ -55,6 +61,13 @@ export async function ladeWoche(montag) {
   }
   const sess = pruefe(sessions);
   if (lauf && !sess.some((s) => s.id === lauf.id)) sess.push(lauf);
+  // Fortschritt der Unter-To-dos für alle geladenen Aufgaben
+  const ids = aufgaben.map((a) => a.id);
+  const unter = ids.length ? pruefe(await db.from('unteraufgaben').select('aufgabe_id, erledigt').in('aufgabe_id', ids)) : [];
+  for (const a of aufgaben) {
+    const eigene = unter.filter((u) => u.aufgabe_id === a.id);
+    a._unter = { gesamt: eigene.length, erledigt: eigene.filter((u) => u.erledigt).length };
+  }
   const alleTage = [...pruefe(tage)];
   for (const t of pruefe(tagHeute)) if (!alleTage.some((x) => x.id === t.id)) alleTage.push(t);
   return {
