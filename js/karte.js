@@ -1,8 +1,16 @@
 // Aufgabenkarte – wird in "Heute" und "Woche" verwendet.
-import { zustand, el, typName, dndAktiv, zeitDerAufgabe } from './zustand.js';
+import * as api from './api.js';
+import { zustand, el, typName, dndAktiv, zeitDerAufgabe, render, fehler } from './zustand.js';
 import { dauerUhr, ausIso, kurzDatum } from './datum.js';
 import { laeuftFuer, umschalten, fertig, wiederOeffnen } from './timer.js';
 import { oeffneFokus } from './fokus.js';
+
+export async function setzePrio(a, prio) {
+  const alt = a.prio;
+  a.prio = prio;
+  render();
+  try { await api.aendereAufgabe(a.id, { prio }); } catch (e) { a.prio = alt; render(); fehler(e, 'Speichern fehlgeschlagen'); }
+}
 
 export function aufgabenKarte(a, { kompakt = false } = {}) {
   const laeuft = laeuftFuer(a.id);
@@ -11,7 +19,7 @@ export function aufgabenKarte(a, { kompakt = false } = {}) {
   const istFertig = a.status === 'fertig';
 
   return el('li', {
-    class: ['aufgabe', `bereich-${a.bereich}`, `status-${a.status}`, laeuft && 'laeuft', kompakt && 'kompakt']
+    class: ['aufgabe', `bereich-${a.bereich}`, `status-${a.status}`, laeuft && 'laeuft', kompakt && 'kompakt', a.prio && 'prio']
       .filter(Boolean).join(' '),
     'data-id': a.id,
     draggable: dndAktiv() && !istFertig ? 'true' : 'false',
@@ -36,6 +44,13 @@ export function aufgabenKarte(a, { kompakt = false } = {}) {
         a.uebernommen_aus && !istFertig ? el('span', { class: 'uebernommen', title: `Aus der Vorwoche übernommen (geplant für ${kurzDatum(ausIso(a.uebernommen_aus))})` }, '↻ übernommen') : null,
       ) : null,
     ),
+    istFertig ? null : el('button', {
+      class: 'stern',
+      title: a.prio ? 'Prio entfernen' : 'Als Prio markieren',
+      'aria-label': a.prio ? 'Prio entfernen' : 'Als Prio markieren',
+      'aria-pressed': String(!!a.prio),
+      onclick: () => setzePrio(a, !a.prio),
+    }, a.prio ? '★' : '☆'),
     istFertig ? null : el('button', {
       class: 'play',
       title: laeuft ? 'Pause' : 'Timer starten',

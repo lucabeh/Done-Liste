@@ -102,13 +102,18 @@
       <div class="heute-raster">
         <section class="heute-links">
           <div id="h-ziele-oben"></div>
+          <section id="h-top" class="top-prio" aria-label="Top-Prio des Tages"></section>
           <h2 class="abschnitt">Zu tun</h2>
           <form id="h-neu-form" class="schnell" autocomplete="off">
             <input id="h-neu" placeholder="Aufgabe hinzufügen …" aria-label="Neue Aufgabe">
             <select id="h-neu-typ" aria-label="Kategorie"></select>
             <span class="schnell-hilfe nur-desktop"><kbd>↵</kbd> unten · <kbd>⇧↵</kbd> oben</span>
           </form>
-          <ul id="h-liste" class="aufgabenliste h-liste" data-tag=""></ul>
+          <div id="h-prio-block" class="prio-block">
+            <h3 class="prio-titel">★ Prio</h3>
+            <ul id="h-prio-liste" class="aufgabenliste h-liste" data-tag="" data-prio="1"></ul>
+          </div>
+          <ul id="h-liste" class="aufgabenliste h-liste" data-tag="" data-prio="0"></ul>
           <p id="h-leer" class="leer" hidden></p>
 
           <section id="h-geschafft" class="geschafft" hidden>
@@ -452,7 +457,10 @@
       <div class="es-zeile"><span>Akzentfarbe</span><div id="es-akzent" class="farbpunkte"></div></div>
       <div class="es-block"><span>Hintergrund für Fokus &amp; Meetings</span><div id="es-hintergrund" class="hg-raster"></div></div>
       <h3 class="abschnitt">Kopfzeile</h3>
-      <label class="check"><input type="checkbox" id="es-wechsel-an"> Nur ein Knopf: ab <input id="es-wechsel-zeit" type="time" value="15:00" class="zeit-klein"> Uhr wird aus „Mittagspause“ „Feierabend“</label>
+      <div class="es-wechsel">
+        <label class="check"><input type="checkbox" id="es-wechsel-an"> Nur ein Knopf</label>
+        <span class="es-wechsel-text">ab <input id="es-wechsel-zeit" type="time" value="15:00" class="zeit-klein" aria-label="Uhrzeit für den Wechsel"> Uhr wird aus „Mittagspause“ der „Feierabend“</span>
+      </div>
       <h3 class="abschnitt">Wochenstart – dann kommt das Briefing</h3>
       <div class="zeile">
         <label>Tag <select id="es-start-tag"></select></label>

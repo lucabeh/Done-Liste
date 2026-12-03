@@ -238,7 +238,7 @@ input[type=date], input[type=time] { color-scheme: inherit; }
 .aufgabenliste.drop-ziel { background: color-mix(in srgb, var(--akzent) 6%, transparent); }
 
 .aufgabe {
-  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center;
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 10px; align-items: center;
   background: var(--flaeche); border: 1px solid var(--rand); border-radius: var(--radius);
   padding: 12px 14px; cursor: pointer; position: relative; user-select: none;
   transition: border-color .12s, background .12s;
@@ -883,6 +883,67 @@ input, textarea, select, kbd, .zeit, .f-uhr, .tk-block span, .planit-logo, code 
 .menue-liste kbd { float: right; margin-top: 2px; }
 .zeit-klein { width: auto; display: inline-block; padding: 3px 6px; margin: 0 4px; }
 .dlg-klein { width: min(360px, calc(100vw - 24px)); }
+
+/* ================= Einstellungen: Knopfwechsel ================= */
+.es-wechsel { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.es-wechsel .check { white-space: nowrap; }
+.es-wechsel-text { color: var(--text-2); font-size: 13px; line-height: 2; hyphens: manual; }
+
+/* ================= Bereich 2: Top-Prio ================= */
+.top-prio { margin-bottom: 28px; }
+.top-kopf { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.top-kopf .abschnitt { margin: 0; color: var(--akzent); }
+.top-kopf .platz { flex: 1; }
+.top-liste { list-style: none; margin: 0; padding: 0; min-height: 0; }
+.top-liste .aufgabe {
+  padding: 18px 18px; border-color: color-mix(in srgb, var(--akzent) 55%, transparent);
+  background: linear-gradient(100deg, color-mix(in srgb, var(--akzent) 12%, var(--flaeche)), var(--flaeche) 70%);
+}
+.top-liste .aufgabe .a-titel { font-size: 18px; font-weight: 500; }
+.top-leer {
+  border: 1.5px dashed color-mix(in srgb, var(--akzent) 45%, transparent); border-radius: var(--radius);
+  padding: 16px 18px; display: grid; gap: 10px;
+}
+.top-leer p { margin: 0; color: var(--text-2); }
+.top-leer input { background: transparent; border-style: dashed; }
+.top-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.top-liste.drop-ziel, .top-leer:has(.drop-ziel) { background: color-mix(in srgb, var(--akzent) 8%, transparent); }
+.top-leer .aufgabenliste { min-height: 6px; }
+
+/* ================= Bereich 2: Prio ================= */
+.prio-block { margin-bottom: 8px; }
+.prio-titel { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--pause); margin: 0 0 8px; font-weight: 600; }
+.prio-block.leer { display: none; }
+body:has(.wird-gezogen) .prio-block.leer { display: block; }
+body:has(.wird-gezogen) .prio-block.leer .aufgabenliste {
+  min-height: 46px; border: 1.5px dashed color-mix(in srgb, var(--pause) 50%, transparent); border-radius: var(--radius);
+}
+.prio-block:not(.leer) + .h-liste:not(:empty) { margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--rand); }
+.stern {
+  width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: transparent;
+  color: var(--leise); font-size: 15px; line-height: 1; opacity: 0; transition: opacity .12s, color .12s;
+}
+.aufgabe:hover .stern, .stern:focus-visible, .aufgabe.prio .stern { opacity: 1; }
+.aufgabe.prio .stern { color: var(--pause); }
+.stern:hover { color: var(--pause); background: transparent; }
+.aufgabe.status-fertig .stern { display: none; }
+.aufgabe.kompakt .stern { width: 20px; height: 20px; font-size: 12px; }
+/* Touch-Geräte haben kein Hover: Stern immer (dezent) zeigen */
+@media (hover: none) { .stern { opacity: .55; } .aufgabe.prio .stern { opacity: 1; } }
+
+/* ================= Bereich 2: Ziele in Heute ================= */
+.ziel-schnell { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; }
+.ziel-schnell button { border-radius: 999px; padding: 3px 11px; font-size: 12.5px; background: transparent; }
+.ziel-schnell button:hover { border-color: var(--ziel); color: var(--text); background: transparent; }
+.ziel-schnell input { width: 70px; padding: 4px 8px; font-size: 13px; }
+.ziel-punkte { display: inline-flex; gap: 4px; margin-right: 4px; vertical-align: middle; }
+.ziel-punkte i { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--ziel); }
+.ziel-punkte i.voll { background: var(--ziel); }
+.toast-aktion { margin-left: 12px; border: 0; background: transparent; color: var(--akzent); padding: 0; font-weight: 600; }
+.toast-aktion:hover { background: transparent; text-decoration: underline; }
+
+.chip-knopf.gewaehlt { border-color: var(--akzent); color: var(--akzent); background: color-mix(in srgb, var(--akzent) 10%, transparent); }
+#r-top-neu { border-style: dashed; background: transparent; }
 
 /* ================= Toast ================= */
 .toast {

@@ -81,7 +81,7 @@ export async function oeffneRitual(m) {
       schritte = ['rueckblick', ...(offene.length ? ['offen'] : []), 'ziele', 'woche'];
     } else if (m === 'morgen') {
       const offene = (await api.ladeOffeneVor(heute())).filter((a) => a.geplanter_tag >= iso(plusTage(mo, -7)));
-      daten = { mo, offene, morgenWahl: new Map(offene.map((a) => [a.id, true])), fokus: tagHeute()?.fokus ?? '' };
+      daten = { mo, offene, morgenWahl: new Map(offene.map((a) => [a.id, true])), top: tagHeute()?.top_aufgabe_id ?? null, topNeu: '' };
       schritte = ['morgen'];
     } else {
       const rueck = await api.ladeRueckblick(mo);
@@ -356,7 +356,7 @@ function schrittMorgen() {
       ohne.length ? el('div', { class: 'r-chips' },
         el('span', { class: 'leise klein-text' }, 'Aus „Ohne Tag“:'),
         ohne.map((a) => el('button', {
-          type: 'button', class: 'chip-knopf',
+          type: 'button', class: 'chip-knopf ohne-chip',
           onclick: async () => {
             try {
               Object.assign(a, await api.aendereAufgabe(a.id, { geplanter_tag: tag, reihenfolge: reihenfolgeAmEnde(tag) }));
@@ -365,9 +365,18 @@ function schrittMorgen() {
           },
         }, `+ ${a.titel}`))) : null),
 
-    el('label', { class: 'r-fokus' },
-      el('span', {}, 'Was ist heute das Wichtigste?'),
-      el('input', { id: 'r-tagesfokus', placeholder: 'Ein Satz reicht', value: daten.fokus, autocomplete: 'off', oninput: (e) => { daten.fokus = e.target.value; } })),
+    el('div', { class: 'r-block r-top' },
+      el('h3', { class: 'abschnitt' }, 'Deine Top-Prio für heute'),
+      el('p', { class: 'leise klein-text' }, 'Was muss heute auf jeden Fall passieren? Sie steht dann ganz oben.'),
+      [...heuteListe, ...daten.offene.filter((a) => daten.morgenWahl.get(a.id))].length ? el('div', { class: 'r-chips' },
+        [...heuteListe, ...daten.offene.filter((a) => daten.morgenWahl.get(a.id) && !heuteListe.some((h) => h.id === a.id))].map((a) => el('button', {
+          type: 'button', class: `chip-knopf${daten.top === a.id ? ' gewaehlt' : ''}`, 'aria-pressed': String(daten.top === a.id),
+          onclick: () => { daten.top = daten.top === a.id ? null : a.id; daten.topNeu = ''; zeigeSchritt(); },
+        }, daten.top === a.id ? `★ ${a.titel}` : a.titel))) : null,
+      el('input', {
+        id: 'r-top-neu', placeholder: 'oder neue Top-Prio eintippen', autocomplete: 'off', value: daten.topNeu,
+        oninput: (e) => { daten.topNeu = e.target.value; if (e.target.value) { daten.top = null; document.querySelectorAll('.r-top .chip-knopf.gewaehlt').forEach((c) => c.classList.remove('gewaehlt')); } },
+      })),
   ];
 }
 
@@ -381,7 +390,16 @@ async function morgenAbschliessen() {
     const neu = await api.aendereAufgabe(a.id, felder);
     zustand.aufgaben = [...zustand.aufgaben.filter((x) => x.id !== a.id), neu];
   }
-  const t = await api.aendereTag(tag, { morgen_am: new Date().toISOString(), fokus: (daten.fokus || '').trim() || null });
+  let top = daten.top;
+  if (!top && daten.topNeu.trim()) {
+    const neu = await api.neueAufgabe({
+      titel: daten.topNeu.trim(), geplanter_tag: tag, reihenfolge: reihenfolgeAmEnde(tag),
+      bereich: speicher('bereich') || 'beruflich', typ_id: speicher('typ') || null,
+    });
+    zustand.aufgaben.push(neu);
+    top = neu.id;
+  }
+  const t = await api.aendereTag(tag, { morgen_am: new Date().toISOString(), top_aufgabe_id: top });
   zustand.tage = [...zustand.tage.filter((x) => x.datum !== tag), t];
   schliesseRitual();
   render();

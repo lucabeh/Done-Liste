@@ -68,12 +68,19 @@ export function initDnd() {
     else if (nachher) reihenfolge = nachher.reihenfolge - 1000;
     else reihenfolge = 1000;
 
-    const alt = { geplanter_tag: a.geplanter_tag, reihenfolge: a.reihenfolge };
-    if ((alt.geplanter_tag || null) === tag && alt.reihenfolge === reihenfolge) return;
-    Object.assign(a, { geplanter_tag: tag, reihenfolge });
+    // Top-Prio-Feld
+    if (liste.dataset.top) {
+      document.dispatchEvent(new CustomEvent('dl:top', { detail: { id: a.id, tag } }));
+      return;
+    }
+    const felder = { geplanter_tag: tag, reihenfolge };
+    if (liste.dataset.prio !== undefined) felder.prio = liste.dataset.prio === '1';
+    const alt = { geplanter_tag: a.geplanter_tag, reihenfolge: a.reihenfolge, prio: a.prio };
+    if ((alt.geplanter_tag || null) === tag && alt.reihenfolge === reihenfolge && (felder.prio === undefined || felder.prio === !!a.prio)) return;
+    Object.assign(a, felder);
     render();
     try {
-      await api.aendereAufgabe(a.id, { geplanter_tag: tag, reihenfolge });
+      await api.aendereAufgabe(a.id, felder);
     } catch (err) {
       Object.assign(a, alt);
       render();

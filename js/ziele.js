@@ -31,15 +31,60 @@ export function zieleKarte() {
       const f = zielFortschritt(z);
       const anteil = Math.min(100, (f.ist / f.soll) * 100);
       const erreicht = f.ist >= f.soll;
+      const punkte = z.art === 'anzahl' && f.soll <= 7
+        ? el('span', { class: 'ziel-punkte', title: f.text, 'aria-label': f.text },
+          Array.from({ length: f.soll }, (_, i) => el('i', { class: i < f.ist ? 'voll' : '' })))
+        : null;
       return el('li', { class: `ziel${erreicht ? ' erreicht' : ''}`, style: `--ziel:${z.farbe}` },
         el('div', { class: 'ziel-zeile' },
           el('span', { class: 'ziel-name' }, z.name, z.zeitraum === 'tag' ? el('small', {}, ' · heute') : null),
           el('span', { class: 'ziel-wert' },
-            erreicht ? '✓ ' : '', f.text,
+            punkte ?? '', punkte ? '' : (erreicht ? '✓ ' : ''), punkte ? '' : f.text,
             z.einheit && f.wert ? ` · ${zahl(f.wert)} ${z.einheit}` : ''),
-          el('button', { class: 'ziel-plus', title: `${z.name} eintragen`, 'aria-label': `${z.name} eintragen`, onclick: () => oeffneZielEintrag(z.id) }, '+')),
-        el('div', { class: 'balken' }, el('i', { style: `width:${anteil}%` })));
+          el('button', {
+            class: 'ziel-plus',
+            title: einKlick(z) ? `${z.name}: heute erledigt (1 Klick)` : `${z.name}: eintragen`,
+            'aria-label': `${z.name} eintragen`,
+            onclick: () => (einKlick(z) ? schnellEintrag(z) : umschaltenSchnell(z.id)),
+          }, z.art === 'anzahl' ? '✓' : '+')),
+        el('div', { class: 'balken' }, el('i', { style: `width:${anteil}%` })),
+        offenesZiel === z.id ? el('div', { class: 'ziel-schnell' },
+          z.art === 'anzahl'
+            ? el('button', { type: 'button', onclick: () => schnellEintrag(z) }, '✓ erledigt')
+            : [15, 30, 45, 60].map((m) => el('button', { type: 'button', onclick: () => schnellEintrag(z, m) }, `${m} min`)),
+          el('button', { type: 'button', class: 'leise-btn', onclick: () => { offenesZiel = null; render(); oeffneZielEintrag(z.id); } },
+            z.einheit ? `Mit ${z.einheit} …` : 'Details …')) : null);
     })));
+}
+
+// ---------------------------------------------------------------------
+// Schnell eintragen direkt in Heute: "Mal"-Ziele mit einem Klick, Zeit-Ziele mit 15/30/45/60 min
+// ---------------------------------------------------------------------
+let offenesZiel = null;
+// "Mal"-Ziele ohne Messwert: ein Klick genügt. Mit Messwert (z. B. km) oder Zeit: kurze Auswahl.
+const einKlick = (z) => z.art === 'anzahl' && !z.einheit;
+function umschaltenSchnell(id) {
+  offenesZiel = offenesZiel === id ? null : id;
+  render();
+}
+
+async function schnellEintrag(z, minuten = null) {
+  offenesZiel = null;
+  try {
+    const e = await api.neuerZielEintrag({ ziel_id: z.id, datum: zustand.tag, dauer_min: minuten });
+    zustand.zielEintraege.push(e);
+    render();
+    toast(`${z.name}: ${minuten ? `${minuten} min` : '1×'} eingetragen`, false, {
+      text: 'Rückgängig',
+      fn: async () => {
+        try {
+          await api.loescheZielEintrag(e.id);
+          zustand.zielEintraege = zustand.zielEintraege.filter((x) => x.id !== e.id);
+          render();
+        } catch (err) { fehler(err, 'Rückgängig fehlgeschlagen'); }
+      },
+    });
+  } catch (err) { fehler(err, 'Eintragen fehlgeschlagen'); }
 }
 
 // ---------------------------------------------------------------------

@@ -7,22 +7,24 @@ Status: ✅ fertig · 🧪 im Test · 🔨 in Arbeit · ⏳ geplant
 
 ---
 
-## 1 · Übergeordnet — 🧪 im Test
+## 1 · Übergeordnet — ✅ abgehakt
 - ✅ Mittagspause und Feierabend nebeneinander im Menüband
 - ✅ Einstellung: ab Uhrzeit X wird aus „Mittagspause“ der „Feierabend“-Knopf
 - ✅ „Idee“ und „+ Termin“ aus dem Menüband ins ⋯-Menü (Tasten `I` / `T` bleiben)
 - ✅ „Typen“ heißen jetzt „Kategorien“
 - ✅ Neue Kategorie direkt in jeder Auswahl anlegen („+ Neue Kategorie …“)
 - ✅ Automatische deutsche Silbentrennung (nach Wörterbuch, keine Stummel unter 3 Buchstaben)
+- ✅ Fix: Einstellung „Nur ein Knopf“ war zusammengequetscht
 
-## 2 · Heute — ⏳
-- Top-Prio-Feld: das eine wichtigste To-do des Tages, ganz oben
-- Prioritäten: Prio-Aufgaben stehen oben, darunter frei verschiebbar wie bisher
-- „Ziele diese Woche“ in Heute direkt anklicken und abhaken / eintragen
+## 2 · Heute — 🧪 im Test
+- ✅ Top-Prio-Feld: die eine wichtigste Aufgabe des Tages, ganz oben (auswählen, eintippen oder hineinziehen)
+- ✅ Good Morning fragt nach der Top-Prio (ersetzt „Was ist heute das Wichtigste?“)
+- ✅ ★ Prio: markierte Aufgaben stehen oben; zwischen „Prio“ und „Weitere“ per Drag & Drop
+- ✅ Ziele in Heute abhaken: „Mal“-Ziele mit 1 Klick (Rückgängig möglich), Zeit-Ziele 15/30/45/60 min, mit Messwert „✓ erledigt“ oder „Mit km …“
 
 ## 3 · Aufgaben als Projekte + Fokus — ⏳
 - Aufgaben sind die Projekte (kein eigener Projekt-Typ)
-- Zieldatum pro Aufgabe + Erinnerung (Browser-Hinweis; Push erst mit Bereich 8)
+- Zieldatum pro Aufgabe + Erinnerung (Browser-Hinweis; Push erst mit Bereich 7)
 - Fortschritt sichtbar (Unter-To-dos erledigt, investierte Zeit gesamt)
 - Post-it-Knopf als kleines Post-it-Symbol statt „+ Post-it“
 - Zuletzt berührtes Post-it liegt immer oben
