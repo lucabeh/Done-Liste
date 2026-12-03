@@ -88,12 +88,6 @@ export const aktivePause = () => {
 export const pausenEnde = (p) => (p.ende ? Date.parse(p.ende) : Date.now());
 /** Zeile aus "tage" für heute (Feierabend, Morgen-Briefing, Tagesfokus) */
 export const tagHeute = () => zustand.tage.find((t) => t.datum === iso(heute())) ?? null;
-/** Top-Prio-Aufgabe eines Tages (nur wenn sie noch existiert und nicht gestrichen ist) */
-export const topAufgabe = (tagIso) => {
-  const id = zustand.tage.find((t) => t.datum === tagIso)?.top_aufgabe_id;
-  const a = id ? zustand.aufgaben.find((x) => x.id === id) : null;
-  return a && a.status !== 'gestrichen' ? a : null;
-};
 export const typName = (id) => zustand.typen.find((t) => t.id === id)?.name;
 export const aufgabe = (id) => zustand.aufgaben.find((a) => a.id === id);
 export const istHeute = (tagIso) => tagIso === iso(heute());

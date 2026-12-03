@@ -17,9 +17,9 @@ Status: ✅ fertig · 🧪 im Test · 🔨 in Arbeit · ⏳ geplant
 - ✅ Fix: Einstellung „Nur ein Knopf“ war zusammengequetscht
 
 ## 2 · Heute — 🧪 im Test
-- ✅ Top-Prio-Feld: die eine wichtigste Aufgabe des Tages, ganz oben (auswählen, eintippen oder hineinziehen)
-- ✅ Good Morning fragt nach der Top-Prio (ersetzt „Was ist heute das Wichtigste?“)
-- ✅ ★ Prio: markierte Aufgaben stehen oben; zwischen „Prio“ und „Weitere“ per Drag & Drop
+- ✅ ★ Prio: markierte Aufgaben stehen oben; zwischen „Prio“ und den übrigen per Drag & Drop
+- ✅ Good Morning fragt „Was ist heute Prio?“ (antippen setzt den Stern)
+- ❌ Top-Prio-Feld wieder entfernt – Stern reicht (Entscheidung nach Test)
 - ✅ Ziele in Heute abhaken: „Mal“-Ziele mit 1 Klick (Rückgängig möglich), Zeit-Ziele 15/30/45/60 min, mit Messwert „✓ erledigt“ oder „Mit km …“
 
 ## 3 · Aufgaben als Projekte + Fokus — ⏳

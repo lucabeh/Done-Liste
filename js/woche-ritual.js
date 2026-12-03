@@ -81,7 +81,7 @@ export async function oeffneRitual(m) {
       schritte = ['rueckblick', ...(offene.length ? ['offen'] : []), 'ziele', 'woche'];
     } else if (m === 'morgen') {
       const offene = (await api.ladeOffeneVor(heute())).filter((a) => a.geplanter_tag >= iso(plusTage(mo, -7)));
-      daten = { mo, offene, morgenWahl: new Map(offene.map((a) => [a.id, true])), top: tagHeute()?.top_aufgabe_id ?? null, topNeu: '' };
+      daten = { mo, offene, morgenWahl: new Map(offene.map((a) => [a.id, true])), prioWahl: new Map() };
       schritte = ['morgen'];
     } else {
       const rueck = await api.ladeRueckblick(mo);
@@ -365,18 +365,19 @@ function schrittMorgen() {
           },
         }, `+ ${a.titel}`))) : null),
 
-    el('div', { class: 'r-block r-top' },
-      el('h3', { class: 'abschnitt' }, 'Deine Top-Prio für heute'),
-      el('p', { class: 'leise klein-text' }, 'Was muss heute auf jeden Fall passieren? Sie steht dann ganz oben.'),
-      [...heuteListe, ...daten.offene.filter((a) => daten.morgenWahl.get(a.id))].length ? el('div', { class: 'r-chips' },
-        [...heuteListe, ...daten.offene.filter((a) => daten.morgenWahl.get(a.id) && !heuteListe.some((h) => h.id === a.id))].map((a) => el('button', {
-          type: 'button', class: `chip-knopf${daten.top === a.id ? ' gewaehlt' : ''}`, 'aria-pressed': String(daten.top === a.id),
-          onclick: () => { daten.top = daten.top === a.id ? null : a.id; daten.topNeu = ''; zeigeSchritt(); },
-        }, daten.top === a.id ? `★ ${a.titel}` : a.titel))) : null,
-      el('input', {
-        id: 'r-top-neu', placeholder: 'oder neue Top-Prio eintippen', autocomplete: 'off', value: daten.topNeu,
-        oninput: (e) => { daten.topNeu = e.target.value; if (e.target.value) { daten.top = null; document.querySelectorAll('.r-top .chip-knopf.gewaehlt').forEach((c) => c.classList.remove('gewaehlt')); } },
-      })),
+    (() => {
+      // alles, was heute ansteht (inkl. angehakter Übernahmen) – antippen setzt bzw. entfernt den Stern
+      const kandidaten = [...heuteListe, ...daten.offene.filter((a) => daten.morgenWahl.get(a.id) && !heuteListe.some((h) => h.id === a.id))];
+      if (!kandidaten.length) return null;
+      const istPrio = (a) => (daten.prioWahl.has(a.id) ? daten.prioWahl.get(a.id) : !!a.prio);
+      return el('div', { class: 'r-block r-prio' },
+        el('h3', { class: 'abschnitt' }, 'Was ist heute Prio?'),
+        el('p', { class: 'leise klein-text' }, 'Antippen setzt den Stern – Prio-Aufgaben stehen in Heute oben.'),
+        el('div', { class: 'r-chips' }, kandidaten.map((a) => el('button', {
+          type: 'button', class: `chip-knopf${istPrio(a) ? ' gewaehlt' : ''}`, 'aria-pressed': String(istPrio(a)),
+          onclick: () => { daten.prioWahl.set(a.id, !istPrio(a)); zeigeSchritt(); },
+        }, istPrio(a) ? `★ ${a.titel}` : `☆ ${a.titel}`))));
+    })(),
   ];
 }
 
@@ -390,16 +391,11 @@ async function morgenAbschliessen() {
     const neu = await api.aendereAufgabe(a.id, felder);
     zustand.aufgaben = [...zustand.aufgaben.filter((x) => x.id !== a.id), neu];
   }
-  let top = daten.top;
-  if (!top && daten.topNeu.trim()) {
-    const neu = await api.neueAufgabe({
-      titel: daten.topNeu.trim(), geplanter_tag: tag, reihenfolge: reihenfolgeAmEnde(tag),
-      bereich: speicher('bereich') || 'beruflich', typ_id: speicher('typ') || null,
-    });
-    zustand.aufgaben.push(neu);
-    top = neu.id;
+  for (const [id, prio] of daten.prioWahl) {
+    const a = zustand.aufgaben.find((x) => x.id === id);
+    if (a && !!a.prio !== prio) Object.assign(a, await api.aendereAufgabe(id, { prio }));
   }
-  const t = await api.aendereTag(tag, { morgen_am: new Date().toISOString(), top_aufgabe_id: top });
+  const t = await api.aendereTag(tag, { morgen_am: new Date().toISOString() });
   zustand.tage = [...zustand.tage.filter((x) => x.datum !== tag), t];
   schliesseRitual();
   render();

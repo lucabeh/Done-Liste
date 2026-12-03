@@ -889,27 +889,6 @@ input, textarea, select, kbd, .zeit, .f-uhr, .tk-block span, .planit-logo, code 
 .es-wechsel .check { white-space: nowrap; }
 .es-wechsel-text { color: var(--text-2); font-size: 13px; line-height: 2; hyphens: manual; }
 
-/* ================= Bereich 2: Top-Prio ================= */
-.top-prio { margin-bottom: 28px; }
-.top-kopf { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
-.top-kopf .abschnitt { margin: 0; color: var(--akzent); }
-.top-kopf .platz { flex: 1; }
-.top-liste { list-style: none; margin: 0; padding: 0; min-height: 0; }
-.top-liste .aufgabe {
-  padding: 18px 18px; border-color: color-mix(in srgb, var(--akzent) 55%, transparent);
-  background: linear-gradient(100deg, color-mix(in srgb, var(--akzent) 12%, var(--flaeche)), var(--flaeche) 70%);
-}
-.top-liste .aufgabe .a-titel { font-size: 18px; font-weight: 500; }
-.top-leer {
-  border: 1.5px dashed color-mix(in srgb, var(--akzent) 45%, transparent); border-radius: var(--radius);
-  padding: 16px 18px; display: grid; gap: 10px;
-}
-.top-leer p { margin: 0; color: var(--text-2); }
-.top-leer input { background: transparent; border-style: dashed; }
-.top-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.top-liste.drop-ziel, .top-leer:has(.drop-ziel) { background: color-mix(in srgb, var(--akzent) 8%, transparent); }
-.top-leer .aufgabenliste { min-height: 6px; }
-
 /* ================= Bereich 2: Prio ================= */
 .prio-block { margin-bottom: 8px; }
 .prio-titel { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--pause); margin: 0 0 8px; font-weight: 600; }
@@ -943,7 +922,6 @@ body:has(.wird-gezogen) .prio-block.leer .aufgabenliste {
 .toast-aktion:hover { background: transparent; text-decoration: underline; }
 
 .chip-knopf.gewaehlt { border-color: var(--akzent); color: var(--akzent); background: color-mix(in srgb, var(--akzent) 10%, transparent); }
-#r-top-neu { border-style: dashed; background: transparent; }
 
 /* ================= Toast ================= */
 .toast {

@@ -68,11 +68,6 @@ export function initDnd() {
     else if (nachher) reihenfolge = nachher.reihenfolge - 1000;
     else reihenfolge = 1000;
 
-    // Top-Prio-Feld
-    if (liste.dataset.top) {
-      document.dispatchEvent(new CustomEvent('dl:top', { detail: { id: a.id, tag } }));
-      return;
-    }
     const felder = { geplanter_tag: tag, reihenfolge };
     if (liste.dataset.prio !== undefined) felder.prio = liste.dataset.prio === '1';
     const alt = { geplanter_tag: a.geplanter_tag, reihenfolge: a.reihenfolge, prio: a.prio };
