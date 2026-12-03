@@ -28,7 +28,6 @@ export function renderHeute() {
   $('#h-std-meetings').textContent = dauerKurz(meetingMin * 60000);
   const mo = montag();
   $('#h-std-woche').textContent = dauerKurz(zeitImZeitraum(mo.getTime(), plusTage(mo, 7).getTime()));
-  $('#h-feierabend').hidden = !istHeute(tag) || !!feierabend;
   const wochenfokus = zustand.wochenEintrag?.fokus;
   const tagesfokus = istHeute(tag) ? tagHeute()?.fokus : null;
   const zeilen = [tagesfokus && `Heute: ${tagesfokus}`, wochenfokus && `Woche: ${wochenfokus}`].filter(Boolean);
@@ -89,8 +88,12 @@ async function holeAufTag(id) {
 
 // ---------- Schnelleingabe ----------
 export const fokussiereSchnelleingabe = () => $('#h-neu').focus();
-export const fuelleSchnellTyp = () => fuelleTypAuswahl($('#h-neu-typ'), speicher('typ'), 'Typ');
-$('#h-neu-typ').addEventListener('change', (e) => speicher('typ', e.target.value));
+export const fuelleSchnellTyp = () => {
+  // nicht neu füllen, während man gerade auswählt
+  if (document.activeElement === $('#h-neu-typ')) return;
+  fuelleTypAuswahl($('#h-neu-typ'), speicher('typ'), 'Kategorie');
+};
+$('#h-neu-typ').addEventListener('change', (e) => { if (e.target.value !== '__neu') speicher('typ', e.target.value); });
 $('#h-neu-form').addEventListener('submit', (e) => e.preventDefault());
 
 $('#h-neu').addEventListener('keydown', async (e) => {

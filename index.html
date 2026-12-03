@@ -53,14 +53,16 @@
         <button data-filter="privat">Privat</button>
       </div>
       <div class="menue">
-        <button id="btn-mittag" class="leise-btn" title="Pause, bis du auf „Weiter“ klickst">Mittagspause</button>
-        <button id="btn-idee" class="leise-btn" title="Idee oder Feedback notieren (I)">Idee</button>
-        <button id="btn-neuer-termin" class="nur-desktop leise-btn" title="Neuer Termin (T)">+ Termin</button>
+        <button id="btn-mittag" class="tages-knopf mittag" title="Pause, bis du auf „Weiter“ klickst">Mittagspause</button>
+        <button id="btn-feierabend" class="tages-knopf feierabend" title="Arbeitstag beenden">Feierabend</button>
         <details id="menue-mehr" class="menue-mehr">
           <summary class="leise-btn" aria-label="Mehr">⋯</summary>
           <div class="menue-liste">
+            <button id="btn-idee">Idee notieren <kbd>I</kbd></button>
+            <button id="btn-neuer-termin" class="nur-desktop">Neuer Termin <kbd>T</kbd></button>
+            <hr>
             <button id="btn-ziele">Ziele</button>
-            <button id="btn-typen">Typen</button>
+            <button id="btn-typen" class="nur-desktop">Kategorien</button>
             <button id="btn-briefing">Wochenbriefing</button>
             <button id="btn-rueckblick">Wochenrückblick</button>
             <button id="btn-einstellungen">Einstellungen</button>
@@ -85,7 +87,6 @@
           <div><b id="h-std-tag"></b> <span id="h-std-tag-label">Fokus heute</span></div>
           <div class="leise" title="Termine zählen nicht zur Fokuszeit"><b id="h-std-meetings"></b> Meetings</div>
           <div class="leise"><b id="h-std-woche"></b> diese Woche</div>
-          <button id="h-feierabend" class="feierabend-knopf" title="Arbeitstag beenden">Feierabend</button>
         </div>
       </div>
 
@@ -104,7 +105,7 @@
           <h2 class="abschnitt">Zu tun</h2>
           <form id="h-neu-form" class="schnell" autocomplete="off">
             <input id="h-neu" placeholder="Aufgabe hinzufügen …" aria-label="Neue Aufgabe">
-            <select id="h-neu-typ" aria-label="Typ"></select>
+            <select id="h-neu-typ" aria-label="Kategorie"></select>
             <span class="schnell-hilfe nur-desktop"><kbd>↵</kbd> unten · <kbd>⇧↵</kbd> oben</span>
           </form>
           <ul id="h-liste" class="aufgabenliste h-liste" data-tag=""></ul>
@@ -299,7 +300,7 @@
       <h2 id="dlg-aufgabe-titel">Neue Aufgabe</h2>
       <input id="a-titel" name="titel" placeholder="Was ist zu tun?" autocomplete="off" required>
       <div class="zeile">
-        <label>Typ <select id="a-typ" name="typ"></select></label>
+        <label>Kategorie <select id="a-typ" name="typ"></select></label>
         <div class="feld">
           <span class="feld-label">Bereich</span>
           <div class="segment">
@@ -367,11 +368,11 @@
   <!-- ============ Dialog: Typen ============ -->
   <dialog id="dlg-typen">
     <form id="form-typ-neu" method="dialog">
-      <h2>Typen</h2>
-      <p class="leise">Umbenennen: Namen ändern und Feld verlassen.</p>
+      <h2>Kategorien</h2>
+      <p class="leise">Wofür du Zeit aufwendest, z. B. Deep Work, Admin, Kommunikation. Umbenennen: Namen ändern und Feld verlassen.</p>
       <ul id="typen-liste" class="typen-liste"></ul>
       <div class="zeile">
-        <input id="typ-neu" placeholder="Neuer Typ" autocomplete="off">
+        <input id="typ-neu" placeholder="Neue Kategorie" autocomplete="off">
         <button type="submit">Hinzufügen</button>
       </div>
       <div class="dialog-knoepfe">
@@ -450,6 +451,8 @@
       <div class="es-zeile"><span>Design</span><div id="es-design" class="segment-knoepfe"></div></div>
       <div class="es-zeile"><span>Akzentfarbe</span><div id="es-akzent" class="farbpunkte"></div></div>
       <div class="es-block"><span>Hintergrund für Fokus &amp; Meetings</span><div id="es-hintergrund" class="hg-raster"></div></div>
+      <h3 class="abschnitt">Kopfzeile</h3>
+      <label class="check"><input type="checkbox" id="es-wechsel-an"> Nur ein Knopf: ab <input id="es-wechsel-zeit" type="time" value="15:00" class="zeit-klein"> Uhr wird aus „Mittagspause“ „Feierabend“</label>
       <h3 class="abschnitt">Wochenstart – dann kommt das Briefing</h3>
       <div class="zeile">
         <label>Tag <select id="es-start-tag"></select></label>
@@ -488,6 +491,19 @@
         </span>
         <span class="platz"></span>
         <button type="button" data-schliessen>Schließen</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ============ Dialog: neue Kategorie ============ -->
+  <dialog id="dlg-kategorie" class="dlg-klein">
+    <form id="form-kategorie" method="dialog">
+      <h2>Neue Kategorie</h2>
+      <input id="kat-name" placeholder="z. B. Recherche" autocomplete="off" required>
+      <div class="dialog-knoepfe">
+        <span class="platz"></span>
+        <button type="button" data-schliessen>Abbrechen</button>
+        <button type="submit" class="primaer">Anlegen</button>
       </div>
     </form>
   </dialog>

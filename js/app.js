@@ -3,8 +3,9 @@ import { db } from './db.js';
 import * as api from './api.js';
 import {
   zustand, $, $$, render, setzeRender, speicher, fehler, istHandy, montag, aufgabe, aktivePause, privatModus,
+  feierabendHeute,
 } from './zustand.js';
-import { iso, ausIso, heute, plusTage, montagDerWoche, dauerUhr } from './datum.js';
+import { iso, ausIso, heute, plusTage, montagDerWoche, dauerUhr, minutenAusZeit } from './datum.js';
 import { starteTakt, pruefeNochDran, pruefePausenErinnerung } from './timer.js';
 import { renderHeute, fokussiereSchnelleingabe, fuelleSchnellTyp } from './heute.js';
 import { renderWoche, beimTagKlick } from './woche.js';
@@ -96,9 +97,18 @@ function renderAlles() {
   $('.filter').classList.toggle('versteckt', privatModus());
   // Zwei Stimmungen: Arbeit (Fokus) und Feierabend (Freizeit)
   document.body.classList.toggle('privat', privatModus());
-  $('#btn-mittag').hidden = privatModus() || !!aktivePause();
+  renderTagesKnoepfe();
   logoLaeuft(!!zustand.laufend);
   renderPille();
+}
+
+/** Mittagspause und Feierabend nebeneinander – oder (Einstellung) ab einer Uhrzeit nur noch Feierabend */
+function renderTagesKnoepfe() {
+  const abend = !!feierabendHeute();
+  const wechsel = zustand.einstellungen?.knopf_wechsel_ab;
+  const nachWechsel = wechsel ? new Date().getHours() * 60 + new Date().getMinutes() >= minutenAusZeit(wechsel) : false;
+  $('#btn-mittag').hidden = abend || !!aktivePause() || (!!wechsel && nachWechsel);
+  $('#btn-feierabend').hidden = abend || (!!wechsel && !nachWechsel);
 }
 
 /** Anzeige oben: laufender Timer oder laufende Pause */
@@ -192,7 +202,7 @@ $('#btn-rueckblick').addEventListener('click', () => oeffneRitual('feedback'));
 // Menü schließt nach Auswahl und bei Klick daneben
 $('#menue-mehr').addEventListener('click', (e) => { if (e.target.closest('.menue-liste button')) $('#menue-mehr').open = false; });
 document.addEventListener('click', (e) => { if (!e.target.closest('#menue-mehr')) $('#menue-mehr').open = false; });
-$('#h-feierabend').addEventListener('click', feierabendMachen);
+$('#btn-feierabend').addEventListener('click', feierabendMachen);
 $('#btn-mittag').addEventListener('click', () => starteFokusPause(null, 'Mittagspause'));
 // Klick aufs Logo: zurück zum heutigen Tag
 async function zumHeutigenTag() {
@@ -277,6 +287,7 @@ starteTakt(() => {
   if (zustand.ansicht === 'heute') renderHeute();
   else if (zustand.wocheModus === 'kalender') renderWoche();
   renderPille();
+  renderTagesKnoepfe();
   if (fokusOffen()) renderFokus();
   renderMeeting();
 });

@@ -250,7 +250,7 @@ input[type=date], input[type=time] { color-scheme: inherit; }
 .aufgabe.bereich-privat::before { background: var(--privat); }
 .aufgabe:hover { border-color: var(--rand-hell); background: color-mix(in srgb, var(--flaeche) 70%, var(--flaeche-2)); }
 .aufgabe[draggable=true] { cursor: grab; }
-.a-titel { display: block; font-size: 15px; word-break: break-word; }
+.a-titel { display: block; font-size: 15px; }
 .a-meta { display: flex; gap: 10px; align-items: center; margin-top: 5px; font-size: 12px; color: var(--leise); flex-wrap: wrap; }
 .chip {
   display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
@@ -859,6 +859,30 @@ body.privat .feierabend-knopf { display: none; }
 }
 .hg-vorschau span { width: 100%; font-size: 11px; padding: 3px 6px; text-align: left; background: color-mix(in srgb, var(--bg) 70%, transparent); color: var(--text); }
 .hg-vorschau.aktiv { border-color: var(--akzent); }
+
+/* ================= Bereich 1: Silbentrennung ================= */
+/* Deutsche Silbentrennung nach Wörterbuch des Browsers (lang="de"); nur bei mindestens
+   6 Buchstaben, mindestens 3 vor und 3 nach dem Trennstrich – keine "Ar-beit"-Stummel. */
+body {
+  overflow-wrap: break-word;
+  hyphens: auto;
+  -webkit-hyphens: auto;
+  hyphenate-limit-chars: 6 3 3;
+}
+input, textarea, select, kbd, .zeit, .f-uhr, .tk-block span, .planit-logo, code { hyphens: manual; -webkit-hyphens: manual; }
+
+/* ================= Bereich 1: Mittagspause / Feierabend im Menüband ================= */
+.tages-knopf {
+  border-radius: 999px; padding: 5px 14px; font-size: 13px; background: transparent;
+}
+.tages-knopf.mittag { color: var(--pause); border-color: color-mix(in srgb, var(--pause) 40%, transparent); }
+.tages-knopf.mittag:hover { background: color-mix(in srgb, var(--pause) 12%, transparent); }
+.tages-knopf.feierabend { color: var(--privat); border-color: color-mix(in srgb, var(--privat) 40%, transparent); }
+.tages-knopf.feierabend:hover { background: color-mix(in srgb, var(--privat) 12%, transparent); }
+.menue { gap: 8px; }
+.menue-liste kbd { float: right; margin-top: 2px; }
+.zeit-klein { width: auto; display: inline-block; padding: 3px 6px; margin: 0 4px; }
+.dlg-klein { width: min(360px, calc(100vw - 24px)); }
 
 /* ================= Toast ================= */
 .toast {

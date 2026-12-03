@@ -24,13 +24,53 @@ const dlgAufgabe = $('#dlg-aufgabe');
 const formAufgabe = $('#form-aufgabe');
 let aufgabeId = null;
 
-export function fuelleTypAuswahl(select, gewaehlt, leerText = '– kein Typ –') {
+const NEU = '__neu';
+
+export function fuelleTypAuswahl(select, gewaehlt, leerText = '– keine Kategorie –') {
   select.replaceChildren(
     el('option', { value: '' }, leerText),
     ...zustand.typen.map((t) => el('option', { value: t.id }, t.name)),
+    el('option', { value: NEU }, '+ Neue Kategorie …'),
   );
   select.value = gewaehlt && zustand.typen.some((t) => t.id === gewaehlt) ? gewaehlt : '';
+  select.dataset.vorher = select.value;
+  if (!select.dataset.verbunden) {
+    select.dataset.verbunden = '1';
+    select.addEventListener('change', () => {
+      if (select.value !== NEU) { select.dataset.vorher = select.value; return; }
+      neueKategorieFuer(select);
+    });
+  }
 }
+
+// "+ Neue Kategorie …" in einer Auswahl: kleiner Dialog, danach ist sie gleich ausgewählt
+const dlgKat = $('#dlg-kategorie');
+let katZiel = null;
+function neueKategorieFuer(select) {
+  katZiel = select;
+  select.value = select.dataset.vorher || '';
+  $('#kat-name').value = '';
+  dlgKat.showModal();
+  $('#kat-name').focus();
+}
+$('#form-kategorie').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const name = $('#kat-name').value.trim();
+  if (!name) return;
+  try {
+    const neu = await api.neuerTyp(name);
+    zustand.typen.push(neu);
+    zustand.typen.sort((a, b) => a.name.localeCompare(b.name, 'de'));
+    dlgKat.close();
+    if (katZiel) {
+      fuelleTypAuswahl(katZiel, neu.id, katZiel.options[0]?.textContent);
+      katZiel.dispatchEvent(new Event('change'));
+    }
+    toast(`Kategorie „${name}“ angelegt.`);
+  } catch (err) {
+    fehler(err?.code === '23505' ? 'Diese Kategorie gibt es schon.' : err, 'Anlegen fehlgeschlagen');
+  }
+});
 
 export function oeffneAufgabe(id = null, vorgabeTag) {
   const a = id ? zustand.aufgaben.find((x) => x.id === id) : null;
@@ -226,13 +266,13 @@ $('#t-beenden').addEventListener('click', async () => {
 // =====================================================================
 const dlgTypen = $('#dlg-typen');
 const sortiereTypen = () => zustand.typen.sort((a, b) => a.name.localeCompare(b.name, 'de'));
-const doppelt = (err) => (err?.code === '23505' ? 'Diesen Typ gibt es schon.' : err);
+const doppelt = (err) => (err?.code === '23505' ? 'Diese Kategorie gibt es schon.' : err);
 
 function renderTypen() {
   $('#typen-liste').replaceChildren(...zustand.typen.map((t) => el('li', {},
     el('input', {
       value: t.name,
-      'aria-label': 'Typname',
+      'aria-label': 'Name der Kategorie',
       onchange: async (e) => {
         const name = e.target.value.trim();
         if (!name || name === t.name) { e.target.value = t.name; return; }
@@ -250,7 +290,7 @@ function renderTypen() {
     el('button', {
       type: 'button', class: 'icon gefahr-leise', 'aria-label': `${t.name} löschen`,
       onclick: async () => {
-        if (!confirm(`Typ „${t.name}“ löschen?\nBetroffene Aufgaben behalten alles außer dem Typ.`)) return;
+        if (!confirm(`Kategorie „${t.name}“ löschen?\nBetroffene Aufgaben behalten alles außer der Kategorie.`)) return;
         try {
           await api.loescheTyp(t.id);
           zustand.typen = zustand.typen.filter((x) => x.id !== t.id);

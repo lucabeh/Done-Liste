@@ -464,6 +464,8 @@ export async function oeffneEinstellungen() {
   $('#es-start-zeit').value = uhrzeit(e.woche_start_zeit);
   $('#es-ende-tag').value = String(e.woche_ende_tag);
   $('#es-ende-zeit').value = uhrzeit(e.woche_ende_zeit);
+  $('#es-wechsel-an').checked = !!e.knopf_wechsel_ab;
+  $('#es-wechsel-zeit').value = e.knopf_wechsel_ab ? uhrzeit(e.knopf_wechsel_ab) : '15:00';
   renderDesignAuswahl();
   dlgEinst.showModal();
 }
@@ -475,6 +477,7 @@ $('#form-einstellungen').addEventListener('submit', async (ev) => {
     woche_start_zeit: $('#es-start-zeit').value || '08:00',
     woche_ende_tag: Number($('#es-ende-tag').value),
     woche_ende_zeit: $('#es-ende-zeit').value || '15:00',
+    knopf_wechsel_ab: $('#es-wechsel-an').checked ? ($('#es-wechsel-zeit').value || '15:00') : null,
   };
   const pos = (t, z) => t * 1440 + minutenAusZeit(z);
   if (pos(f.woche_ende_tag, f.woche_ende_zeit) <= pos(f.woche_start_tag, f.woche_start_zeit)) {
@@ -484,6 +487,7 @@ $('#form-einstellungen').addEventListener('submit', async (ev) => {
   try {
     zustand.einstellungen = { ...zustand.einstellungen, ...(await api.speichereEinstellungen(f)) };
     dlgEinst.close();
+    render();
     toast('Gespeichert.');
   } catch (e) { fehler(e, 'Speichern fehlgeschlagen'); }
 });
