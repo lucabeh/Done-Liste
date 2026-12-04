@@ -11,6 +11,7 @@ import {
 } from './journey.js';
 import { text } from './texte.js';
 import { baumAnsicht, baumZaehler, gewaehlterBaum, waehleBaum } from './baeume.js';
+import { designOrdner, emblemBild, emblemPfad, kernEmblem, buehnenEmblem, seltenheitsPlakette, emblemInfo } from './embleme.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const zahl = (n) => String(Math.round(n * 10) / 10).replace('.', ',');
@@ -70,15 +71,6 @@ function emblem(sym, { farbe = null, klasse: k = '', gesperrt = false, titel = n
   return el('span', {
     class: `hex ${k}${gesperrt ? ' gesperrt' : ''}`, style: farbe ? `--hex:${farbe}` : null, title: titel,
   }, html(symbol(gesperrt ? 'schloss' : sym)));
-}
-
-/** Farbiges Emblem (Bilddatei, passend zu Hell/Dunkel); anim = spielt beim Erscheinen einmal ab */
-const designOrdner = () => (document.documentElement.dataset.design === 'hell' ? 'light' : 'dark');
-function emblemBild(name, { anim = false, klasse: k = '', alt = '', design = designOrdner() } = {}) {
-  const statisch = `assets/embleme/${design}/${name}.svg`;
-  const img = el('img', { class: `emblem-bild ${k}`, src: anim ? `assets/embleme/${design}/anim/${name}.svg` : statisch, alt, decoding: 'async' });
-  if (anim) img.addEventListener('error', () => { img.src = statisch; }, { once: true });
-  return img;
 }
 
 // ---------------------------------------------------------------------
@@ -275,11 +267,12 @@ function mindmap(j) {
   const ich = svgEl('g', { class: `mm-ich${kl ? ' mit-klasse' : ''}`, style: kl ? `--farbe:${kl.farbe}` : null },
     svgEl('circle', { class: 'mm-ich-glanz', r: 70 }),
     svgEl('circle', { class: 'mm-ich-kreis', r: 54 }),
-    kl ? svgEl('path', { class: 'mm-ich-hex', d: 'M0,-34 L29,-17 L29,17 L0,34 L-29,17 L-29,-17 Z', transform: 'translate(0,-6) scale(.78)' }) : null,
-    svgEl('g', { class: 'mm-sym mm-ich-sym', transform: 'translate(-12,-18)' }),
+    // nach der Enthüllung: das farbige Klassen-Emblem in der Mitte
+    kl ? svgEl('image', { class: 'mm-ich-emblem', href: emblemPfad(emblemName.klasse(kl.key)), x: -60, y: -55, width: 120, height: 90 })
+      : svgEl('g', { class: 'mm-sym mm-ich-sym', transform: 'translate(-12,-18)' }),
     svgEl('text', { 'text-anchor': 'middle', y: 30, class: 'mm-ich-text' }, (name || 'Du').toUpperCase().slice(0, 14)),
     kl ? svgEl('text', { 'text-anchor': 'middle', y: 76, class: 'mm-ich-klasse' }, kl.name) : null);
-  ich.querySelector('.mm-ich-sym').innerHTML = (kl ? SYMBOL[kl.sym] : null) ?? SYMBOL.person;
+  if (!kl) ich.querySelector('.mm-ich-sym').innerHTML = SYMBOL.person;
 
   const welt = svgEl('g', { class: 'mm-welt' },
     svgEl('rect', { x: vb.x - 4000, y: vb.y - 4000, width: vb.w + 8000, height: vb.h + 8000, fill: 'url(#mm-raster)', class: 'mm-grund' }),
@@ -520,7 +513,7 @@ function topAbzeichen(j) {
     top.length
       ? el('ul', {}, top.map((a) => el('li', {},
         el('button', { type: 'button', class: 'top-abz', title: a.text, onclick: () => zeigeAbzeichen(a) },
-          emblem(a.sym, { klasse: `abz klein stufe-${a.stufe ?? a.rang}` }), el('span', {}, a.name)))))
+          kernEmblem(emblemName.abzeichen(a), { h: 40 }), el('span', {}, a.name)))))
       : el('p', { class: 'leise klein-text' }, 'Deine seltensten Abzeichen erscheinen hier.'));
 }
 
@@ -598,12 +591,12 @@ function chronik(j) {
   const ev = [];
   for (const f of FAEHIGKEITEN) {
     for (const r of j.staerke.je[f.key].raenge) {
-      if (r.nr > 1) ev.push({ datum: r.datum, sym: f.key, text: `${f.name} erreicht ${RAENGE[r.nr - 1].name}`, sub: `durch ${r.ziel}` });
+      if (r.nr > 1) ev.push({ datum: r.datum, emb: emblemName.rang(r.nr), text: `${f.name} erreicht ${RAENGE[r.nr - 1].name}`, sub: `durch ${r.ziel}` });
     }
   }
   for (const z of gewohnheiten()) {
     for (const [nr, d] of Object.entries(j.status.get(z.id).levelAm)) {
-      ev.push({ datum: d, sym: LEVEL[nr - 1].sym, text: `${z.name}: Level ${nr} · ${LEVEL[nr - 1].de}`, farbe: farbeVon(z) });
+      ev.push({ datum: d, emb: emblemName.level(Number(nr)), text: `${z.name}: Level ${nr} · ${LEVEL[nr - 1].de}` });
     }
   }
   for (const a of j.abzeichen) {
@@ -612,14 +605,14 @@ function chronik(j) {
     const datum = iso(zeit);
     const def = ABZEICHEN.find((x) => x.key === a.schluessel);
     const k = a.schluessel.startsWith('klasse:') ? klasse(a.schluessel.slice(7)) : null;
-    if (def) ev.push({ datum, sym: def.sym, text: `Abzeichen: ${def.name}`, sub: def.text });
-    else if (k) ev.push({ datum, sym: k.sym ?? klasse(k.paar[0]).sym, text: `Klasse entdeckt: ${k.name}`, farbe: k.farbe ?? klasse(k.paar[0]).farbe });
+    if (def) ev.push({ datum, emb: emblemName.abzeichen(def), text: `Abzeichen: ${def.name}`, sub: def.text });
+    else if (k) ev.push({ datum, emb: emblemName.klasse(k.key), text: `Klasse entdeckt: ${k.name}` });
   }
   if (!ev.length) return null;
   ev.sort((a, b) => b.datum.localeCompare(a.datum));
   const zeile = (e) => el('li', {},
     el('time', { datetime: e.datum }, kurzIso(e.datum)),
-    emblem(e.sym, { farbe: e.farbe, klasse: 'mikro' }),
+    kernEmblem(e.emb, { h: 26 }),
     el('span', {}, el('b', {}, e.text), e.sub ? el('small', { class: 'leise' }, ` · ${e.sub}`) : null));
   return el('div', { class: 'chronik' },
     el('h3', { class: 'abschnitt' }, 'Chronik'),
@@ -710,13 +703,14 @@ export function zeigeAbzeichen(a) {
   const s = j.abzeichenStand.get(a.key);
   const am = j.abzeichen.find((x) => x.schluessel === a.key)?.erreicht_am;
   zeigeDetail({
-    emblemEl: s.da ? emblemBild(emblemName.abzeichen(a), { anim: true, klasse: 'detail-emblem' })
+    emblemEl: s.da ? buehnenEmblem(emblemName.abzeichen(a), { design: designOrdner() })
       : emblem(a.sym, { gesperrt: true, klasse: 'gross abz' }),
     ueber: `${s.da ? 'Abzeichen' : 'Noch gesperrt'} · ${a.skill ? `Baum ${baumVon(a.skill)?.name}` : a.gruppe}`,
     titel: a.name,
     unter: a.text,
     inhalt: [
       ...textBlock(text(`abzeichen:${a.key}`)),
+      s.da ? seltenheitsPlakette(emblemName.abzeichen(a)) : null,
       s.da
         ? el('p', { class: 'leise klein-text' }, am ? `Freigeschaltet am ${langDatum(am)}` : 'Freigeschaltet')
         : el('div', { class: 'detail-fortschritt' },
@@ -736,13 +730,14 @@ export function zeigeKlasse(k) {
   zeigeDetail({
     farbe: da ? farbe : null,
     emblemEl: geheim ? el('span', { class: 'hex gross unbekannt' }, el('span', {}, '?'))
-      : da ? emblemBild(emblemName.klasse(k.key), { anim: true, klasse: 'detail-emblem' })
+      : da ? buehnenEmblem(emblemName.klasse(k.key), { design: designOrdner() })
         : emblem(k.sym, { klasse: 'gross' }),
     ueber: c.aktuell?.key === k.key ? 'Deine Klasse' : hybrid ? (da ? 'Seltene Klasse · entdeckt' : 'Geheime Klasse') : (da ? 'Charakterklasse · entdeckt' : 'Charakterklasse · noch nicht entdeckt'),
     titel: geheim ? 'Geheime Klasse' : k.name,
     unter: geheim ? `„${k.hinweis}“` : (k.thema ?? k.text),
     inhalt: geheim ? [el('p', { class: 'leise klein-text' }, 'Seltene Klassen entstehen aus einer besonderen Mischung deiner Stärken.')] : [
       ...textBlock(text(`klasse:${k.key}`)),
+      da ? seltenheitsPlakette(emblemName.klasse(k.key)) : null,
       k.thema ? el('p', { class: 'detail-text' }, k.text) : null,
       k.motto ? el('blockquote', { class: 'detail-zitat' }, `„${k.motto}“`) : null,
       k.skills ? el('ul', { class: 'staerken' }, k.skills.map((s) => el('li', {},
@@ -782,12 +777,13 @@ export function zeigeRang(f, nr) {
   const da = s.raenge.find((x) => x.nr === nr);
   zeigeDetail({
     farbe: baumVon(f.key)?.farbe,
-    emblemEl: da || s.best >= r.ab ? emblemBild(emblemName.rang(nr), { anim: true, klasse: 'detail-emblem' }) : emblem(f.key, { gesperrt: true, klasse: 'gross' }),
+    emblemEl: da || s.best >= r.ab ? buehnenEmblem(emblemName.rang(nr), { design: designOrdner() }) : emblem(f.key, { gesperrt: true, klasse: 'gross' }),
     ueber: `${f.name} · Rang ${nr} von ${RAENGE.length}`,
     titel: r.name,
     unter: `ab Stärke ${r.ab}`,
     inhalt: [
       ...textBlock(text(`rang:${nr}`)),
+      da || s.best >= r.ab ? seltenheitsPlakette(emblemName.rang(nr)) : null,
       da ? el('p', { class: 'leise klein-text' }, `Erreicht am ${langDatum(ausIso(da.datum))} durch ${da.ziel}`)
         : el('div', { class: 'detail-fortschritt' },
           el('span', { class: 'skill-balken' }, el('i', { style: `width:${Math.min(1, s.best / r.ab) * 100}%` })),
@@ -802,12 +798,13 @@ function zeigeLevel(l, z, s) {
   const am = s.levelAm?.[l.nr];
   zeigeDetail({
     farbe: farbeVon(z),
-    emblemEl: da ? emblemBild(emblemName.level(l.nr), { anim: true, klasse: 'detail-emblem' }) : emblem(l.sym, { gesperrt: true, klasse: 'gross' }),
+    emblemEl: da ? buehnenEmblem(emblemName.level(l.nr), { design: designOrdner() }) : emblem(l.sym, { gesperrt: true, klasse: 'gross' }),
     ueber: `${z.name} · Level ${l.nr}`,
     titel: l.de,
     unter: l.text,
     inhalt: [
       ...textBlock(text(`level:${l.nr}`)),
+      da ? seltenheitsPlakette(emblemName.level(l.nr)) : null,
       el('p', { class: 'leise klein-text' }, da ? (am ? `Erreicht am ${langDatum(ausIso(am))}` : 'Erreicht') : `Bedingung: ${l.bedingung}`),
     ],
   });
@@ -870,7 +867,9 @@ export function renderZielSeite() {
     z.beschreibung ? el('p', { class: 'zs-warum' }, `„${z.beschreibung}“`) : null,
 
     el('div', { class: 'zs-level' },
-      emblem(s.aktuell?.sym ?? zielSymbol(z), { farbe, klasse: 'gross' }),
+      s.level ? el('button', { type: 'button', class: 'zs-emblem-knopf', title: 'Mehr über dieses Level', onclick: () => zeigeLevel(s.aktuell, z, s) },
+        emblemBild(emblemName.level(s.level), { klasse: 'zs-emblem', alt: s.aktuell.de }))
+        : emblem(zielSymbol(z), { farbe, klasse: 'gross' }),
       el('p', { class: 'ueberzeile' }, s.level ? `Level ${s.level}` : 'Noch nicht gestartet'),
       el('h2', {}, s.aktuell ? s.aktuell.de : 'Der erste Schritt fehlt noch'),
       el('p', { class: 'leise' }, s.aktuell ? s.aktuell.text : 'Trag deine erste Aktivität ein – dann zündet der Funke.'),
@@ -894,7 +893,7 @@ export function renderZielSeite() {
       }, el('button', {
         type: 'button', class: 'pfad-knopf', onclick: () => zeigeLevel(l, z, s),
         title: l.nr <= s.level ? `Level ${l.nr} · ${l.de}` : `Gesperrt · ${l.bedingung}`,
-      }, emblem(l.nr <= s.level ? l.sym : 'schloss', { klasse: 'pfad' }), el('span', {}, String(l.nr)))))),
+      }, kernEmblem(emblemName.level(l.nr), { h: 44, zu: l.nr > s.level }), el('span', {}, String(l.nr)))))),
       s.naechstes ? el('p', { class: 'pfad-naechstes' },
         html(symbol('schloss')),
         el('span', {}, `Level ${s.naechstes.nr} · ${s.naechstes.de} – ${s.naechstes.bedingung}`,
@@ -1129,6 +1128,23 @@ export async function pruefeFortschritt() {
   } finally { prueft = false; }
 }
 
+/** Kopf einer Freischaltkarte: Banner, Bühnen-Emblem, Überschrift, Titel, Untertitel */
+function karteKopf({ emb, banner, ueber, titel, untertitel, alt }) {
+  return [
+    el('p', { class: 'lu-banner' }, el('span', { 'aria-hidden': 'true' }, '✦'), banner, el('span', { 'aria-hidden': 'true' }, '✦')),
+    buehnenEmblem(emb, { design: 'dark', alt: alt ?? titel }),
+    el('p', { class: 'lu-ueber' }, ueber),
+    el('h2', { class: 'lu-titel' }, titel),
+    untertitel ? el('p', { class: 'lu-untertitel' }, untertitel) : null,
+    el('div', { class: 'lu-trenner', 'aria-hidden': 'true' }, el('span', {}, '✦')),
+  ];
+}
+/** Infokasten: kleines Emblem + Text (Beschreibung aus der CSV) */
+const karteInfo = (emb, inhalt) => (inhalt ? el('div', { class: 'lu-info' }, kernEmblem(emb, { h: 40 }), el('p', {}, inhalt)) : null);
+/** Fortschritt in Rauten, z. B. Level 6 von 10 */
+const karteStufen = (nr, von, label) => el('div', { class: 'lu-stufen', 'aria-label': `${label} ${nr} von ${von}` },
+  el('span', {}, label), el('span', { class: 'lu-rauten' }, Array.from({ length: von }, (_, i) => el('i', { class: i < nr ? 'an' : '' }))), el('b', {}, `${nr} / ${von}`));
+
 function zeigeNaechstes() {
   if (zeigt) return;
   const x = warteschlange.shift();
@@ -1138,20 +1154,20 @@ function zeigeNaechstes() {
   const knopf = $('#lu-weiter');
   delete lu.dataset.ziel;
   lu.dataset.art = x.art;
-  lu.style.removeProperty('--kf');
   knopf.textContent = 'Meine Reise fortsetzen';
+  let emb;
   if (x.art === 'level') {
     const l = x.s.aktuell;
+    emb = emblemName.level(l.nr);
     const punkte = Object.entries(x.s.punkteJe).filter(([, p]) => p > 0);
     const je = zustand.journey?.staerke.je ?? {};
+    const t = text(`level:${l.nr}`);
     karte.replaceChildren(...[
-      el('p', { class: 'lu-ueber' }, 'NEUER MEILENSTEIN'),
-      emblemBild(emblemName.level(l.nr), { anim: true, design: 'dark', klasse: 'lu-bild', alt: l.de }),
-      el('p', { class: 'lu-ueber' }, `LEVEL ${l.nr} ERREICHT`),
-      el('h2', {}, l.de),
-      el('p', { class: 'lu-text' }, l.text),
-      text(`level:${l.nr}`)?.zitat ? el('p', { class: 'lu-de lu-motto' }, text(`level:${l.nr}`).zitat) : null,
-      el('hr'),
+      ...karteKopf({ emb, banner: 'NEUER MEILENSTEIN', ueber: `LEVEL ${l.nr} ERREICHT`, titel: l.de, untertitel: l.text }),
+      t?.beschreibung ? el('p', { class: 'lu-text' }, t.beschreibung) : null,
+      karteInfo(emb, t?.zitat ? `„${t.zitat}“` : null),
+      karteStufen(l.nr, LEVEL.length, 'Ziellevel'),
+      seltenheitsPlakette(emb),
       el('p', { class: 'lu-ziel' }, `${x.z.name} · ${l.nr === 1 ? 'erste Aktivität'
         : `${zahl(x.s.erfolgreicheWochen)} erfolgreiche ${x.s.erfolgreicheWochen === 1 ? 'Woche' : 'Wochen'}`}`),
       punkte.length ? el('div', { class: 'lu-punkte' }, punkte.map(([k]) => el('div', {},
@@ -1162,15 +1178,17 @@ function zeigeNaechstes() {
   } else if (x.art === 'spur') {
     const sp = x.spur;
     const k = sp.tendenz;
-    lu.style.setProperty('--kf', k.farbe);
+    emb = emblemName.entdeckung(sp.stufe);
     knopf.textContent = 'Weiter entdecken';
     karte.replaceChildren(...[
-      el('p', { class: 'lu-ueber' }, sp.stufe === 14 ? `TAG ${x.c.tage} · DEINE STÄRKEN ZEIGEN SICH` : `TAG ${x.c.tage} · ERSTE SPUREN`),
-      emblemBild(emblemName.entdeckung(sp.stufe), { anim: true, design: 'dark', klasse: 'lu-bild' }),
-      el('h2', {}, sp.stufe === 14 ? k.name : 'Deine Reise nimmt Gestalt an'),
-      el('p', { class: 'lu-text' }, sp.stufe === 14
-        ? `Vorläufige Tendenz: ${k.thema}. Bis zur Enthüllung kann sich noch alles ändern.`
-        : `Erste Muster zeichnen sich ab: ${sp.themen.map((t) => t.thema).join(' und ')}.`),
+      ...karteKopf({
+        emb, banner: 'DEINE REISE NIMMT GESTALT AN',
+        ueber: sp.stufe === 14 ? `TAG ${x.c.tage} · DEINE STÄRKEN ZEIGEN SICH` : `TAG ${x.c.tage} · ERSTE SPUREN`,
+        titel: sp.stufe === 14 ? k.name : 'Deine Reise nimmt Gestalt an',
+        untertitel: sp.stufe === 14 ? `Vorläufige Tendenz: ${k.thema}` : `Erste Muster: ${sp.themen.map((t) => t.thema).join(' und ')}`,
+      }),
+      el('p', { class: 'lu-text' }, sp.stufe === 14 ? 'Bis zur Enthüllung kann sich noch alles ändern.' : 'Noch ist nichts festgelegt – deine Gewohnheiten schreiben die Geschichte.'),
+      karteStufen(sp.stufe === 14 ? 2 : 1, 3, 'Entdeckung'),
       el('p', { class: 'lu-fuss' }, x.c.fehlendeTage
         ? `Noch ${x.c.fehlendeTage} ${x.c.fehlendeTage === 1 ? 'Tag' : 'Tage'} bis deine Charakterklasse enthüllt wird.`
         : 'Deine Charakterklasse wird bald enthüllt.'),
@@ -1178,23 +1196,24 @@ function zeigeNaechstes() {
   } else if (x.art === 'klasse') {
     const k = x.k;
     const hybrid = !KLASSEN.includes(k);
-    const farbe = k.farbe ?? klasse(k.paar[0]).farbe;
-    lu.style.setProperty('--kf', farbe);
+    emb = emblemName.klasse(k.key);
     const skills = k.skills ?? (k.paar ? [...new Set(k.paar.flatMap((p) => klasse(p).skills))].slice(0, 3) : []);
     const je = zustand.journey?.staerke.je ?? {};
+    const t = text(`klasse:${k.key}`);
     knopf.textContent = 'Meinen Charakter annehmen';
     karte.replaceChildren(...[
-      el('p', { class: 'lu-ueber' }, 'DEINE REISE HAT ENTHÜLLT'),
-      emblemBild(emblemName.klasse(k.key), { anim: true, design: 'dark', klasse: 'lu-bild gross', alt: k.name }),
-      el('p', { class: 'lu-ueber' }, hybrid ? 'SELTENE KLASSE ENTDECKT' : 'CHARAKTERKLASSE FREIGESCHALTET'),
-      el('h2', {}, k.name),
-      k.motto ? el('p', { class: 'lu-de lu-motto' }, k.motto) : null,
-      el('p', { class: 'lu-text' }, hybrid ? k.text
-        : `In den vergangenen ${x.c.tage} Tagen hast du gezeigt, dass deine größten Stärken in ${skills.map((s) => faehigkeit(s).name).join(', ').replace(/, ([^,]*)$/, ' und $1')} liegen.`),
+      ...karteKopf({
+        emb, banner: 'DEINE REISE HAT SICH ENTFALTET', ueber: hybrid ? 'SELTENE KLASSE ENTDECKT' : 'CHARAKTERKLASSE FREIGESCHALTET',
+        titel: k.name, untertitel: k.motto ?? k.text,
+      }),
+      el('p', { class: 'lu-text' }, t?.beschreibung ?? (hybrid ? k.text
+        : `In den vergangenen ${x.c.tage} Tagen hast du gezeigt, dass deine größten Stärken in ${skills.map((s) => faehigkeit(s).name).join(', ').replace(/, ([^,]*)$/, ' und $1')} liegen.`)),
+      karteInfo(emb, t?.zitat ? `„${t.zitat}“` : null),
       skills.length ? el('div', { class: 'lu-staerken' },
         el('p', { class: 'lu-ueber' }, 'DEINE KERNSTÄRKEN'),
         skills.map((s) => el('div', { class: 'lu-staerke' }, el('span', {}, faehigkeit(s).name), el('b', {}, ganz(je[s]?.wert ?? 0)),
           el('i', {}, el('i', { style: `width:${je[s]?.wert ?? 0}%` }))))) : null,
+      seltenheitsPlakette(emb),
       el('div', { class: 'lu-kacheln' },
         el('div', {}, el('b', {}, String(x.c.tage)), el('span', {}, 'Tage Entwicklung')),
         el('div', {}, el('b', {}, String(zustand.journey?.skills.summe ?? 0)), el('span', {}, 'Erfahrungspunkte'))),
@@ -1202,22 +1221,27 @@ function zeigeNaechstes() {
     ].filter(Boolean));
   } else {
     const liste = x.liste;
+    // bei mehreren: das seltenste Abzeichen steht auf der Bühne
+    const top = [...liste].sort((a, b) => emblemInfo(emblemName.abzeichen(b)).stufe - emblemInfo(emblemName.abzeichen(a)).stufe)[0];
+    emb = emblemName.abzeichen(top);
+    const t = text(`abzeichen:${top.key}`);
     karte.replaceChildren(...(liste.length === 1
       ? [
-        el('p', { class: 'lu-ueber' }, 'ABZEICHEN FREIGESCHALTET'),
-        emblemBild(emblemName.abzeichen(liste[0]), { anim: true, design: 'dark', klasse: 'lu-bild', alt: liste[0].name }),
-        el('h2', {}, liste[0].name),
-        el('p', { class: 'lu-text' }, liste[0].text),
-        text(`abzeichen:${liste[0].key}`)?.zitat ? el('p', { class: 'lu-de lu-motto' }, text(`abzeichen:${liste[0].key}`).zitat) : null,
+        ...karteKopf({ emb, banner: 'DEINE REISE WÄCHST', ueber: 'ABZEICHEN FREIGESCHALTET', titel: top.name, untertitel: top.text }),
+        t?.beschreibung ? el('p', { class: 'lu-text' }, t.beschreibung) : null,
+        karteInfo(emb, t?.zitat ? `„${t.zitat}“` : null),
+        seltenheitsPlakette(emb),
       ]
       : [
-        el('p', { class: 'lu-ueber' }, `${liste.length} NEUE ABZEICHEN`),
-        el('h2', {}, 'Neue Abzeichen'),
+        ...karteKopf({ emb, banner: 'DEINE REISE WÄCHST', ueber: `${liste.length} NEUE ABZEICHEN`, titel: 'Neue Abzeichen', untertitel: `Darunter: ${top.name}` }),
         el('ul', { class: 'lu-abzeichen' }, liste.slice(0, 9).map((a) => el('li', {},
-          el('span', { class: 'lu-mini' }, html(symbol(a.sym))), el('b', {}, a.name), el('small', {}, a.text)))),
+          kernEmblem(emblemName.abzeichen(a), { h: 52 }), el('b', {}, a.name), el('small', {}, a.text)))),
         liste.length > 9 ? el('p', { class: 'lu-text' }, `… und ${liste.length - 9} weitere`) : null,
       ]).filter(Boolean));
   }
+  const info = emblemInfo(emb);
+  lu.style.setProperty('--kf', info.farbe ?? '#c8b07a');
+  lu.dataset.selten = String(info.seltenheit.stufe);
   lu.hidden = false;
   requestAnimationFrame(() => lu.classList.add('sichtbar'));
   knopf.focus();

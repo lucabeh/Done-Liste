@@ -2,11 +2,12 @@
 // Aufbau wie ein Spiel-Skilltree: Wurzel → Äste (Fähigkeiten) → Ränge darunter; seitlich Zweige mit
 // Abzeichen, die aufeinander aufbauen. Durchgezogene Linie = baut darauf auf, gestrichelt = gehört thematisch dazu.
 import { el, speicher } from './zustand.js';
-import { BAEUME, RAENGE, ABZEICHEN, faehigkeit, symbol, SKILL_STUFEN } from './journey.js';
+import { BAEUME, RAENGE, ABZEICHEN, faehigkeit, symbol, SKILL_STUFEN, emblemName } from './journey.js';
+import { kernEmblem } from './embleme.js';
 
 const NS = 'http://www.w3.org/2000/svg';
-const SPALTE = 66; // Breite einer Spalte
-const ZEILE = 74; // Höhe einer Reihe
+const SPALTE = 80; // Breite einer Spalte
+const ZEILE = 86; // Höhe einer Reihe
 const LINKS = 78; // Platz für die Rang-Beschriftung links
 const OBEN = 40;
 const ABSTAND = 24; // Luft zwischen Wurzel-Leiste und den Ästen (Platz für die Namen)
@@ -81,6 +82,10 @@ export const baumZaehler = (baum, j) => {
   return { da: echte.filter((k) => k.da).length, alle: echte.length };
 };
 
+const GROESSE = { kopf: 56, 'abzeichen-rang': 52, rang: 42, zweig: 50 };
+const knotenEmblem = (k) => (k.art === 'kopf' ? emblemName.faehigkeit(k.skill)
+  : k.art === 'rang' ? emblemName.rang(k.rang) : emblemName.abzeichen(k.abzeichen));
+
 /** Gezeichneter Skilltree eines Baums */
 export function baumAnsicht(baum, j, { beiKlick }) {
   const { knoten, kanten, breite, hoehe } = baumKnoten(baum, j);
@@ -122,7 +127,7 @@ export function baumAnsicht(baum, j, { beiKlick }) {
       title: titel, 'aria-label': titel,
       onclick: () => beiKlick(k),
     },
-      el('span', { class: 'hex' }, html(symbol(k.sym))),
+      k.art === 'wurzel' ? el('span', { class: 'hex' }, html(symbol(k.sym))) : kernEmblem(knotenEmblem(k), { h: GROESSE[k.art], zu: !k.da }),
       k.art === 'kopf' || k.art === 'wurzel' ? el('span', { class: 'tb-name' }, k.name) : null);
   };
 

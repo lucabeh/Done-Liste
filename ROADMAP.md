@@ -62,6 +62,9 @@ Status: ✅ fertig · 🧪 im Test · 🔨 in Arbeit · ⏳ geplant
   alle 117 Texte (js/texte.js) – Detailfenster für Level, Ränge, Fähigkeiten, Abzeichen, Klassen, Lebensbereiche
 - ✅ Drei Bäume (Körper · Geist · Herz) als Skilltree: Fähigkeiten + alle 59 Abzeichen, Zweige, Fortschrittsringe
 - ✅ Fix: „Meine Reise“ am Handy erreichbar (mit „‹ Heute“ zurück)
+- ✅ „Krasser Look“: Freischaltkarten im Stil der Referenzen (Banner, Glanz, Funkeln, Seltenheit mit Rauten, Infokasten),
+  Embleme im Baum, Level-Pfad, Chronik, Top-Abzeichen, Mindmap-Mitte; 4 gemalte Embleme (Funke, Verwurzelung, Essenz, Zen-Krieger)
+- ⏳ wartet auf Material: weitere gemalte Embleme (docs/gemalte-embleme.md, 51 Motive) – werden automatisch genutzt
 - ⏳ noch ungenutzt aus dem Grafikpaket: Embleme für Spezialisierungen (12-zukunft) – kommen mit den Spezialisierungen
 - ⏳ später: Spezialisierungen (ab Woche 12) und Meisterklassen (ab Woche 26), Pausenmodus (Urlaub/Krankheit), Reflexionsfragen ab höheren Leveln, wählbare Titel (The Warrior …),
   einmalige Ziele mit Meilensteinen, Trainingsdaten-Import (z. B. Strava)
