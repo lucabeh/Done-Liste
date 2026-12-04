@@ -194,3 +194,14 @@ export async function speichereTerminNotiz(terminId, datum, notizen) {
   if (vorhanden) return pruefe(await db.from('termin_notizen').update(felder).eq('id', vorhanden.id).select('*').single());
   return pruefe(await db.from('termin_notizen').insert({ termin_id: terminId, datum, ...felder }).select('*').single());
 }
+
+// ---------- Zielbereich "My Journey": alle Ziele + alle Einträge + Abzeichen ----------
+export async function ladeZielbereich() {
+  const [ziele, eintraege, abzeichen] = await Promise.all([
+    db.from('ziele').select('*').eq('aktiv', true).order('reihenfolge'),
+    db.from('ziel_eintraege').select('*').order('datum'),
+    db.from('abzeichen').select('*'),
+  ]);
+  return { ziele: pruefe(ziele), eintraege: pruefe(eintraege), abzeichen: pruefe(abzeichen) };
+}
+export const neuesAbzeichen = async (schluessel) => pruefe(await db.from('abzeichen').insert({ schluessel }).select('*').single());

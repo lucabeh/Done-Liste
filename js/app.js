@@ -21,6 +21,10 @@ import { pruefeRituale, oeffneRitual, ritualOffen, oeffneEinstellungen } from '.
 import { oeffneIdeen } from './ideen.js';
 import { oeffneAufgabe, oeffneTermin, oeffneTypen } from './dialoge.js';
 import { initDnd } from './dnd.js';
+import {
+  renderZielbereich, oeffneZielSeite, schliesseZielSeite, zielSeiteOffen, pruefeFortschritt, levelupOffen, renderZielSeite,
+} from './zielbereich.js';
+import { oeffneZielEintrag, oeffneZielBearbeiten, oeffneBereichNeu } from './ziele.js';
 
 let gestartet = false;
 
@@ -84,14 +88,19 @@ async function ladeWoche({ erzwingen = false } = {}) {
 
 function renderAlles() {
   if (!gestartet) return;
-  if (istHandy()) zustand.ansicht = 'heute';
-  $('#ansicht-heute').hidden = zustand.ansicht !== 'heute';
-  $('#ansicht-woche').hidden = zustand.ansicht !== 'woche';
-  $$('[data-ansicht]').forEach((b) => b.classList.toggle('aktiv', b.dataset.ansicht === zustand.ansicht));
+  // Am Handy immer "Heute" anzeigen – ohne die gewählte Ansicht zu überschreiben
+  const ansicht = istHandy() ? 'heute' : zustand.ansicht;
+  $('#ansicht-heute').hidden = ansicht !== 'heute';
+  $('#ansicht-woche').hidden = ansicht !== 'woche';
+  $('#ansicht-ziele').hidden = ansicht !== 'ziele';
+  $$('[data-ansicht]').forEach((b) => b.classList.toggle('aktiv', b.dataset.ansicht === ansicht));
   $$('[data-filter]').forEach((b) => b.classList.toggle('aktiv', b.dataset.filter === zustand.filter));
   fuelleSchnellTyp();
 
-  if (zustand.ansicht === 'heute') renderHeute(); else renderWoche();
+  if (ansicht === 'heute') renderHeute();
+  else if (ansicht === 'woche') renderWoche();
+  else renderZielbereich();
+  renderZielSeite();
   if (fokusOffen()) renderFokus();
   renderMeeting();
 
@@ -150,6 +159,8 @@ async function starteApp() {
     pruefePausenErinnerung();
     pruefeErinnerungen();
     await pruefeRituale({ neuLaden: true });
+    // Level-ups und Abzeichen erst feiern, wenn kein Briefing offen ist
+    if (!ritualOffen()) pruefeFortschritt();
   } catch (e) {
     fehler(e, 'Laden fehlgeschlagen');
   }
@@ -232,6 +243,11 @@ document.addEventListener('keydown', (e) => {
   if (document.querySelector('dialog[open]') || ritualOffen()) return;
   const inFeld = e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable]');
 
+  if (levelupOffen()) return;
+  if (zielSeiteOffen()) {
+    if (e.key === 'Escape') { e.preventDefault(); if (inFeld) e.target.blur(); else schliesseZielSeite(); }
+    return;
+  }
   if (meetingOffen()) {
     if (e.key === 'Escape') { e.preventDefault(); if (inFeld) e.target.blur(); else schliesseMeeting(); }
     return;
@@ -248,6 +264,7 @@ document.addEventListener('keydown', (e) => {
     t: () => oeffneTermin(),
     h: () => zuHeute('heute'),
     w: () => geheZuTag(zustand.tag, 'woche'),
+    z: () => geheZuTag(zustand.tag, 'ziele'),
     f: () => zustand.laufend && oeffneFokus(zustand.laufend.aufgabe_id),
     i: () => oeffneIdeen(),
     arrowleft: () => (woche ? wocheVerschieben(-1) : tagVerschieben(-1)),
@@ -300,3 +317,13 @@ const linkFehler = linkFehlerAusUrl();
 db.auth.onAuthStateChange((_ereignis, session) => {
   setTimeout(() => (session ? starteApp() : zeigeLogin(linkFehler)), 0);
 });
+
+// ---------- Zielbereich ----------
+document.addEventListener('dl:journey', () => geheZuTag(zustand.tag, 'ziele'));
+document.addEventListener('dl:ziel-oeffnen', (e) => oeffneZielSeite(e.detail));
+document.addEventListener('dl:ziel-eintragen', (e) => oeffneZielEintrag(e.detail));
+document.addEventListener('dl:ziel-bearbeiten', (e) => oeffneZielBearbeiten(e.detail));
+document.addEventListener('dl:ziel-neu', () => { oeffneZielBearbeiten(null); });
+document.addEventListener('dl:bereich-neu', () => oeffneBereichNeu());
+// nach jedem Eintrag: Level und Abzeichen prüfen (und ggf. feiern)
+document.addEventListener('dl:ziel-eintrag', () => pruefeFortschritt());

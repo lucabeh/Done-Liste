@@ -9,6 +9,7 @@ import {
 import { zielBeschreibung, oeffneZieleVerwalten } from './ziele.js';
 import { renderDesignAuswahl } from './design.js';
 import { baldFaellig, faelligKurz, tageBis } from './faellig.js';
+import { istGewohnheit } from './journey.js';
 
 const ritual = $('#ritual');
 const zahl = (n) => String(Math.round(n * 10) / 10).replace('.', ',');
@@ -247,8 +248,8 @@ function schrittZiele() {
   return [
     el('h2', {}, 'Zeit für dich'),
     el('p', { class: 'r-text' }, 'Wie viel Zeit nimmst du dir diese Woche für deine Ziele? Lieber realistisch als ehrgeizig.'),
-    zustand.ziele.length
-      ? el('ul', { class: 'r-ziele' }, zustand.ziele.map((z) => {
+    zustand.ziele.some(istGewohnheit)
+      ? el('ul', { class: 'r-ziele' }, zustand.ziele.filter(istGewohnheit).map((z) => {
         const stand = zielStand(z, eintraegeVor);
         const wert = zielWerte.get(z.id) ?? z.zielwert;
         return el('li', { style: `--ziel:${z.farbe}` },
@@ -470,9 +471,9 @@ function schrittFeedback() {
       el('b', {}, WOCHENTAGE_KURZ[i])))),
     b.besterTag ? el('p', { class: 'r-hinweis' },
       `Am konzentriertesten warst du am ${WOCHENTAGE_LANG[b.besterTag.i]} (Ø ${zahl(b.besterTag.wert)}).`) : null,
-    zustand.ziele.length ? el('div', { class: 'fa-block' },
+    zustand.ziele.some(istGewohnheit) ? el('div', { class: 'fa-block' },
       el('h3', { class: 'abschnitt' }, 'Zeit für dich'),
-      el('ul', { class: 'fa-ziele' }, zustand.ziele.map((z) => {
+      el('ul', { class: 'fa-ziele' }, zustand.ziele.filter(istGewohnheit).map((z) => {
         const s = zielStand(z, daten.rueck.eintraege);
         return el('li', { style: `--ziel:${z.farbe}` }, el('i', { class: 'ziel-punkt' }), el('span', {}, z.name),
           el('span', { class: s.erreicht ? 'erreicht' : 'leise' }, s.erreicht ? `✓ ${s.text}` : s.text));

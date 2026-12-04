@@ -42,6 +42,7 @@
       <nav class="reiter" aria-label="Ansicht">
         <button data-ansicht="heute">Heute <kbd>H</kbd></button>
         <button data-ansicht="woche">Woche <kbd>W</kbd></button>
+        <button data-ansicht="ziele">My Journey <kbd>Z</kbd></button>
       </nav>
       <span class="platz"></span>
       <button id="laufend-pill" class="laufend-pill" hidden title="Fokus öffnen (F)">
@@ -141,6 +142,9 @@
     </main>
 
     <!-- ---------- Ansicht: Woche ---------- -->
+    <!-- ---------- Ansicht: My Journey (Zielbereich) ---------- -->
+    <main id="ansicht-ziele" class="ansicht journey" hidden></main>
+
     <main id="ansicht-woche" class="ansicht woche-ansicht" hidden>
       <div class="woche-kopf">
         <div class="woche-titel-zeile">
@@ -238,6 +242,24 @@
       </div>
     </div>
   </section>
+
+  <!-- ============ Ziel-Seite ============ -->
+  <section id="zielseite" class="fokus zielseite" hidden aria-label="Ziel">
+    <div class="fokus-kopf">
+      <button id="zs-zurueck" class="leise-btn" title="Zurück (Esc)" aria-label="Zurück">←</button>
+      <span class="platz"></span>
+      <button id="zs-bearbeiten" class="leise-btn" title="Ziel bearbeiten" aria-label="Ziel bearbeiten">✎</button>
+    </div>
+    <div id="zs-inhalt" class="zs-inhalt"></div>
+  </section>
+
+  <!-- ============ Level-up / Abzeichen ============ -->
+  <div id="levelup" class="levelup" hidden role="dialog" aria-modal="true" aria-label="Neues Level">
+    <div class="lu-rahmen">
+      <div id="lu-karte" class="lu-karte"></div>
+      <button id="lu-weiter" class="lu-weiter" type="button">Meine Reise fortsetzen</button>
+    </div>
+  </div>
 
   <!-- ============ Meeting-Bildschirm ============ -->
   <section id="meeting" class="fokus meeting" hidden aria-label="Meeting">
@@ -438,11 +460,33 @@
           <label><span id="zv-wert-label">Wie oft</span> <input id="zv-wert" type="number" min="1" inputmode="numeric"></label>
         </div>
         <label>Messwert (optional) <input id="zv-einheit" placeholder="z. B. km" autocomplete="off"></label>
+        <label>Lebensbereich <select id="zv-bereich"></select></label>
+        <div class="feld">
+          <span class="feld-label">Skills</span>
+          <div id="zv-skills" class="skill-wahl-liste"></div>
+          <small id="zv-skills-hinweis" class="leise"></small>
+        </div>
+        <label>Warum ist dir das wichtig? (optional) <input id="zv-warum" placeholder="z. B. Mehr Energie im Alltag" autocomplete="off"></label>
       </div>
       <div class="dialog-knoepfe">
         <span class="platz"></span>
         <button type="button" data-schliessen>Schließen</button>
         <button type="submit" id="zv-speichern" class="primaer">Ziel anlegen</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ============ Dialog: Lebensbereich ============ -->
+  <dialog id="dlg-bereich" class="dlg-klein">
+    <form id="form-bereich" method="dialog">
+      <h2>Neuer Lebensbereich</h2>
+      <p class="leise">Lebensbereiche ordnen deine Ziele, z. B. Bewegung, Kreativität, Achtsamkeit.</p>
+      <input id="bereich-name" placeholder="Name" autocomplete="off" required>
+      <div id="bereich-vorschlaege" class="r-chips"></div>
+      <div class="dialog-knoepfe">
+        <span class="platz"></span>
+        <button type="button" data-schliessen>Abbrechen</button>
+        <button type="submit" class="primaer">Anlegen</button>
       </div>
     </form>
   </dialog>

@@ -37,8 +37,17 @@ Status: ✅ fertig · 🧪 im Test · 🔨 in Arbeit · ⏳ geplant
 ## 5 · Woche — ⏳
 - (Feedback aus den Tests sammeln)
 
-## Ziele — ⏳ eigenes Thema (gemeinsam besprechen)
-- Wie werden Ziele angelegt, abgehakt, ausgewertet? Was fehlt im Alltag?
+## Ziele „My Journey“ — 🧪 im Test (Konzept: Planit_My_Journey.pdf)
+- ✅ Mindmap: Mein Ich → Lebensbereiche → Ziele; Knoten wachsen/leuchten mit dem Level
+- ✅ 10 Ziellevel (Der Funke … Die Essenz), anteiliges Leveln, gedeckelt bei 100 %/Woche, kein Levelverlust
+- ✅ 12 Skills, bis zu 3 pro Ziel (Haupt-Skill +10, weitere +5 pro Aktivität)
+- ✅ 15 Abzeichen (Beständigkeit + Persönliche Entwicklung), dauerhaft gespeichert
+- ✅ Level-up-/Abzeichen-Moment („Meine Reise fortsetzen“)
+- ✅ My Character: Character Level, Skill Points, Abzeichen
+- ✅ Ziel-Seite: Level-Pfad, Zielerfüllung pro Woche, Verlauf
+- ✅ Heute: geschaffte Ziele verschwinden, „Super, alle Ziele erreicht!“, Klick aufs Ziel → Ziel-Seite
+- ⏳ später: Pausenmodus (Urlaub/Krankheit), Reflexionsfragen ab höheren Leveln, wählbare Titel (The Warrior …),
+  einmalige Ziele mit Meilensteinen, Trainingsdaten-Import (z. B. Strava)
 
 ## 6 · Design-Feinschliff — ⏳
 - erst, wenn die Funktionen stehen

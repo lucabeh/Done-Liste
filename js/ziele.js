@@ -2,8 +2,12 @@
 import * as api from './api.js';
 import { zustand, $, el, render, toast, fehler, montag, zielFortschritt, privatModus } from './zustand.js';
 import { iso, ausIso, plusTage } from './datum.js';
+import { istGewohnheit, FAEHIGKEITEN, BEREICH_FARBEN, STANDARD_BEREICHE, symbol, LEVEL } from './journey.js';
 
-const FARBEN = ['#8fbba5', '#c4a5c9', '#d4b483', '#8aa4c8', '#c99a86', '#9fb9c4'];
+const gewohnheiten = () => zustand.ziele.filter(istGewohnheit);
+const bereiche = () => zustand.ziele.filter((z) => z.art === 'thema');
+const html = (markup) => { const t = document.createElement('template'); t.innerHTML = markup.trim(); return t.content.firstChild; };
+const zielOeffnen = (id) => document.dispatchEvent(new CustomEvent('dl:ziel-oeffnen', { detail: id }));
 const zahl = (n) => String(Math.round(n * 10) / 10).replace('.', ',');
 
 export function zielBeschreibung(z) {
@@ -17,17 +21,25 @@ export function zielBeschreibung(z) {
 // Karte mit Fortschrittsbalken
 // ---------------------------------------------------------------------
 export function zieleKarte() {
+  const alle = gewohnheiten();
   const kopf = el('div', { class: 'ziele-kopf' },
     el('h2', { class: 'abschnitt' }, privatModus() ? 'Zeit für dich' : 'Ziele diese Woche'),
-    el('button', { class: 'leise-btn klein', onclick: oeffneZieleVerwalten }, zustand.ziele.length ? 'Verwalten' : '+ Ziel'));
+    el('button', { class: 'leise-btn klein', onclick: () => document.dispatchEvent(new Event('dl:journey')) }, alle.length ? 'My Journey →' : '+ Ziel'));
 
-  if (!zustand.ziele.length) {
+  if (!alle.length) {
     return el('section', { class: 'ziele-karte' }, kopf,
       el('p', { class: 'leise klein-text' }, 'Lege Ziele an, z. B. „Laufen 3× pro Woche“ – damit neben der Arbeit Zeit für dich bleibt.'));
   }
+  // Geschaffte Ziele verschwinden für diese Woche (bzw. diesen Tag)
+  const offen = alle.filter((z) => { const f = zielFortschritt(z); return f.ist < f.soll; });
+  if (!offen.length) {
+    return el('section', { class: 'ziele-karte alle-erreicht' }, kopf,
+      el('p', { class: 'ziele-lob' }, html(symbol('funke')), 'Super, alle Ziele erreicht!'),
+      el('p', { class: 'leise klein-text' }, `${alle.length === 1 ? 'Dein Ziel ist' : `Alle ${alle.length} Ziele sind`} für diese Woche geschafft.`));
+  }
 
   return el('section', { class: 'ziele-karte' }, kopf,
-    el('ul', { class: 'ziele-liste' }, zustand.ziele.map((z) => {
+    el('ul', { class: 'ziele-liste' }, offen.map((z) => {
       const f = zielFortschritt(z);
       const anteil = Math.min(100, (f.ist / f.soll) * 100);
       const erreicht = f.ist >= f.soll;
@@ -37,7 +49,9 @@ export function zieleKarte() {
         : null;
       return el('li', { class: `ziel${erreicht ? ' erreicht' : ''}`, style: `--ziel:${z.farbe}` },
         el('div', { class: 'ziel-zeile' },
-          el('span', { class: 'ziel-name' }, z.name, z.zeitraum === 'tag' ? el('small', {}, ' · heute') : null),
+          el('button', { type: 'button', class: 'ziel-name', title: 'Ziel öffnen', onclick: () => zielOeffnen(z.id) },
+            z.name, z.zeitraum === 'tag' ? el('small', {}, ' · heute') : null,
+            zustand.journey?.status.get(z.id)?.level ? el('small', { class: 'ziel-lv' }, ` · Lv ${zustand.journey.status.get(z.id).level}`) : null),
           el('span', { class: 'ziel-wert' },
             punkte ?? '', punkte ? '' : (erreicht ? '✓ ' : ''), punkte ? '' : f.text,
             z.einheit && f.wert ? ` · ${zahl(f.wert)} ${z.einheit}` : ''),
@@ -74,6 +88,7 @@ async function schnellEintrag(z, minuten = null) {
     const e = await api.neuerZielEintrag({ ziel_id: z.id, datum: zustand.tag, dauer_min: minuten });
     zustand.zielEintraege.push(e);
     render();
+    document.dispatchEvent(new Event('dl:ziel-eintrag'));
     toast(`${z.name}: ${minuten ? `${minuten} min` : '1×'} eingetragen`, false, {
       text: 'Rückgängig',
       fn: async () => {
@@ -81,6 +96,7 @@ async function schnellEintrag(z, minuten = null) {
           await api.loescheZielEintrag(e.id);
           zustand.zielEintraege = zustand.zielEintraege.filter((x) => x.id !== e.id);
           render();
+          document.dispatchEvent(new Event('dl:ziel-eintrag'));
         } catch (err) { fehler(err, 'Rückgängig fehlgeschlagen'); }
       },
     });
@@ -93,9 +109,9 @@ async function schnellEintrag(z, minuten = null) {
 const dlgEintrag = $('#dlg-ziel-eintrag');
 
 export function oeffneZielEintrag(zielId) {
-  if (!zustand.ziele.length) { oeffneZieleVerwalten(); return; }
-  $('#ze-ziel').replaceChildren(...zustand.ziele.map((z) => el('option', { value: z.id }, z.name)));
-  $('#ze-ziel').value = zielId ?? zustand.ziele[0].id;
+  if (!gewohnheiten().length) { oeffneZieleVerwalten(); return; }
+  $('#ze-ziel').replaceChildren(...gewohnheiten().map((z) => el('option', { value: z.id }, z.name)));
+  $('#ze-ziel').value = zielId && gewohnheiten().some((z) => z.id === zielId) ? zielId : gewohnheiten()[0].id;
   $('#ze-datum').value = zustand.tag;
   $('#ze-start').value = '';
   $('#ze-dauer').value = '';
@@ -134,6 +150,7 @@ $('#form-ziel-eintrag').addEventListener('submit', async (e) => {
     else toast('Eingetragen (andere Woche).');
     dlgEintrag.close();
     render();
+    document.dispatchEvent(new Event('dl:ziel-eintrag'));
   } catch (err) { fehler(err, 'Eintragen fehlgeschlagen'); }
 });
 
@@ -151,10 +168,11 @@ export function oeffneZieleVerwalten() {
 }
 
 function renderZielListe() {
-  $('#zv-liste').replaceChildren(...zustand.ziele.map((z) => el('li', { style: `--ziel:${z.farbe}` },
+  $('#zv-liste').replaceChildren(...gewohnheiten().map((z) => el('li', { style: `--ziel:${z.farbe}` },
     el('i', { class: 'ziel-punkt' }),
     el('button', { type: 'button', class: 'leise-btn zv-name', onclick: () => fuelleZielForm(z) },
-      el('b', {}, z.name), el('span', { class: 'leise' }, ` · ${zielBeschreibung(z)}${z.einheit ? ` · ${z.einheit}` : ''}`)),
+      el('b', {}, z.name), el('span', { class: 'leise' },
+        ` · ${zielBeschreibung(z)}${z.einheit ? ` · ${z.einheit}` : ''}${bereiche().find((b) => b.id === z.eltern_id) ? ` · ${bereiche().find((b) => b.id === z.eltern_id).name}` : ''}`)),
     el('button', {
       type: 'button', class: 'leise-btn klein', title: 'Ziel beenden (Einträge bleiben erhalten)',
       onclick: async () => {
@@ -167,8 +185,40 @@ function renderZielListe() {
         } catch (err) { fehler(err, 'Speichern fehlgeschlagen'); }
       },
     }, 'Beenden'))));
-  $('#zv-leer').hidden = zustand.ziele.length > 0;
+  $('#zv-leer').hidden = gewohnheiten().length > 0;
 }
+
+let gewaehlteSkills = [];
+function renderSkillWahl() {
+  $('#zv-skills').replaceChildren(...FAEHIGKEITEN.map((f) => {
+    const pos = gewaehlteSkills.indexOf(f.key);
+    return el('button', {
+      type: 'button', class: `skill-wahl${pos >= 0 ? ' aktiv' : ''}`, title: f.beispiele, 'aria-pressed': String(pos >= 0),
+      onclick: () => {
+        if (pos >= 0) gewaehlteSkills.splice(pos, 1);
+        else if (gewaehlteSkills.length < 3) gewaehlteSkills.push(f.key);
+        renderSkillWahl();
+      },
+    }, html(symbol(f.key)), f.name, pos === 0 ? el('small', {}, ' +10') : pos > 0 ? el('small', {}, ' +5') : null);
+  }));
+  $('#zv-skills-hinweis').textContent = gewaehlteSkills.length
+    ? `${gewaehlteSkills.length}/3 – die erste Wahl ist dein Haupt-Skill (+10 pro Aktivität), weitere +5.`
+    : 'Bis zu 3 wählen – die erste ist dein Haupt-Skill.';
+}
+
+function fuelleBereichWahl(gewaehlt) {
+  $('#zv-bereich').replaceChildren(
+    el('option', { value: '' }, '– ohne Lebensbereich –'),
+    ...bereiche().map((b) => el('option', { value: b.id }, b.name)),
+    el('option', { value: '__neu' }, '+ Neuer Lebensbereich …'),
+  );
+  $('#zv-bereich').value = gewaehlt && bereiche().some((b) => b.id === gewaehlt) ? gewaehlt : '';
+}
+$('#zv-bereich').addEventListener('change', (e) => {
+  if (e.target.value !== '__neu') return;
+  e.target.value = '';
+  oeffneBereichNeu((b) => fuelleBereichWahl(b.id));
+});
 
 function leereZielForm() {
   bearbeiteZielId = null;
@@ -176,6 +226,10 @@ function leereZielForm() {
   $('#zv-art').value = 'anzahl-woche';
   $('#zv-wert').value = '';
   $('#zv-einheit').value = '';
+  $('#zv-warum').value = '';
+  gewaehlteSkills = [];
+  renderSkillWahl();
+  fuelleBereichWahl(null);
   $('#zv-speichern').textContent = 'Ziel anlegen';
   passeZielFormAn();
 }
@@ -186,6 +240,10 @@ function fuelleZielForm(z) {
   $('#zv-art').value = `${z.art}-${z.zeitraum}`;
   $('#zv-wert').value = z.zielwert;
   $('#zv-einheit').value = z.einheit ?? '';
+  $('#zv-warum').value = z.beschreibung ?? '';
+  gewaehlteSkills = [...(z.faehigkeiten || [])];
+  renderSkillWahl();
+  fuelleBereichWahl(z.eltern_id);
   $('#zv-speichern').textContent = 'Änderung speichern';
   passeZielFormAn();
   $('#zv-name').focus();
@@ -206,26 +264,68 @@ $('#form-ziele').addEventListener('submit', async (e) => {
     zeitraum,
     zielwert: Number($('#zv-wert').value),
     einheit: $('#zv-einheit').value.trim() || null,
+    eltern_id: $('#zv-bereich').value || null,
+    beschreibung: $('#zv-warum').value.trim() || null,
+    faehigkeiten: gewaehlteSkills,
   };
+  const bereich = bereiche().find((b) => b.id === felder.eltern_id);
+  felder.farbe = bereich?.farbe ?? '#9aa1ab';
   if (!felder.name || !(felder.zielwert > 0)) return toast('Bitte Name und Zielwert angeben.', true);
   try {
     if (bearbeiteZielId) {
       const z = zustand.ziele.find((x) => x.id === bearbeiteZielId);
       Object.assign(z, await api.aendereZiel(bearbeiteZielId, felder));
     } else {
-      felder.farbe = FARBEN[zustand.ziele.length % FARBEN.length];
       felder.reihenfolge = zustand.ziele.length;
       zustand.ziele.push(await api.neuesZiel(felder));
     }
     leereZielForm();
     renderZielListe();
     render();
+    document.dispatchEvent(new Event('dl:ziel-eintrag'));
   } catch (err) { fehler(err, 'Speichern fehlgeschlagen'); }
+});
+
+/** Ziel direkt zum Bearbeiten öffnen (von der Ziel-Seite) */
+export function oeffneZielBearbeiten(id) {
+  oeffneZieleVerwalten();
+  const z = zustand.ziele.find((x) => x.id === id);
+  if (z) fuelleZielForm(z);
+}
+
+// ---------------------------------------------------------------------
+// Lebensbereich anlegen
+// ---------------------------------------------------------------------
+const dlgBereich = $('#dlg-bereich');
+let nachBereich = null;
+export function oeffneBereichNeu(danach = null) {
+  nachBereich = danach;
+  $('#bereich-name').value = '';
+  const vorhanden = new Set(bereiche().map((b) => b.name.toLowerCase()));
+  $('#bereich-vorschlaege').replaceChildren(...STANDARD_BEREICHE.filter((n) => !vorhanden.has(n.toLowerCase()))
+    .map((n) => el('button', { type: 'button', class: 'chip-knopf', onclick: () => { $('#bereich-name').value = n; $('#bereich-name').focus(); } }, n)));
+  dlgBereich.showModal();
+  $('#bereich-name').focus();
+}
+$('#form-bereich').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const name = $('#bereich-name').value.trim();
+  if (!name) return;
+  const farbe = BEREICH_FARBEN[bereiche().length % BEREICH_FARBEN.length].dunkel;
+  try {
+    const b = await api.neuesZiel({ name, art: 'thema', zeitraum: 'woche', zielwert: null, farbe, reihenfolge: zustand.ziele.length });
+    zustand.ziele.push(b);
+    dlgBereich.close();
+    if (nachBereich) nachBereich(b);
+    nachBereich = null;
+    render();
+    document.dispatchEvent(new Event('dl:ziel-eintrag'));
+  } catch (err) { fehler(err, 'Anlegen fehlgeschlagen'); }
 });
 
 /** Für das Feierabend-Feedback: was ist diese Woche noch offen? */
 export function offeneZiele() {
-  return zustand.ziele
+  return gewohnheiten()
     .map((z) => ({ z, f: zielFortschritt(z, iso(new Date())) }))
     .filter(({ f }) => f.ist < f.soll);
 }
