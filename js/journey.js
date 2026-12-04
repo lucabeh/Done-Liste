@@ -64,6 +64,9 @@ export const SYMBOL = {
   rad: '<circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="M6 16l3.5-7.5H15M9.5 8.5L13 16l3-7.5 2 7.5M8 6h3"/>',
   schwimmen: '<path d="M3 15.5c2 0 2.5 1.5 4.5 1.5s2.5-1.5 4.5-1.5 2.5 1.5 4.5 1.5 2.5-1.5 4.5-1.5M3 19.5c2 0 2.5 1.5 4.5 1.5s2.5-1.5 4.5-1.5 2.5 1.5 4.5 1.5 2.5-1.5 4.5-1.5"/><circle cx="16.5" cy="7" r="2"/><path d="M5.5 13l4.5-5 3.5 3.5"/>',
   yoga: '<circle cx="12" cy="5" r="2"/><path d="M12 7.5v6M4.5 10l7.5 2 7.5-2M8 20l4-6.5 4 6.5"/>',
+  pfote: '<circle cx="6.5" cy="10" r="1.7"/><circle cx="9.8" cy="6.2" r="1.7"/><circle cx="14.2" cy="6.2" r="1.7"/><circle cx="17.5" cy="10" r="1.7"/><path d="M12 11.5c-2.8 0-5.5 4-5.5 6.3 0 1.5 1.2 2.3 2.6 2 1.1-.3 2-.6 2.9-.6s1.8.3 2.9.6c1.4.3 2.6-.5 2.6-2 0-2.3-2.7-6.3-5.5-6.3z"/>',
+  film: '<rect x="3.5" y="9.5" width="17" height="10.5" rx="1.5"/><path d="M3.5 9.5 4.3 5l15.8-1.4.4 3.5zM8.3 4.6l2 4.4M13.3 4.2l2 4.4M10.5 12.5v5l4-2.5z"/>',
+  entspannen: '<path d="M2.5 18.5 8 11l3.5 4.5 2.8-3.3 7.2 6.3"/><circle cx="16.5" cy="6.5" r="2.3"/><path d="M2.5 21h19"/>',
   buch: '<path d="M5 4.5h11a2 2 0 0 1 2 2v13H7a2 2 0 0 1-2-2zM5 17.5a2 2 0 0 1 2-2h11"/>',
   sprache: '<path d="M4 5.5h10v7H8l-4 3zM14 9.5h6v6.5l-3-2.5h-3"/>',
   pinsel: '<path d="M19 4.5l-8.5 9M10.5 13.5c-2 0-3.5 1.5-3.5 3.5 0 1.3-.8 2.3-2 2.8 4.5.8 8-1 8-4.3"/>',
@@ -87,7 +90,8 @@ export const ZIEL_SYMBOLE = [
   ['yoga', 'Yoga'], ['lotus', 'Meditation'], ['gipfel', 'Wandern'], ['buch', 'Lesen'],
   ['sprache', 'Sprachen'], ['geschicklichkeit', 'Musik'], ['pinsel', 'Malen'], ['stift', 'Schreiben'],
   ['kamera', 'Fotografie'], ['kochen', 'Kochen'], ['pflanze', 'Garten'], ['code', 'Programmieren'],
-  ['verbundenheit', 'Freunde & Familie'], ['herz', 'Selbstfürsorge'], ['mond', 'Schlaf'], ['funke', 'Sonstiges'],
+  ['verbundenheit', 'Freunde & Familie'], ['herz', 'Selbstfürsorge'], ['mond', 'Schlaf'], ['pfote', 'Haustier'],
+  ['film', 'Filme & Serien'], ['entspannen', 'Entspannen'], ['funke', 'Sonstiges'],
 ];
 export const zielSymbol = (z) => z?.symbol || z?.faehigkeiten?.[0] || 'funke';
 
@@ -575,20 +579,24 @@ export const BEREICH_VORLAGEN = [
   { name: 'Erholung', sym: 'mond', skills: ['balance', 'achtsamkeit'], text: 'Schlaf, Natur, Pausen' },
   { name: 'Gesundheit', sym: 'herz', skills: ['disziplin', 'balance'], text: 'Ernährung, Routinen' },
   { name: 'Abenteuer', sym: 'gipfel', skills: ['entdeckergeist', 'ausdauer'], text: 'Reisen, Neues ausprobieren' },
+  { name: 'Haustiere', sym: 'pfote', skills: ['verbundenheit', 'disziplin'], text: 'Hund, Katze & Co.' },
+  { name: 'Entspannung', sym: 'entspannen', skills: ['balance', 'achtsamkeit'], text: 'Abschalten, Wellness, Ruhe' },
 ];
 /** Symbole, die man einem Lebensbereich geben kann */
 export const BEREICH_SYMBOLE = [
   ['ausdauer', 'Bewegung'], ['kraft', 'Kraft'], ['kreativitaet', 'Kreativität'], ['lotus', 'Achtsamkeit'],
   ['buch', 'Wissen'], ['verbundenheit', 'Menschen'], ['mond', 'Erholung'], ['herz', 'Gesundheit'],
   ['gipfel', 'Abenteuer'], ['hammer', 'Handwerk'], ['pflanze', 'Natur'], ['zirkel', 'Struktur'],
-  ['geschicklichkeit', 'Musik'], ['kompass', 'Entdecken'], ['sonne', 'Lebensfreude'], ['stern', 'Sonstiges'],
+  ['geschicklichkeit', 'Musik'], ['kompass', 'Entdecken'], ['sonne', 'Lebensfreude'], ['pfote', 'Haustiere'],
+  ['entspannen', 'Entspannung'], ['film', 'Filme'], ['stern', 'Sonstiges'],
 ];
 export const bereichVorlage = (name) => BEREICH_VORLAGEN.find((v) => v.name.toLowerCase() === String(name || '').trim().toLowerCase());
 // freie Namen („Sport“, „Lernen“ …) auf ein passendes Symbol abbilden
 const BEREICH_MUSTER = [
   [/sport|bewegung|fitness|training|lauf/, 'ausdauer'], [/kraft|gym|muskel/, 'kraft'], [/lern|wissen|bildung|studi|les/, 'buch'],
   [/kreativ|kunst|musik|mal|schreib/, 'kreativitaet'], [/achtsam|medit|seele|mental|psych/, 'lotus'],
-  [/erhol|schlaf|ruhe|entspann/, 'mond'], [/gesund|ernähr|körper/, 'herz'], [/freund|famil|bezieh|sozial|menschen/, 'verbundenheit'],
+  [/haustier|hund|katze|tier|pferd/, 'pfote'], [/entspann|relax|wellness/, 'entspannen'], [/film|kino|serie/, 'film'],
+  [/erhol|schlaf|ruhe/, 'mond'], [/gesund|ernähr|körper/, 'herz'], [/freund|famil|bezieh|sozial|menschen/, 'verbundenheit'],
   [/abenteuer|reise|entdeck/, 'gipfel'], [/natur|garten|pflanz/, 'pflanze'], [/handwerk|bau|werk/, 'hammer'],
   [/arbeit|beruf|karriere|projekt|struktur/, 'zirkel'], [/freude|spaß|glück/, 'sonne'],
 ];
@@ -625,6 +633,10 @@ export const ZIEL_VORLAGEN = [
   V('Erholung', 'Spazierengehen', 'pflanze', ['balance', 'achtsamkeit'], /spazier|natur|draußen|garten/),
   V('Erholung', 'Früh schlafen', 'mond', ['balance', 'disziplin'], /schlaf|\bbett/),
   V('Erholung', 'Digital Detox', 'balance', ['balance', 'achtsamkeit'], /detox|offline|bildschirm/),
+  V('Entspannung', 'Entspannen', 'entspannen', ['balance', 'achtsamkeit'], /entspann|relax|chill|sauna|wellness|abschalt/),
+  V('Haustiere', 'Gassi gehen', 'pfote', ['verbundenheit', 'ausdauer'], /gassi|hund/),
+  V('Haustiere', 'Zeit mit dem Haustier', 'pfote', ['verbundenheit', 'disziplin'], /haustier|katze|pferd|reiten|tier/),
+  V('Kreativität', 'Filme & Serien', 'film', ['kreativitaet', 'entdeckergeist'], /film|kino|serie|doku/),
   V('Gesundheit', 'Gesund essen', 'kochen', ['disziplin', 'balance'], /gesund|ernähr|gemüse|zucker/),
   V('Abenteuer', 'Neues ausprobieren', 'kompass', ['entdeckergeist', 'kreativitaet'], /neues|ausprobier|reise|ausflug|entdeck/),
 ];

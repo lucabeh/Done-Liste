@@ -69,7 +69,10 @@ Status: ✅ fertig · 🧪 im Test · 🔨 in Arbeit · ⏳ geplant
   welche eigenen Ziele ihn füttern (Haupt voll, Neben ½) bzw. typische Aktivitäten; Fähigkeit-Detail „Wächst durch“
 - ✅ Mindmap: Ziele und Lebensbereiche als Sechseck-Embleme, Pracht wächst mit dem Level (Doppelrahmen → Lorbeer →
   Orbit → Strahlen), Fortschritt läuft am Rahmen; Hintergrund wählbar (Punkte, Sternenhimmel, Nebel, Höhenlinien, Schlicht)
-- ⏳ wartet auf Material: gemalte Motive + Hintergründe (docs/mindmap-motive-und-hintergruende.md) – werden automatisch genutzt
+- ✅ 28 gemalte Motive (assets/motive, eingefärbt in der Bereichsfarbe) + 7 gemalte Mindmap-Hintergründe
+- ✅ Neue Symbole/Vorlagen: Haustiere (Pfote), Entspannen, Filme & Serien
+- ✅ Zielseite: Ziel-Emblem (Motiv des Ziels) neben dem Level-Emblem; Bereichsseite mit Bereichs-Emblem
+- ⏳ Motive fehlen noch für: Hammer (Handwerk), Pflanze (Natur), Zirkel (Struktur) – zeigen bis dahin das Liniensymbol
 - ⏳ Nachbessern (ChatGPT „nochmal“): Kämpfer, Tiefe Wurzeln, Zeitlos, Universalgelehrter, Schöpfer – Motiv nicht getroffen
 - ⏳ noch ungenutzt aus dem Grafikpaket: Embleme für Spezialisierungen (12-zukunft) – kommen mit den Spezialisierungen
 - ⏳ später: Spezialisierungen (ab Woche 12) und Meisterklassen (ab Woche 26), Pausenmodus (Urlaub/Krankheit), Reflexionsfragen ab höheren Leveln, wählbare Titel (The Warrior …),

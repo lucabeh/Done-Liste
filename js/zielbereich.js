@@ -12,7 +12,7 @@ import {
 import { text } from './texte.js';
 import { baumAnsicht, baumZaehler, gewaehlterBaum, waehleBaum, baumNahrung, astNahrung } from './baeume.js';
 import { designOrdner, emblemBild, emblemPfad, kernEmblem, buehnenEmblem, seltenheitsPlakette, emblemInfo } from './embleme.js';
-import { hexPunkte, glut, pracht, prachtZiel, prachtBereich, motiv, MM_HINTERGRUENDE, hintergrund } from './mm-embleme.js';
+import { hexPunkte, glut, pracht, prachtZiel, prachtBereich, motiv, MM_HINTERGRUENDE, hintergrund, einzelEmblem } from './mm-embleme.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const zahl = (n) => String(Math.round(n * 10) / 10).replace('.', ',');
@@ -296,7 +296,7 @@ function mindmap(j) {
   const hg = hintergrund(speicher('journey.hintergrund'));
   const box = el('div', {
     class: `mm-box mmhg-${hg.key}${hg.dunkel ? ' mm-dunkel' : ''}`,
-    style: hg.bild ? `--hg-bild:url("${hg.bild}")` : null,
+    style: hg.bild ? `background: url("${hg.bild}") center / cover no-repeat, #0d111a` : null,
   }, svg, tip,
     el('div', { class: 'mm-steuerung' },
       el('button', { type: 'button', class: 'mm-zoom', 'aria-label': 'Vergrößern', title: 'Vergrößern', onclick: () => zoome(1.25) }, '+'),
@@ -363,7 +363,7 @@ function mindmap(j) {
         el('small', { class: 'leise' }, 'Hintergrund'),
         MM_HINTERGRUENDE.map((h) => el('button', {
           type: 'button', role: 'radio', class: `mm-hg-knopf mmhg-${h.key}${h === hg ? ' aktiv' : ''}`,
-          style: h.bild ? `--hg-bild:url("${h.bild}")` : null,
+          style: h.klein ? `background: url("${h.klein}") center / cover no-repeat, #0d111a` : null,
           'aria-checked': String(h === hg), title: h.name, 'aria-label': h.name,
           onclick: () => { speicher('journey.hintergrund', h.key); renderZielbereich(); },
         })))));
@@ -897,9 +897,12 @@ export function renderZielSeite() {
     z.beschreibung ? el('p', { class: 'zs-warum' }, `„${z.beschreibung}“`) : null,
 
     el('div', { class: 'zs-level' },
-      s.level ? el('button', { type: 'button', class: 'zs-emblem-knopf', title: 'Mehr über dieses Level', onclick: () => zeigeLevel(s.aktuell, z, s) },
-        emblemBild(emblemName.level(s.level), { klasse: 'zs-emblem', alt: s.aktuell.de }))
-        : emblem(zielSymbol(z), { farbe, klasse: 'gross' }),
+      // links das Ziel-Emblem (Symbol des Ziels, Pracht nach Level), rechts das Level-Emblem
+      el('div', { class: 'zs-embleme' },
+        el('figure', { class: 'zs-ziel-emblem', title: `${z.name} – dein Ziel-Emblem` },
+          einzelEmblem({ sym: zielSymbol(z), farbe, stufe: prachtZiel(s.level), px: 170 })),
+        s.level ? el('button', { type: 'button', class: 'zs-emblem-knopf', title: 'Mehr über dieses Level', onclick: () => zeigeLevel(s.aktuell, z, s) },
+          emblemBild(emblemName.level(s.level), { klasse: 'zs-emblem', alt: s.aktuell.de })) : null),
       el('p', { class: 'ueberzeile' }, s.level ? `Level ${s.level}` : 'Noch nicht gestartet'),
       el('h2', {}, s.aktuell ? s.aktuell.de : 'Der erste Schritt fehlt noch'),
       el('p', { class: 'leise' }, s.aktuell ? s.aktuell.text : 'Trag deine erste Aktivität ein – dann zündet der Funke.'),
@@ -1005,7 +1008,7 @@ function renderBereichSeite(b) {
   $('#zs-inhalt').replaceChildren(...[
     el('div', { class: 'zs-meta' }, el('span', { class: 'chip' }, 'Lebensbereich')),
     el('div', { class: 'zs-level bs-kopf' },
-      emblem(bereichSymbol(b), { farbe, klasse: 'gross' }),
+      einzelEmblem({ sym: bereichSymbol(b), farbe, stufe: prachtBereich(gesamtLevel), px: 170 }),
       el('h1', {}, b.name),
       text(`bereich:${bereichVorlage(b.name)?.name}`) ? el('p', { class: 'bs-text' }, text(`bereich:${bereichVorlage(b.name).name}`).beschreibung) : null,
       el('p', { class: 'leise' }, zs.length ? `${zs.length} ${zs.length === 1 ? 'Ziel' : 'Ziele'} · Gesamtlevel ${gesamtLevel}` : 'Noch keine Ziele in diesem Lebensbereich.')),

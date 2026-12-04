@@ -9,6 +9,8 @@ Die Bilder unten sind ein Upgrade:
 
 Jedes gelieferte Bild nutzt die App automatisch. Was fehlt, bleibt wie bisher.
 
+**Stand:** Geliefert und eingebaut sind 28 Motive (zusätzlich Pfote, Filmklappe, Landschaft für „Entspannen“) und 7 Hintergründe (zusätzlich „Stiller Nachthimmel“). Es fehlen noch die Motive 10 hammer, 11 pflanze und 12 zirkel.
+
 > Wichtig: Bei den 51 Emblemen hat ChatGPT SVG-Code geschrieben statt zu malen. Das sieht ordentlich aus, ist aber nicht der gemalte Stil der vier Referenzen. Wenn du gemalte Bilder willst, schreib ausdrücklich dazu: **„Nutze die Bildgenerierung, schreibe keinen Code.“** Das steht auch in den Prompts.
 
 ---

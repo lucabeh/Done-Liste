@@ -1065,9 +1065,8 @@ body:has(.wird-gezogen) .prio-block.leer .aufgabenliste {
     repeating-radial-gradient(ellipse at 28% 36%, transparent 0 34px, color-mix(in srgb, var(--rand-hell) 55%, transparent) 34px 35px),
     repeating-radial-gradient(ellipse at 78% 72%, transparent 0 28px, color-mix(in srgb, var(--rand-hell) 40%, transparent) 28px 29px),
     var(--flaeche); }
-.mm-dunkel[style*="--hg-bild"], .mm-hg-knopf[style*="--hg-bild"] { background: var(--hg-bild) center / cover no-repeat, #0d111a; }
 .mm-fuss { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 14px; }
-.mm-hg-wahl { display: flex; align-items: center; gap: 6px; }
+.mm-hg-wahl { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
 .mm-hg-knopf { width: 26px; height: 26px; padding: 0; border-radius: 50%; border: 1.5px solid var(--rand-hell); cursor: pointer; }
 .mm-hg-knopf.mmhg-raster { background: radial-gradient(circle, var(--leise) 1px, transparent 1.4px) 0 0 / 7px 7px, var(--flaeche); }
 .mm-hg-knopf.mmhg-sterne { background-size: 60px 50px, 60px 50px, 80px 70px, 80px 70px, auto; }
@@ -1094,7 +1093,7 @@ body:has(.wird-gezogen) .prio-block.leer .aufgabenliste {
 .mm-orbit .mm-orbit-punkt { fill: var(--farbe); stroke: none; }
 .mm-strahlen line { stroke: var(--farbe); stroke-width: 1.4; stroke-linecap: round; opacity: .55; }
 .mm-motiv-farbe { fill: var(--farbe); }
-.mm-motiv-licht { opacity: .3; mix-blend-mode: screen; pointer-events: none; }
+.mm-motiv-licht { opacity: .45; mix-blend-mode: screen; pointer-events: none; }
 .mm-motiv-kunst { pointer-events: none; }
 @keyframes mm-dreh { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .mm-orbit { animation: none; } }
@@ -1693,6 +1692,18 @@ button.leiste-bereich:hover { background: color-mix(in srgb, var(--farbe) 12%, t
 .zs-emblem-knopf, #zs-inhalt .zs-emblem-knopf { all: unset; cursor: pointer; border-radius: 16px; background: transparent; border: 0; padding: 0; }
 .zs-emblem-knopf:focus-visible { outline: 2px solid var(--akzent); }
 .zs-emblem { width: 230px; margin: -18px 0 -4px; }
+/* Ziel-Seite: Ziel-Emblem (Symbol) neben dem Level-Emblem */
+.zs-embleme { display: flex; align-items: center; justify-content: center; gap: 6px 18px; flex-wrap: wrap; }
+.zs-ziel-emblem { margin: 0; display: grid; justify-items: center; }
+
+#zs-inhalt .zs-emblem-knopf { display: grid; justify-items: center; }
+.zs-embleme .zs-emblem { margin: -14px 0 -2px; }
+.einzel-emblem { display: block; overflow: visible; }
+.einzel-emblem .mm-halo.an { opacity: .07; }
+@media (max-width: 480px) {
+  .zs-embleme .einzel-emblem { width: 128px; height: 128px; }
+  .zs-embleme .zs-emblem { width: 176px; }
+}
 
 /* Bühne: großes Emblem mit Glanz und Funkeln (Momente + Detailfenster) */
 .buehne { --glanz: var(--kf, var(--hex, var(--akzent))); position: relative; display: grid; place-items: center; margin: 2px 0;
