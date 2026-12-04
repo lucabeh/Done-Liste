@@ -110,6 +110,7 @@ export const neuesZiel = async (f) => pruefe(await db.from('ziele').insert(f).se
 export const aendereZiel = async (id, f) => pruefe(await db.from('ziele').update(f).eq('id', id).select('*').single());
 export const neuerZielEintrag = async (f) => pruefe(await db.from('ziel_eintraege').insert(f).select('*').single());
 export const loescheZielEintrag = async (id) => pruefe(await db.from('ziel_eintraege').delete().eq('id', id));
+export const aendereZielEintrag = async (id, f) => pruefe(await db.from('ziel_eintraege').update(f).eq('id', id).select('*').single());
 
 // ---------- Einstellungen ----------
 export const STANDARD_EINSTELLUNGEN = {

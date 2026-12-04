@@ -37,7 +37,7 @@ Status: ✅ fertig · 🧪 im Test · 🔨 in Arbeit · ⏳ geplant
 ## 5 · Woche — ⏳
 - (Feedback aus den Tests sammeln)
 
-## Ziele „My Journey“ — 🧪 im Test (Konzept: Planit_My_Journey.pdf)
+## Ziele „Meine Reise“ — 🧪 im Test (Konzepte: Planit_My_Journey.pdf, Planit_Character_Evolution.pdf)
 - ✅ Mindmap: Mein Ich → Lebensbereiche → Ziele; Knoten wachsen/leuchten mit dem Level
 - ✅ 10 Ziellevel (Der Funke … Die Essenz), anteiliges Leveln, gedeckelt bei 100 %/Woche, kein Levelverlust
 - ✅ 12 Skills, bis zu 3 pro Ziel (Haupt-Skill +10, weitere +5 pro Aktivität)
@@ -46,7 +46,12 @@ Status: ✅ fertig · 🧪 im Test · 🔨 in Arbeit · ⏳ geplant
 - ✅ My Character: Character Level, Skill Points, Abzeichen
 - ✅ Ziel-Seite: Level-Pfad, Zielerfüllung pro Woche, Verlauf
 - ✅ Heute: geschaffte Ziele verschwinden, „Super, alle Ziele erreicht!“, Klick aufs Ziel → Ziel-Seite
-- ⏳ später: Pausenmodus (Urlaub/Krankheit), Reflexionsfragen ab höheren Leveln, wählbare Titel (The Warrior …),
+- ✅ Feedback Test 1: Fix Speichern (SQL 10), alles auf Deutsch, Klick auf Ziel in der Mindmap öffnet es,
+  Mindmap verschieben/zoomen, Hover zeigt Fähigkeiten, Punkte je Aktivität nach Dauer (grüner Zuwachs),
+  Fähigkeiten-/Ziel-Symbole, 59 Abzeichen (gesperrt mit Schloss + Fortschritt, eigene je Fähigkeit),
+  Charakterklassen nach 28 Tagen (12 Klassen + 10 seltene), Charakterbuch, Heute als offene Zeilen,
+  Wochenrückblick: erst beruflich, dann „Zeit für dich“
+- ⏳ später: Spezialisierungen (ab Woche 12) und Meisterklassen (ab Woche 26), Pausenmodus (Urlaub/Krankheit), Reflexionsfragen ab höheren Leveln, wählbare Titel (The Warrior …),
   einmalige Ziele mit Meilensteinen, Trainingsdaten-Import (z. B. Strava)
 
 ## 6 · Design-Feinschliff — ⏳

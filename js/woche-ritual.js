@@ -9,7 +9,9 @@ import {
 import { zielBeschreibung, oeffneZieleVerwalten } from './ziele.js';
 import { renderDesignAuswahl } from './design.js';
 import { baldFaellig, faelligKurz, tageBis } from './faellig.js';
-import { istGewohnheit } from './journey.js';
+import { istGewohnheit, symbol, zielSymbol, farbeFuer, eintragPunkte } from './journey.js';
+
+const html = (markup) => { const t = document.createElement('template'); t.innerHTML = markup.trim(); return t.content.firstChild; };
 
 const ritual = $('#ritual');
 const zahl = (n) => String(Math.round(n * 10) / 10).replace('.', ',');
@@ -92,7 +94,8 @@ export async function oeffneRitual(m) {
     } else {
       const rueck = await api.ladeRueckblick(mo);
       daten = { mo, rueck, bilanz: bilanz(rueck) };
-      schritte = ['feedback'];
+      // erst die berufliche Woche, danach „Zeit für dich“ (Ziele)
+      schritte = ['feedback', ...(zustand.ziele.some(istGewohnheit) ? ['privat'] : [])];
     }
   } catch (e) { fehler(e, 'Laden fehlgeschlagen'); return; }
   ritual.hidden = false;
@@ -112,9 +115,9 @@ function zeigeSchritt() {
   $('#ritual-schritt').hidden = schritte.length < 2;
   $('#ritual-zurueck').hidden = schritt === 0;
   const letzter = schritt === schritte.length - 1;
-  $('#ritual-weiter').textContent = modus === 'feedback' ? 'Schönes Wochenende' : letzter ? 'Los geht’s' : 'Weiter';
+  $('#ritual-weiter').textContent = !letzter ? 'Weiter' : modus === 'feedback' ? 'Schönes Wochenende' : 'Los geht’s';
   $('#ritual-inhalt').replaceChildren(...{
-    rueckblick: schrittRueckblick, offen: schrittOffen, ziele: schrittZiele, woche: schrittWoche, feedback: schrittFeedback,
+    rueckblick: schrittRueckblick, offen: schrittOffen, ziele: schrittZiele, woche: schrittWoche, feedback: schrittFeedback, privat: schrittPrivat,
     morgen: schrittMorgen,
   }[name]().filter(Boolean));
   $('#ritual-inhalt').scrollTop = 0;
@@ -471,17 +474,54 @@ function schrittFeedback() {
       el('b', {}, WOCHENTAGE_KURZ[i])))),
     b.besterTag ? el('p', { class: 'r-hinweis' },
       `Am konzentriertesten warst du am ${WOCHENTAGE_LANG[b.besterTag.i]} (Ø ${zahl(b.besterTag.wert)}).`) : null,
-    zustand.ziele.some(istGewohnheit) ? el('div', { class: 'fa-block' },
-      el('h3', { class: 'abschnitt' }, 'Zeit für dich'),
-      el('ul', { class: 'fa-ziele' }, zustand.ziele.filter(istGewohnheit).map((z) => {
-        const s = zielStand(z, daten.rueck.eintraege);
-        return el('li', { style: `--ziel:${z.farbe}` }, el('i', { class: 'ziel-punkt' }), el('span', {}, z.name),
-          el('span', { class: s.erreicht ? 'erreicht' : 'leise' }, s.erreicht ? `✓ ${s.text}` : s.text));
-      }))) : null,
     fokus ? el('blockquote', { class: 'r-zitat' }, el('span', { class: 'leise' }, 'Dein Fokus war: '), `„${fokus}“`) : null,
-    el('label', { class: 'r-fokus' },
-      el('span', {}, 'Was nimmst du mit in die nächste Woche?'),
-      el('input', { id: 'r-reflexion', placeholder: 'Optional – ein Satz', autocomplete: 'off', value: zustand.wocheAktuell?.reflexion ?? '' })),
+    schritte.length === 1 ? reflexionsFeld() : null,
+  ];
+}
+
+const reflexionsFeld = () => el('label', { class: 'r-fokus' },
+  el('span', {}, 'Was nimmst du mit in die nächste Woche?'),
+  el('input', {
+    id: 'r-reflexion', placeholder: 'Optional – ein Satz', autocomplete: 'off',
+    value: daten.reflexion ?? zustand.wocheAktuell?.reflexion ?? '', oninput: (e) => { daten.reflexion = e.target.value; },
+  }));
+
+/** Nach der beruflichen Bilanz: Zeit für die persönlichen Ziele */
+function schrittPrivat() {
+  const ziele = zustand.ziele.filter(istGewohnheit);
+  const alle = daten.rueck.eintraege;
+  const zeilen = ziele.map((z) => {
+    const eigene = alle.filter((e) => e.ziel_id === z.id);
+    return {
+      z, eigene,
+      min: eigene.reduce((x, e) => x + (e.dauer_min || 0), 0),
+      punkte: eigene.reduce((x, e) => x + Object.values(eintragPunkte(e, z)).reduce((a, b) => a + b, 0), 0),
+      stand: zielStand(z, alle),
+    };
+  }).sort((a, b) => Number(b.stand.erreicht) - Number(a.stand.erreicht) || b.min - a.min || b.eigene.length - a.eigene.length);
+  const geschafft = zeilen.filter((x) => x.stand.erreicht).length;
+  const zeit = zeilen.reduce((x, y) => x + y.min, 0);
+  const aktiv = zeilen.reduce((x, y) => x + y.eigene.length, 0);
+  const satz = geschafft && geschafft === ziele.length ? 'Alle Ziele geschafft. Stark!'
+    : geschafft ? `${geschafft} von ${ziele.length} ${ziele.length === 1 ? 'Ziel' : 'Zielen'} geschafft – und jede Aktivität hat dich weitergebracht.`
+      : aktiv ? 'Nicht jedes Ziel hat geklappt. Jede Minute für dich zählt trotzdem.'
+        : 'Diese Woche blieb wenig Zeit für dich. Auch das ist eine Information, kein Urteil.';
+  return [
+    el('h1', {}, 'Zeit für dich', el('br'), el('span', { class: 'leise' }, `KW ${kalenderwoche(daten.mo)}`)),
+    el('p', { class: 'r-text' }, satz),
+    el('div', { class: 'kacheln' },
+      kachel(zeit ? dauerKurz(zeit * 60000) : '–', 'Zeit investiert'),
+      kachel(String(aktiv), aktiv === 1 ? 'Aktivität' : 'Aktivitäten'),
+      kachel(`${geschafft}/${ziele.length}`, 'Ziele geschafft'),
+      kachel(`+${zeilen.reduce((x, y) => x + y.punkte, 0)}`, 'Skillpunkte')),
+    el('ul', { class: 'r-privat' }, zeilen.map(({ z, eigene, min, stand }) => el('li', {
+      class: stand.erreicht ? 'erreicht' : '', style: `--ziel:${farbeFuer(z, zustand.ziele)}`,
+    },
+      el('span', { class: 'ziel-icon' }, html(symbol(zielSymbol(z)))),
+      el('b', { class: 'r-privat-name' }, z.name),
+      el('span', { class: 'r-privat-zeit' }, min ? dauerKurz(min * 60000) : eigene.length ? `${eigene.length}×` : '–'),
+      el('span', { class: stand.erreicht ? 'r-privat-status erreicht' : 'r-privat-status leise' }, stand.erreicht ? `✓ ${stand.text}` : stand.text)))),
+    reflexionsFeld(),
   ];
 }
 

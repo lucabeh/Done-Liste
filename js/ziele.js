@@ -2,13 +2,20 @@
 import * as api from './api.js';
 import { zustand, $, el, render, toast, fehler, montag, zielFortschritt, privatModus } from './zustand.js';
 import { iso, ausIso, plusTage } from './datum.js';
-import { istGewohnheit, FAEHIGKEITEN, BEREICH_FARBEN, STANDARD_BEREICHE, symbol, LEVEL } from './journey.js';
+import {
+  istGewohnheit, FAEHIGKEITEN, BEREICH_FARBEN, STANDARD_BEREICHE, symbol, faehigkeit, zielSymbol, ZIEL_SYMBOLE,
+  punkteFuerEintrag, punkteText, farbeFuer,
+} from './journey.js';
 
 const gewohnheiten = () => zustand.ziele.filter(istGewohnheit);
 const bereiche = () => zustand.ziele.filter((z) => z.art === 'thema');
 const html = (markup) => { const t = document.createElement('template'); t.innerHTML = markup.trim(); return t.content.firstChild; };
 const zielOeffnen = (id) => document.dispatchEvent(new CustomEvent('dl:ziel-oeffnen', { detail: id }));
 const zahl = (n) => String(Math.round(n * 10) / 10).replace('.', ',');
+const farbe = (z) => farbeFuer(z, zustand.journey?.ziele ?? zustand.ziele);
+const levelt = (z) => (z.faehigkeiten?.length
+  ? `Levelt: ${z.faehigkeiten.map((k) => faehigkeit(k)?.name ?? k).join(', ')}`
+  : 'Noch keine Fähigkeiten zugeordnet');
 
 export function zielBeschreibung(z) {
   const wert = z.art === 'zeit'
@@ -24,7 +31,10 @@ export function zieleKarte() {
   const alle = gewohnheiten();
   const kopf = el('div', { class: 'ziele-kopf' },
     el('h2', { class: 'abschnitt' }, privatModus() ? 'Zeit für dich' : 'Ziele diese Woche'),
-    el('button', { class: 'leise-btn klein', onclick: () => document.dispatchEvent(new Event('dl:journey')) }, alle.length ? 'My Journey →' : '+ Ziel'));
+    el('button', {
+      type: 'button', class: 'reise-link', title: 'Zu Meine Reise (Z)', 'aria-label': 'Zu Meine Reise',
+      onclick: () => document.dispatchEvent(new Event('dl:journey')),
+    }, html(symbol('kompass')), el('span', {}, 'Meine Reise')));
 
   if (!alle.length) {
     return el('section', { class: 'ziele-karte' }, kopf,
@@ -43,15 +53,17 @@ export function zieleKarte() {
       const f = zielFortschritt(z);
       const anteil = Math.min(100, (f.ist / f.soll) * 100);
       const erreicht = f.ist >= f.soll;
-      const punkte = z.art === 'anzahl' && f.soll <= 7
+      const punkte = z.art === 'anzahl' && f.soll > 1 && f.soll <= 7
         ? el('span', { class: 'ziel-punkte', title: f.text, 'aria-label': f.text },
           Array.from({ length: f.soll }, (_, i) => el('i', { class: i < f.ist ? 'voll' : '' })))
         : null;
-      return el('li', { class: `ziel${erreicht ? ' erreicht' : ''}`, style: `--ziel:${z.farbe}` },
+      const level = zustand.journey?.status.get(z.id)?.level;
+      return el('li', { class: `ziel${erreicht ? ' erreicht' : ''}`, style: `--ziel:${farbe(z)}` },
         el('div', { class: 'ziel-zeile' },
-          el('button', { type: 'button', class: 'ziel-name', title: 'Ziel öffnen', onclick: () => zielOeffnen(z.id) },
+          el('span', { class: 'ziel-icon', 'aria-hidden': 'true' }, html(symbol(zielSymbol(z)))),
+          el('button', { type: 'button', class: 'ziel-name', title: `${levelt(z)} · Klick öffnet das Ziel`, onclick: () => zielOeffnen(z.id) },
             z.name, z.zeitraum === 'tag' ? el('small', {}, ' · heute') : null,
-            zustand.journey?.status.get(z.id)?.level ? el('small', { class: 'ziel-lv' }, ` · Lv ${zustand.journey.status.get(z.id).level}`) : null),
+            level ? el('small', { class: 'ziel-lv' }, `Lv ${level}`) : null),
           el('span', { class: 'ziel-wert' },
             punkte ?? '', punkte ? '' : (erreicht ? '✓ ' : ''), punkte ? '' : f.text,
             z.einheit && f.wert ? ` · ${zahl(f.wert)} ${z.einheit}` : ''),
@@ -85,11 +97,13 @@ function umschaltenSchnell(id) {
 async function schnellEintrag(z, minuten = null) {
   offenesZiel = null;
   try {
-    const e = await api.neuerZielEintrag({ ziel_id: z.id, datum: zustand.tag, dauer_min: minuten });
+    const roh = { ziel_id: z.id, datum: zustand.tag, dauer_min: minuten };
+    const e = await api.neuerZielEintrag({ ...roh, punkte: punkteFuerEintrag(z, roh) });
     zustand.zielEintraege.push(e);
     render();
     document.dispatchEvent(new Event('dl:ziel-eintrag'));
-    toast(`${z.name}: ${minuten ? `${minuten} min` : '1×'} eingetragen`, false, {
+    const gewinn = punkteText(e.punkte);
+    toast(`${z.name}: ${minuten ? `${minuten} min` : '1×'} eingetragen${gewinn ? ` · ${gewinn}` : ''}`, false, {
       text: 'Rückgängig',
       fn: async () => {
         try {
@@ -142,12 +156,14 @@ $('#form-ziel-eintrag').addEventListener('submit', async (e) => {
     notiz: $('#ze-notiz').value.trim() || null,
   };
   if (!felder.datum) return;
+  felder.punkte = punkteFuerEintrag(zustand.ziele.find((x) => x.id === felder.ziel_id), felder);
   try {
     const neu = await api.neuerZielEintrag(felder);
     const mo = montag();
     const d = ausIso(neu.datum);
     if (d >= mo && d <= plusTage(mo, 6)) zustand.zielEintraege.push(neu);
-    else toast('Eingetragen (andere Woche).');
+    const gewinn = punkteText(neu.punkte);
+    toast(`Eingetragen${d >= mo && d <= plusTage(mo, 6) ? '' : ' (andere Woche)'}${gewinn ? ` · ${gewinn}` : ''}`);
     dlgEintrag.close();
     render();
     document.dispatchEvent(new Event('dl:ziel-eintrag'));
@@ -168,8 +184,8 @@ export function oeffneZieleVerwalten() {
 }
 
 function renderZielListe() {
-  $('#zv-liste').replaceChildren(...gewohnheiten().map((z) => el('li', { style: `--ziel:${z.farbe}` },
-    el('i', { class: 'ziel-punkt' }),
+  $('#zv-liste').replaceChildren(...gewohnheiten().map((z) => el('li', { style: `--ziel:${farbe(z)}` },
+    el('span', { class: 'ziel-icon' }, html(symbol(zielSymbol(z)))),
     el('button', { type: 'button', class: 'leise-btn zv-name', onclick: () => fuelleZielForm(z) },
       el('b', {}, z.name), el('span', { class: 'leise' },
         ` · ${zielBeschreibung(z)}${z.einheit ? ` · ${z.einheit}` : ''}${bereiche().find((b) => b.id === z.eltern_id) ? ` · ${bereiche().find((b) => b.id === z.eltern_id).name}` : ''}`)),
@@ -199,11 +215,21 @@ function renderSkillWahl() {
         else if (gewaehlteSkills.length < 3) gewaehlteSkills.push(f.key);
         renderSkillWahl();
       },
-    }, html(symbol(f.key)), f.name, pos === 0 ? el('small', {}, ' +10') : pos > 0 ? el('small', {}, ' +5') : null);
+    }, el('span', { class: 'hex mini' }, html(symbol(f.key))), el('span', { class: 'skill-wahl-name' }, f.name),
+    pos === 0 ? el('small', {}, 'Haupt') : pos > 0 ? el('small', {}, 'Neben') : null);
   }));
   $('#zv-skills-hinweis').textContent = gewaehlteSkills.length
-    ? `${gewaehlteSkills.length}/3 – die erste Wahl ist dein Haupt-Skill (+10 pro Aktivität), weitere +5.`
-    : 'Bis zu 3 wählen – die erste ist dein Haupt-Skill.';
+    ? `${gewaehlteSkills.length}/3 – pro Aktivität bekommt die Haupt-Fähigkeit 1 Punkt je 10 Minuten, die anderen die Hälfte.`
+    : 'Bis zu 3 wählen – die erste ist deine Haupt-Fähigkeit. Punkte gibt es nur für Aktivitäten, die du einträgst.';
+}
+
+let gewaehltesSymbol = null;
+function renderSymbolWahl() {
+  const aktiv = gewaehltesSymbol || gewaehlteSkills[0] || 'funke';
+  $('#zv-symbole').replaceChildren(...ZIEL_SYMBOLE.map(([key, name]) => el('button', {
+    type: 'button', class: `symbol-wahl${key === aktiv ? ' aktiv' : ''}`, title: name, 'aria-label': name, 'aria-pressed': String(key === aktiv),
+    onclick: () => { gewaehltesSymbol = key; renderSymbolWahl(); },
+  }, html(symbol(key)))));
 }
 
 function fuelleBereichWahl(gewaehlt) {
@@ -228,7 +254,9 @@ function leereZielForm() {
   $('#zv-einheit').value = '';
   $('#zv-warum').value = '';
   gewaehlteSkills = [];
+  gewaehltesSymbol = null;
   renderSkillWahl();
+  renderSymbolWahl();
   fuelleBereichWahl(null);
   $('#zv-speichern').textContent = 'Ziel anlegen';
   passeZielFormAn();
@@ -242,7 +270,9 @@ function fuelleZielForm(z) {
   $('#zv-einheit').value = z.einheit ?? '';
   $('#zv-warum').value = z.beschreibung ?? '';
   gewaehlteSkills = [...(z.faehigkeiten || [])];
+  gewaehltesSymbol = z.symbol ?? null;
   renderSkillWahl();
+  renderSymbolWahl();
   fuelleBereichWahl(z.eltern_id);
   $('#zv-speichern').textContent = 'Änderung speichern';
   passeZielFormAn();
@@ -268,6 +298,7 @@ $('#form-ziele').addEventListener('submit', async (e) => {
     beschreibung: $('#zv-warum').value.trim() || null,
     faehigkeiten: gewaehlteSkills,
   };
+  if (gewaehltesSymbol) felder.symbol = gewaehltesSymbol;
   const bereich = bereiche().find((b) => b.id === felder.eltern_id);
   felder.farbe = bereich?.farbe ?? '#9aa1ab';
   if (!felder.name || !(felder.zielwert > 0)) return toast('Bitte Name und Zielwert angeben.', true);

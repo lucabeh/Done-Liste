@@ -33,6 +33,7 @@
   --beruflich: #8aa4c8;       /* Taubenblau */
   --privat: #c4a5c9;          /* Mauve */
   --pause: #d4b483;           /* Sand */
+  --wachstum: #7cc49a;        /* grüner Zuwachs (Fähigkeiten) */
   --warn: #d4b483;
   --gefahr: #d98c8c;
   --radius: 10px;
@@ -81,6 +82,7 @@ body { transition: background-color .6s ease, color .6s ease; }
   --beruflich: #4a6ea8;
   --privat: #8d5c95;
   --pause: #a87a2c;
+  --wachstum: #2f8a57;
   --warn: #a87a2c;
   --gefahr: #b0413e;
   --fokus-grund: radial-gradient(ellipse at 50% 35%, #ffffff 0%, var(--bg) 70%);
@@ -489,8 +491,7 @@ body.privat .tag-nav h1 { color: var(--privat); }
 .fa-ziele li span:nth-of-type(1) { flex: 1; }
 
 /* ================= Ziele ================= */
-.ziele-karte { background: var(--flaeche); border: 1px solid var(--rand); border-radius: 14px; padding: 14px 16px; }
-#h-ziele-oben .ziele-karte { margin-bottom: 28px; border-color: color-mix(in srgb, var(--privat) 30%, transparent); }
+#h-ziele-oben .ziele-karte { margin-bottom: 28px; }
 #h-ziele-unten .ziele-karte { margin-top: 28px; }
 .ziele-kopf { display: flex; align-items: center; justify-content: space-between; }
 .ziele-kopf .abschnitt { margin: 0; }
@@ -970,23 +971,103 @@ body:has(.wird-gezogen) .prio-block.leer .aufgabenliste {
 .journey-leer { display: grid; justify-items: center; text-align: center; gap: 10px; padding: 48px 24px; }
 .journey-leer p { max-width: 520px; margin: 0; }
 
-/* Mindmap */
-.mindmap { width: 100%; height: auto; max-height: 520px; overflow: visible; }
-.mm-kante { fill: none; stroke-width: 1.6; stroke-opacity: .55; }
-.mm-ich circle { fill: var(--flaeche-2); stroke: var(--rand-hell); stroke-width: 1.5; }
+/* Sechseck-Embleme (Level, Fähigkeiten, Abzeichen, Klassen) */
+.hex {
+  --hex: var(--akzent); position: relative; flex: none; width: 44px; height: 50px; display: inline-grid; place-items: center;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  background: color-mix(in srgb, var(--hex) 70%, var(--flaeche)); color: var(--hex);
+}
+.hex::before {
+  content: ""; position: absolute; inset: 1.5px; clip-path: inherit;
+  background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--hex) 26%, var(--flaeche)), color-mix(in srgb, var(--hex) 10%, var(--flaeche)));
+}
+.hex > * { position: relative; }
+.hex .sym { width: 48%; height: 48%; }
+.hex.mini { width: 24px; height: 27px; }
+.hex.mini .sym { width: 60%; height: 60%; }
+.hex.klein { width: 30px; height: 34px; }
+.hex.mittel { width: 52px; height: 60px; }
+.hex.gross { width: 78px; height: 90px; }
+.hex.gross::before { inset: 2.5px; }
+.hex.abz { width: 54px; height: 62px; --hex: var(--pause); }
+.hex.gesperrt { --hex: var(--leise); opacity: .75; }
+.hex.gesperrt::before { background: var(--flaeche-2); }
+.hex.gesperrt .sym { width: 36%; height: 36%; }
+.hex.unbekannt { --hex: var(--leise); font-size: 20px; font-weight: 300; opacity: .7; }
+.hex.unbekannt::before { background: var(--flaeche-2); }
+.hex-paar { display: flex; gap: 2px; }
+.stufe-0 { --hex: var(--leise); }
+.stufe-1 { --hex: #c08a5a; }
+.stufe-2 { --hex: #a9b6c6; }
+.stufe-3 { --hex: #e0b84f; }
+.hex.abz.stufe-1 { --hex: #c08a5a; }
+.hex.abz.stufe-2 { --hex: #a9b6c6; }
+.hex.abz.stufe-3 { --hex: #e0b84f; }
+:root[data-design="hell"] .hex.abz.stufe-1 { --hex: #9a6a3c; }
+:root[data-design="hell"] .hex.abz.stufe-2 { --hex: #6f7c8c; }
+:root[data-design="hell"] .hex.abz.stufe-3 { --hex: #b08a22; }
+:root[data-design="hell"] .stufe-1 { --hex: #9a6a3c; }
+:root[data-design="hell"] .stufe-2 { --hex: #6f7c8c; }
+:root[data-design="hell"] .stufe-3 { --hex: #b08a22; }
+.wachstum { color: var(--wachstum); font-weight: 600; }
+
+/* Mindmap: verschiebbar, zoombar */
+.mm-box {
+  position: relative; border-radius: 12px; overflow: hidden; border: 1px solid var(--rand);
+  background: radial-gradient(ellipse at 50% 45%, color-mix(in srgb, var(--akzent) 10%, var(--flaeche)) 0%, var(--flaeche) 72%);
+}
+.mindmap { width: 100%; height: clamp(380px, 58vh, 580px); display: block; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.mm-box.zieht .mindmap { cursor: grabbing; }
+.mm-punkt { fill: var(--rand-hell); opacity: .55; }
+.mm-bahn { fill: none; stroke: var(--rand-hell); stroke-width: 1; stroke-dasharray: 2 7; opacity: .8; }
+.mm-kante { fill: none; stroke-linecap: round; }
+.mm-kante.innen { stroke-width: 2.4; stroke-opacity: .5; }
+.mm-kante.aussen { stroke-width: 1.6; stroke-opacity: .42; }
+.mm-ich-glanz { fill: var(--akzent); opacity: .08; }
+.mm-ich-kreis { fill: var(--flaeche-2); stroke: var(--rand-hell); stroke-width: 1.5; }
+.mm-ich.mit-klasse .mm-ich-glanz { fill: var(--farbe); opacity: .16; }
+.mm-ich.mit-klasse .mm-ich-kreis { stroke: var(--farbe); }
+.mm-ich-hex { fill: color-mix(in srgb, var(--farbe) 20%, var(--flaeche)); stroke: var(--farbe); stroke-width: 1.6; }
 .mm-ich-figur { fill: var(--text-2); }
-.mm-ich-text { font-size: 10px; letter-spacing: .14em; fill: var(--leise); font-weight: 600; }
-.mm-bereich-text { font-size: 12px; fill: var(--text); font-weight: 500; }
+.mm-ich-text { font-size: 9.5px; letter-spacing: .14em; fill: var(--leise); font-weight: 600; }
+.mm-bereich-glanz { fill: var(--farbe); opacity: .07; }
+.mm-bereich-kreis { fill: color-mix(in srgb, var(--farbe) 15%, var(--flaeche)); stroke: var(--farbe); stroke-width: 1.5; }
+.mm-bereich-text { font-size: 12.5px; fill: var(--text); font-weight: 600; }
+.mm-bereich-zahl { font-size: 10px; fill: var(--leise); }
 .mm-ziel { cursor: pointer; outline: none; }
-.mm-ziel .mm-auswahl { fill: none; stroke: var(--farbe); stroke-width: 2; opacity: 0; transition: opacity .15s; }
-.mm-ziel:hover .mm-auswahl, .mm-ziel:focus-visible .mm-auswahl, .mm-ziel.gewaehlt .mm-auswahl { opacity: .9; }
-.mm-ziel.leuchtet > circle:nth-of-type(2) { filter: drop-shadow(0 0 7px var(--farbe)); }
-.mm-level { font-size: 14px; font-weight: 700; fill: var(--text); }
-.mm-name { font-size: 12px; fill: var(--text-2); }
+.mm-halo { fill: var(--farbe); opacity: 0; transition: opacity .2s; }
+.mm-ziel.leuchtet .mm-halo { opacity: .16; animation: mm-puls 3.4s ease-in-out infinite; }
+.mm-ziel:hover .mm-halo, .mm-ziel:focus-visible .mm-halo { opacity: .3; animation: none; }
+.mm-ring-spur { fill: none; stroke: var(--flaeche-3); stroke-width: 3; }
+.mm-ring { fill: none; stroke: var(--farbe); stroke-width: 3; stroke-linecap: round; }
+.mm-kern { fill: color-mix(in srgb, var(--farbe) 22%, var(--flaeche)); stroke: var(--farbe); stroke-width: 1.5; transition: transform .2s;
+  transform-box: fill-box; transform-origin: center; }
+.mm-ziel:hover .mm-kern, .mm-ziel:focus-visible .mm-kern { transform: scale(1.07); }
+.mm-ziel.gewaehlt .mm-kern { stroke-width: 2.5; }
+.mm-sym { color: var(--farbe); fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.mm-abzeichen circle { fill: var(--flaeche); stroke: var(--farbe); stroke-width: 1.5; }
+.mm-level { font-size: 11px; font-weight: 700; fill: var(--text); }
+.mm-name { font-size: 12.5px; fill: var(--text); font-weight: 500; paint-order: stroke; stroke: var(--flaeche); stroke-width: 4px; stroke-linejoin: round; }
+@keyframes mm-puls { 50% { opacity: .32; } }
+.mm-steuerung { position: absolute; top: 10px; right: 10px; display: grid; gap: 4px; }
+.mm-zoom { width: 30px; height: 30px; padding: 0; display: grid; place-items: center; border-radius: 8px; font-size: 16px; line-height: 1;
+  background: color-mix(in srgb, var(--flaeche-2) 92%, transparent); }
+.mm-zoom .sym { width: 16px; height: 16px; }
+.mm-huelle { display: grid; gap: 6px; }
+.mm-hilfe { margin: 0; font-size: 11.5px; color: var(--leise); }
+.mm-tip {
+  position: absolute; transform: translate(-50%, -100%); z-index: 2; pointer-events: none; display: grid; gap: 3px;
+  min-width: 190px; max-width: 250px; background: var(--flaeche-3); border: 1px solid var(--rand-hell); border-radius: 10px;
+  padding: 9px 12px; font-size: 12.5px; box-shadow: 0 10px 28px rgba(0, 0, 0, .35);
+}
+.mm-tip-level { color: var(--text-2); }
+.mm-tip-skills { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; margin-top: 4px; }
+.mm-tip-skill { display: inline-flex; align-items: center; gap: 4px; }
+.mm-tip-skill .sym { width: 14px; height: 14px; }
 
 .journey-chips { display: flex; flex-wrap: wrap; gap: 4px; background: var(--flaeche-2); border-radius: 10px; padding: 4px; }
-.journey-chip { border: 0; background: transparent; color: var(--text-2); padding: 5px 12px; border-radius: 7px; font-size: 13px; position: relative; }
-.journey-chip::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--farbe); margin-right: 7px; vertical-align: 1px; }
+.journey-chip { border: 0; background: transparent; color: var(--text-2); padding: 5px 12px 5px 9px; border-radius: 7px; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; }
+.journey-chip .sym { width: 15px; height: 15px; color: var(--farbe); }
 .journey-chip.aktiv { background: var(--flaeche); color: var(--text); box-shadow: 0 1px 2px rgba(0, 0, 0, .2); }
 
 .journey-panel { border-top: 1px solid var(--rand); padding-top: 16px; margin-top: 4px; display: grid; gap: 8px; }
@@ -994,61 +1075,138 @@ body:has(.wird-gezogen) .prio-block.leer .aufgabenliste {
 .ueberzeile { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--leise); margin: 0; }
 .journey-panel h3 { font-size: 16px; margin: 4px 0 0; }
 .panel-level { font-size: 26px; font-weight: 600; margin: 2px 0 0; }
-.panel-symbol { width: 44px; height: 44px; color: var(--farbe); padding: 10px; box-sizing: content-box; background: color-mix(in srgb, var(--farbe) 14%, transparent); border-radius: 50%; }
+.panel-hex { width: 56px; height: 64px; }
 .level-balken { height: 6px; border-radius: 3px; background: var(--flaeche-3); overflow: hidden; }
 .level-balken i { display: block; height: 100%; border-radius: 3px; background: var(--farbe, var(--akzent)); transition: width .5s ease; }
 .level-balken.breit { width: min(420px, 100%); margin: 8px auto 0; }
 .panel-skills { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 0; }
 .skill-chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--rand-hell); border-radius: 999px; padding: 3px 10px 3px 7px; font-size: 13px; color: var(--text-2); }
 .skill-chip .sym { width: 16px; height: 16px; }
-.skill-chip small { color: var(--akzent); font-weight: 600; }
-.panel-knoepfe { display: flex; gap: 8px; margin-top: 4px; }
+.panel-knoepfe { display: flex; gap: 8px; margin-top: 4px; flex-wrap: wrap; }
 
-/* My Character */
+/* Mein Charakter */
 .character-kopf { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px; }
 .character-level { display: grid; justify-items: end; }
 .character-level b { font-size: 30px; line-height: 1; font-variant-numeric: tabular-nums; }
 .character-level span { font-size: 11px; color: var(--leise); }
 .kacheln.drei { grid-template-columns: repeat(3, 1fr); margin: 0; }
+.klasse-block { display: flex; gap: 16px; align-items: flex-start; margin-bottom: 16px; }
+.klasse-block > div { flex: 1; min-width: 0; }
+.klasse-name { font-size: 21px; margin: 2px 0 0; color: var(--hex); }
+.klasse-motto { font-style: italic; color: var(--text-2); margin: 2px 0 10px; font-size: 13.5px; }
+.staerken { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.staerken li { display: grid; grid-template-columns: 104px 1fr 30px; gap: 8px; align-items: center; font-size: 12.5px; }
+.staerken .skill-balken i { background: var(--hex); }
+.staerken b { text-align: right; font-weight: 500; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.klasse-weiter { display: flex; align-items: center; gap: 6px; margin: 10px 0 0; }
+.klasse-weiter .sym { width: 14px; height: 14px; }
+.entdeckung { display: grid; gap: 10px; margin-bottom: 16px; }
+.entdeckung-schritte { list-style: none; margin: 4px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); text-align: center; position: relative; }
+.entdeckung-schritte::before { content: ""; position: absolute; left: 12.5%; right: 12.5%; top: 14px; height: 2px; background: var(--flaeche-3); }
+.entdeckung-schritte li { display: grid; justify-items: center; gap: 1px; position: relative; font-size: 11.5px; color: var(--leise); }
+.entdeckung-schritte i { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 13px;
+  background: var(--flaeche-2); border: 1.5px solid var(--rand-hell); color: var(--leise); }
+.entdeckung-schritte li.fertig i { border-color: var(--wachstum); color: var(--wachstum); background: color-mix(in srgb, var(--wachstum) 14%, var(--flaeche)); }
+.entdeckung-schritte li:last-child i { border-color: var(--pause); color: var(--pause); }
+.entdeckung-schritte b { color: var(--text); font-size: 12px; margin-top: 5px; }
+.entdeckung .level-balken i { background: var(--wachstum); }
 
-/* Skills – ein Farbton, Namen und Werte stehen dabei */
+/* Fähigkeiten – ein Farbton, Namen und Werte dabei; grün = Zuwachs der letzten Aktivität */
+.skills-zuletzt { font-size: 12.5px; color: var(--text-2); margin: 4px 0 0; }
 .skill-liste { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 7px; }
-.skill-liste li { display: grid; grid-template-columns: 20px 112px 1fr 38px; gap: 8px; align-items: center; font-size: 13px; }
-.skill-liste li .sym { width: 18px; height: 18px; color: var(--text-2); }
-.skill-liste li.ohne-punkte { opacity: .45; }
-.skill-balken { height: 6px; background: var(--flaeche-3); border-radius: 3px; overflow: hidden; }
-.skill-balken i { display: block; height: 100%; background: var(--akzent); border-radius: 3px; }
-.skill-wert { text-align: right; font-variant-numeric: tabular-nums; color: var(--text-2); }
+.skill-liste li { display: grid; grid-template-columns: 24px minmax(0, 1fr) minmax(0, 1.15fr) 58px; gap: 8px; align-items: center; font-size: 13px; }
+.skill-liste li.ohne-punkte { opacity: .5; }
+.skill-name small { color: var(--leise); font-size: 10.5px; letter-spacing: .06em; }
+.skill-balken { height: 6px; background: var(--flaeche-3); border-radius: 3px; overflow: hidden; display: flex; }
+.skill-balken i { display: block; flex: none; height: 100%; background: var(--akzent); }
+.skill-balken i.zuwachs { background: var(--wachstum); }
+.skill-wert { text-align: right; font-variant-numeric: tabular-nums; color: var(--text-2); white-space: nowrap; }
+.skill-wert small { font-size: 11px; }
 
-/* Abzeichen */
+/* Nächste Meilensteine */
+.meilensteine { margin-top: 20px; }
+.meilenstein-liste { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+.meilenstein-liste li { display: flex; gap: 12px; align-items: center; background: var(--flaeche-2); border-radius: 12px; padding: 10px 12px; }
+.meilenstein-liste li > div { display: grid; gap: 5px; flex: 1; min-width: 0; }
+.meilenstein-liste b { font-size: 13px; font-weight: 500; }
+.meilenstein-liste .skill-balken i { background: var(--wachstum); }
+
+/* Abzeichen: erreicht = Emblem, gesperrt = Schloss + was noch fehlt */
+.karte-kopf { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
 .abzeichen { margin-top: 20px; }
 .abzeichen-gruppe { margin-top: 16px; }
-.abzeichen-raster { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 14px 10px; }
-.abzeichen-raster li { display: grid; justify-items: center; text-align: center; gap: 3px; }
-.abzeichen-icon { width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; margin-bottom: 6px;
-  background: color-mix(in srgb, var(--pause) 16%, var(--flaeche-2)); color: var(--pause); }
-.abzeichen-icon .sym { width: 26px; height: 26px; }
+.abzeichen-raster { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 16px 10px; }
+.abzeichen-raster.drei { grid-template-columns: repeat(3, minmax(0, 150px)); justify-content: start; gap: 10px 18px; }
+.abzeichen-raster.drei .hex.abz { width: 44px; height: 50px; }
+.abzeichen-raster li { display: grid; justify-items: center; align-content: start; text-align: center; gap: 3px; }
+.abzeichen-raster .hex { margin-bottom: 5px; }
 .abzeichen-raster b { font-size: 13px; }
 .abzeichen-raster small { font-size: 11.5px; color: var(--leise); line-height: 1.3; }
-.abzeichen-raster li.gesperrt .abzeichen-icon { background: var(--flaeche-2); color: var(--leise); opacity: .55; }
 .abzeichen-raster li.gesperrt b { color: var(--leise); font-weight: 500; }
+.abzeichen-raster .skill-balken.klein { width: 70%; height: 4px; margin-top: 3px; }
+.abzeichen-raster .skill-balken.klein i { background: var(--wachstum); }
+.abz-reihen { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.abz-reihe { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 12px; align-items: center; border-top: 1px solid var(--rand); padding-top: 10px; }
+.abz-reihe-name { display: flex; align-items: center; gap: 8px; font-size: 13.5px; flex-wrap: wrap; }
+.abz-reihe-name .sym { width: 18px; height: 18px; color: var(--text-2); }
+.abz-weitere summary { cursor: pointer; color: var(--leise); font-size: 12.5px; margin: 14px 0 6px; }
+
+/* Charakterbuch */
+.charakterbuch { margin-top: 20px; display: grid; gap: 12px; }
+.charakterbuch .karte-kopf p { margin: 2px 0 0; }
+.buch-zahl { font-size: 18px; font-variant-numeric: tabular-nums; }
+.buch-raster { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.buch-raster li { border: 1px solid var(--rand); border-radius: 12px; padding: 14px 10px 12px; display: grid; justify-items: center; align-content: start; text-align: center; gap: 4px; }
+.buch-raster li.entdeckt { background: color-mix(in srgb, var(--hex) 9%, var(--flaeche)); border-color: color-mix(in srgb, var(--hex) 35%, var(--rand)); }
+.buch-raster li.aktuell { box-shadow: inset 0 0 0 1.5px var(--hex); }
+.buch-raster b { font-size: 13px; margin-top: 4px; }
+.buch-raster small { font-size: 11.5px; color: var(--leise); line-height: 1.35; }
+.buch-raster li.gesperrt small { font-style: italic; }
 .journey-claim { text-align: center; margin: 36px 0 8px; display: grid; gap: 4px; color: var(--leise); }
 .journey-claim span { font-style: italic; }
 .journey-claim b { font-size: 22px; color: var(--text); }
 
-/* Heute: Ziele */
+/* Heute: Ziele als offene Zeilen */
+.ziele-karte { background: transparent; border: 0; border-top: 1px solid var(--rand); border-radius: 0; padding: 14px 0 0; }
+#h-ziele-oben .ziele-karte { border-color: var(--rand); }
+.ziele-liste { gap: 0; margin-top: 4px; }
+.ziele-liste .ziel { padding: 8px 0 9px; border-bottom: 1px solid var(--rand); }
+.ziele-liste .ziel:last-child { border-bottom: 0; }
+.ziel-zeile { gap: 10px; }
+.ziel-icon { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; flex: none;
+  background: color-mix(in srgb, var(--ziel) 15%, transparent); color: var(--ziel); }
+.ziel-icon .sym { width: 16px; height: 16px; }
 .ziel-name { border: 0; background: transparent; padding: 0; color: var(--text); text-align: left; cursor: pointer; font: inherit; }
 .ziel-name:hover { text-decoration: underline; background: transparent; }
-.ziel-lv { color: var(--leise); }
+.ziel-lv { margin-left: 8px; font-size: 10.5px; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--rand-hell); color: var(--leise); vertical-align: 1px; }
+.ziele-liste .balken { margin: 6px 0 0 38px; height: 3px; }
+.reise-link { display: inline-flex; align-items: center; gap: 6px; border: 0; background: transparent; color: var(--leise); padding: 4px 6px; border-radius: 8px; font-size: 12.5px; }
+.reise-link .sym { width: 18px; height: 18px; }
+.reise-link:hover { color: var(--akzent); background: var(--flaeche-2); }
 .ziele-lob { display: flex; align-items: center; gap: 8px; font-size: 16px; margin: 12px 0 2px; }
 .ziele-lob .sym { color: var(--pause); }
+.zv-liste .ziel-icon { width: 24px; height: 24px; }
 
 /* Ziel-Formular */
-.skill-wahl-liste { display: flex; flex-wrap: wrap; gap: 6px; }
-.skill-wahl { display: inline-flex; align-items: center; gap: 5px; border-radius: 999px; padding: 3px 10px 3px 7px; font-size: 12.5px; background: transparent; color: var(--text-2); }
-.skill-wahl .sym { width: 15px; height: 15px; }
+.skill-wahl-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 6px; }
+.skill-wahl { display: flex; align-items: center; gap: 8px; border-radius: 10px; padding: 5px 8px; text-align: left; font-size: 12.5px; background: transparent; color: var(--text-2); min-width: 0; }
+.skill-wahl .hex { --hex: var(--leise); }
 .skill-wahl.aktiv { border-color: var(--akzent); color: var(--text); background: color-mix(in srgb, var(--akzent) 12%, transparent); }
-.skill-wahl small { color: var(--akzent); font-weight: 600; }
+.skill-wahl.aktiv .hex { --hex: var(--akzent); }
+.skill-wahl-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.skill-wahl small { margin-left: auto; color: var(--akzent); font-weight: 600; font-size: 10.5px; }
+.symbol-wahl-liste { display: flex; flex-wrap: wrap; gap: 4px; }
+.symbol-wahl { width: 36px; height: 36px; padding: 0; display: grid; place-items: center; border-radius: 9px; background: transparent; color: var(--text-2); }
+.symbol-wahl .sym { width: 18px; height: 18px; }
+.symbol-wahl.aktiv { border-color: var(--akzent); color: var(--akzent); background: color-mix(in srgb, var(--akzent) 12%, transparent); }
+
+/* Wochenrückblick: Zeit für dich */
+.r-privat { list-style: none; margin: 4px 0 18px; padding: 0; display: grid; }
+.r-privat li { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--rand); font-size: 14px; }
+.r-privat-name { font-weight: 500; }
+.r-privat-zeit { font-variant-numeric: tabular-nums; color: var(--text-2); }
+.r-privat-status { font-size: 13px; min-width: 120px; text-align: right; }
+.r-privat-status.erreicht { color: var(--wachstum); }
 
 /* Ziel-Seite */
 .zs-inhalt { width: min(860px, 100%); margin: 0 auto; padding: 2vh 24px 64px; display: grid; gap: 18px; justify-items: center; text-align: center; }
@@ -1059,24 +1217,22 @@ body:has(.wird-gezogen) .prio-block.leer .aufgabenliste {
 .zs-level { display: grid; justify-items: center; gap: 4px; }
 .zs-level h2 { font-size: 28px; }
 .zs-level p { margin: 0; }
-.emblem {
-  width: 84px; height: 96px; display: grid; place-items: center; color: var(--farbe); margin-bottom: 6px;
-  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
-  background: color-mix(in srgb, var(--farbe) 18%, var(--flaeche));
-}
-.emblem .sym { width: 38px; height: 38px; }
 .zs-inhalt .kacheln { grid-template-columns: repeat(4, 1fr); margin: 0; }
 .zs-block { background: color-mix(in srgb, var(--flaeche) 92%, transparent); border: 1px solid var(--rand); border-radius: 14px; padding: 16px; }
 .zs-block-kopf { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
 .zs-block-kopf .abschnitt { margin: 0; }
 .level-pfad { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px; }
 .level-pfad li { display: grid; justify-items: center; gap: 4px; font-size: 11px; color: var(--leise); }
-.level-pfad .sym { width: 34px; height: 34px; padding: 7px; box-sizing: border-box; border-radius: 50%; background: var(--flaeche-2); }
+.level-pfad .hex.pfad { width: 36px; height: 41px; --hex: var(--leise); }
 .level-pfad li.erreicht { color: var(--text-2); }
-.level-pfad li.erreicht .sym { color: var(--farbe); background: color-mix(in srgb, var(--farbe) 16%, var(--flaeche-2)); }
+.level-pfad li.erreicht .hex, .level-pfad li.aktuell .hex { --hex: var(--farbe); }
 .level-pfad li.aktuell { color: var(--text); font-weight: 600; }
-.level-pfad li.aktuell .sym { color: var(--flaeche); background: var(--farbe); }
-.level-pfad li.offen .sym { opacity: .45; }
+.level-pfad li.aktuell .hex::before { background: color-mix(in srgb, var(--farbe) 45%, var(--flaeche)); }
+.level-pfad li.aktuell .hex .sym { color: var(--text); }
+.level-pfad li.offen .hex { opacity: .5; }
+.level-pfad li.naechstes .hex { opacity: .9; }
+.pfad-naechstes { display: flex; align-items: center; gap: 6px; margin: 12px 0 0; font-size: 13px; color: var(--text-2); }
+.pfad-naechstes .sym { width: 15px; height: 15px; color: var(--leise); }
 .zs-verlauf { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .zs-verlauf li { display: grid; grid-template-columns: 96px 140px 1fr auto; gap: 10px; align-items: center; padding: 6px 4px; border-bottom: 1px solid var(--rand); font-size: 13.5px; }
 .zs-verlauf li button { opacity: 0; }
@@ -1135,10 +1291,34 @@ body:has(.wird-gezogen) .prio-block.leer .aufgabenliste {
 .lu-punkte span { font-size: 13px; color: #c9c3b6; }
 .lu-weiter { width: 100%; margin-top: 22px; background: #c8b07a; border: 0; color: #1c1810; font-weight: 600; padding: 12px; border-radius: 10px; }
 .lu-weiter:hover { background: #d6bf88; }
-@media (prefers-reduced-motion: reduce) { .lu-emblem, .lu-rahmen, .levelup { animation: none; transition: none; } }
+@media (prefers-reduced-motion: reduce) { .lu-emblem, .lu-rahmen, .levelup, .mm-ziel .mm-halo { animation: none; transition: none; } }
+.lu-rahmen { max-height: calc(100vh - 32px); overflow: auto; }
+.lu-emblem.klasse { color: var(--kf); background: color-mix(in srgb, var(--kf) 22%, #1d2128); width: 120px; height: 136px; }
+.levelup[data-art="klasse"] .lu-weiter { background: var(--kf); }
+.levelup[data-art="klasse"] .lu-ueber { color: color-mix(in srgb, var(--kf) 70%, #efe9dc); }
+.lu-motto { font-style: italic; }
+.lu-staerken { width: 100%; display: grid; gap: 8px; text-align: left; margin-top: 12px; }
+.lu-staerke { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; font-size: 13px; color: #d9d3c6; }
+.lu-staerke > i { grid-column: 1 / -1; height: 5px; background: #2a2f37; border-radius: 3px; overflow: hidden; display: block; }
+.lu-staerke > i > i { display: block; height: 100%; background: var(--kf); border-radius: 3px; }
+.lu-kacheln { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; margin-top: 16px; }
+.lu-kacheln div { background: #1f242c; border-radius: 10px; padding: 12px; display: grid; gap: 2px; }
+.lu-kacheln b { font-size: 24px; color: #f4ead6; }
+.lu-kacheln span { font-size: 12px; color: #a9a397; }
+.lu-fuss { margin: 12px 0 0; font-size: 12.5px; color: #a9a397; }
+.lu-abzeichen { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 8px; width: 100%; }
+.lu-abzeichen li { display: grid; justify-items: center; gap: 3px; text-align: center; }
+.lu-mini { width: 50px; height: 57px; display: grid; place-items: center; color: #d8bd85; background: #262a2f;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
+.lu-mini .sym { width: 24px; height: 24px; }
+.lu-abzeichen b { font-size: 12.5px; color: #efe9dc; }
+.lu-abzeichen small { font-size: 11px; color: #a9a397; line-height: 1.3; }
 
 @media (max-width: 1000px) { .journey-raster { grid-template-columns: 1fr; } }
 @media (max-width: 760px) {
+  .abz-reihe { grid-template-columns: 1fr; }
+  .r-privat li { grid-template-columns: 28px 1fr auto; }
+  .r-privat-status { grid-column: 2 / -1; text-align: left; }
   .zs-inhalt .kacheln { grid-template-columns: repeat(2, 1fr); }
   .level-pfad { grid-template-columns: repeat(5, 1fr); }
   .zs-verlauf li { grid-template-columns: 80px 1fr auto; }

@@ -42,7 +42,7 @@
       <nav class="reiter" aria-label="Ansicht">
         <button data-ansicht="heute">Heute <kbd>H</kbd></button>
         <button data-ansicht="woche">Woche <kbd>W</kbd></button>
-        <button data-ansicht="ziele">My Journey <kbd>Z</kbd></button>
+        <button data-ansicht="ziele">Meine Reise <kbd>Z</kbd></button>
       </nav>
       <span class="platz"></span>
       <button id="laufend-pill" class="laufend-pill" hidden title="Fokus öffnen (F)">
@@ -142,7 +142,7 @@
     </main>
 
     <!-- ---------- Ansicht: Woche ---------- -->
-    <!-- ---------- Ansicht: My Journey (Zielbereich) ---------- -->
+    <!-- ---------- Ansicht: Meine Reise (Zielbereich) ---------- -->
     <main id="ansicht-ziele" class="ansicht journey" hidden></main>
 
     <main id="ansicht-woche" class="ansicht woche-ansicht" hidden>
@@ -462,9 +462,13 @@
         <label>Messwert (optional) <input id="zv-einheit" placeholder="z. B. km" autocomplete="off"></label>
         <label>Lebensbereich <select id="zv-bereich"></select></label>
         <div class="feld">
-          <span class="feld-label">Skills</span>
+          <span class="feld-label">Fähigkeiten, die dieses Ziel stärkt</span>
           <div id="zv-skills" class="skill-wahl-liste"></div>
           <small id="zv-skills-hinweis" class="leise"></small>
+        </div>
+        <div class="feld">
+          <span class="feld-label">Symbol</span>
+          <div id="zv-symbole" class="symbol-wahl-liste"></div>
         </div>
         <label>Warum ist dir das wichtig? (optional) <input id="zv-warum" placeholder="z. B. Mehr Energie im Alltag" autocomplete="off"></label>
       </div>

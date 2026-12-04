@@ -33,9 +33,10 @@ supabase/05_design_meetings.sql Design, Meeting-Notizen, einklappbare Post-its (
 supabase/06_kopfzeile.sql       Knopfwechsel Mittagspause → Feierabend (danach einmalig ausführen)
 supabase/07_prio.sql            Prio-Stern (danach einmalig ausführen)
 supabase/08_zieldatum.sql       Zieldatum + Erinnerung (danach einmalig ausführen)
-supabase/09_zielbereich.sql     My Journey: Lebensbereiche, Level, Skills, Abzeichen (danach einmalig ausführen)
-js/journey.js         Level-, Skill- und Abzeichen-Berechnung + Symbole
-js/zielbereich.js     My Journey: Mindmap, Ziel-Seite, Level-up
+supabase/09_zielbereich.sql     Meine Reise: Lebensbereiche, Level, Fähigkeiten, Abzeichen (danach einmalig ausführen)
+supabase/10_journey_fix.sql     FIX Speichern von Zielen + Punkte je Aktivität + Ziel-Symbol (danach einmalig ausführen)
+js/journey.js         Level-, Punkte-, Abzeichen- und Klassen-Berechnung + Symbole
+js/zielbereich.js     Meine Reise: Mindmap, Charakter, Abzeichen, Charakterbuch, Ziel-Seite, Level-up
 js/faellig.js         Zieldatum, „Bald fällig“, Erinnerungen
 ROADMAP.md                     Bereiche, Stand und nächste Schritte
 js/meeting.js         Meeting-Seite (Notizen vor/während/nach, Aufgaben daraus)
@@ -49,7 +50,7 @@ fonts/                Space Grotesk (SIL Open Font License) für die Wortmarke
 ## Einrichtung (einmalig)
 
 1. **Datenbank:** Supabase → *SQL Editor* → *New query* → Inhalt von `supabase/01_schema.sql` einfügen → *Run*.
-   Danach genauso mit `02_pausen_ziele.sql`, `03_woche.sql`, `04_morgen_postits.sql`, `05_design_meetings.sql`, `06_kopfzeile.sql`, `07_prio.sql`, `08_zieldatum.sql` und `09_zielbereich.sql` (Reihenfolge einhalten).
+   Danach genauso mit `02_pausen_ziele.sql`, `03_woche.sql`, `04_morgen_postits.sql`, `05_design_meetings.sql`, `06_kopfzeile.sql`, `07_prio.sql`, `08_zieldatum.sql`, `09_zielbereich.sql` und `10_journey_fix.sql` (Reihenfolge einhalten).
 2. **Eigenen Nutzer anlegen:** *Authentication* → *Users* → *Add user* → *Create new user* → E-Mail eintragen, Passwort beliebig, Haken bei *Auto Confirm User*.
 3. **Registrierung abschalten:** *Authentication* → *Sign In / Providers* → *Allow new users to sign up* **aus**.
 4. **Weiterleitung für den Anmeldelink:** *Authentication* → *URL Configuration*
@@ -63,7 +64,7 @@ fonts/                Space Grotesk (SIL Open Font License) für die Wortmarke
 |---|---|
 | `H` | Heute |
 | `W` | Woche |
-| `Z` | My Journey (Ziele) |
+| `Z` | Meine Reise (Ziele) |
 | `N` | neue Aufgabe (in „Heute“: Schnelleingabe; `Enter` unten, `Shift+Enter` oben) |
 | `T` | neuer Termin |
 | `F` | Fokus auf laufenden Timer |
