@@ -50,7 +50,7 @@ export function zieleKarte() {
     el('button', {
       type: 'button', class: 'reise-link', title: 'Zu Meine Reise (Z)', 'aria-label': 'Zu Meine Reise',
       onclick: () => document.dispatchEvent(new Event('dl:journey')),
-    }, html(symbol('kompass')), el('span', {}, 'Meine Reise')));
+    }, html(symbol('reise')), el('span', {}, 'Meine Reise')));
 
   if (!alle.length) {
     return el('section', { class: 'ziele-karte' }, kopf,

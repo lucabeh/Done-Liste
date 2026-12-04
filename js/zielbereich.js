@@ -7,9 +7,10 @@ import {
   LEVEL, FAEHIGKEITEN, ABZEICHEN, KLASSEN, HYBRIDE, SYMBOL, RAENGE, faehigkeit, symbol, istGewohnheit, klasse,
   zielStatus, skillPunkte, skillStaerke, abzeichenStand, charakterStand, letzteAktivitaet, punkteFuerEintrag,
   skillStufe, rangName, zielSymbol, farbeFuer, staerkeText, ENTHUELLUNG_TAGE, SCHONFRIST_TAGE,
-  bereichSymbol, vorlagenFuerBereich,
+  bereichSymbol, vorlagenFuerBereich, bereichVorlage, emblemName, BAEUME, baumVon,
 } from './journey.js';
 import { text } from './texte.js';
+import { baumAnsicht, baumZaehler, gewaehlterBaum, waehleBaum } from './baeume.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const zahl = (n) => String(Math.round(n * 10) / 10).replace('.', ',');
@@ -71,6 +72,15 @@ function emblem(sym, { farbe = null, klasse: k = '', gesperrt = false, titel = n
   }, html(symbol(gesperrt ? 'schloss' : sym)));
 }
 
+/** Farbiges Emblem (Bilddatei, passend zu Hell/Dunkel); anim = spielt beim Erscheinen einmal ab */
+const designOrdner = () => (document.documentElement.dataset.design === 'hell' ? 'light' : 'dark');
+function emblemBild(name, { anim = false, klasse: k = '', alt = '', design = designOrdner() } = {}) {
+  const statisch = `assets/embleme/${design}/${name}.svg`;
+  const img = el('img', { class: `emblem-bild ${k}`, src: anim ? `assets/embleme/${design}/anim/${name}.svg` : statisch, alt, decoding: 'async' });
+  if (anim) img.addEventListener('error', () => { img.src = statisch; }, { once: true });
+  return img;
+}
+
 // ---------------------------------------------------------------------
 // Ansicht „Meine Reise“
 // ---------------------------------------------------------------------
@@ -89,6 +99,7 @@ export async function renderZielbereich() {
   box.replaceChildren(...[
     el('div', { class: 'journey-kopf' },
       el('div', {},
+        el('button', { type: 'button', class: 'leise-btn nur-handy reise-zurueck', onclick: () => ereignis('dl:heute') }, '‹ Heute'),
         el('h1', {}, 'Meine Reise'),
         el('p', { class: 'leise' }, 'Alles, was dich weiterbringt.')),
       el('div', { class: 'journey-aktionen' },
@@ -107,9 +118,8 @@ export async function renderZielbereich() {
         auswahl ? auswahlPanel(ziele.find((z) => z.id === auswahl), j.status.get(auswahl)) : null),
       el('div', { class: 'journey-seite' }, charakterKarte(j), faehigkeitenKarte(j)))
       : leerZustand(),
-    ziele.length ? faehigkeitenBaum(j) : null,
+    baeumeKarte(j),
     meilensteine(j),
-    abzeichenKarte(j),
     charakterbuch(j),
     el('p', { class: 'journey-claim' }, el('span', {}, 'Plane nicht nur deine Tage.'), el('b', {}, 'Werde, wer du sein willst.')),
   ].filter(Boolean));
@@ -266,11 +276,10 @@ function mindmap(j) {
     svgEl('circle', { class: 'mm-ich-glanz', r: 70 }),
     svgEl('circle', { class: 'mm-ich-kreis', r: 54 }),
     kl ? svgEl('path', { class: 'mm-ich-hex', d: 'M0,-34 L29,-17 L29,17 L0,34 L-29,17 L-29,-17 Z', transform: 'translate(0,-6) scale(.78)' }) : null,
-    kl ? svgEl('g', { class: 'mm-sym mm-ich-sym', transform: 'translate(-12,-18)' }) : svgEl('circle', { class: 'mm-ich-figur', cy: -16, r: 9 }),
-    kl ? null : svgEl('path', { class: 'mm-ich-figur', d: 'M-16,9 C-16,-3 16,-3 16,9 Z' }),
+    svgEl('g', { class: 'mm-sym mm-ich-sym', transform: 'translate(-12,-18)' }),
     svgEl('text', { 'text-anchor': 'middle', y: 30, class: 'mm-ich-text' }, (name || 'Du').toUpperCase().slice(0, 14)),
     kl ? svgEl('text', { 'text-anchor': 'middle', y: 76, class: 'mm-ich-klasse' }, kl.name) : null);
-  if (kl) ich.querySelector('.mm-ich-sym').innerHTML = SYMBOL[kl.sym];
+  ich.querySelector('.mm-ich-sym').innerHTML = (kl ? SYMBOL[kl.sym] : null) ?? SYMBOL.person;
 
   const welt = svgEl('g', { class: 'mm-welt' },
     svgEl('rect', { x: vb.x - 4000, y: vb.y - 4000, width: vb.w + 8000, height: vb.h + 8000, fill: 'url(#mm-raster)', class: 'mm-grund' }),
@@ -436,7 +445,7 @@ function charakterKarte(j) {
     kl
       ? el('div', { class: 'klasse-block', style: `--hex:${kl.farbe}` },
         el('button', { type: 'button', class: 'klasse-emblem', title: 'Mehr über deine Klasse', onclick: () => zeigeKlasse(kl) },
-          emblem(kl.sym ?? klasse(kl.paar?.[0])?.sym, { farbe: kl.farbe, klasse: 'gross' })),
+          emblemBild(emblemName.klasse(kl.key), { klasse: 'klasse-bild', alt: kl.name })),
         el('div', {},
           el('p', { class: 'ueberzeile' }, 'Klasse'),
           el('h3', { class: 'klasse-name' }, kl.name),
@@ -531,7 +540,9 @@ function faehigkeitenKarte(j) {
       const d = Math.min(s.wert, zuletzt[f.key] || 0);
       const rang = s.ep ? rangName(s.wert) : 'Unentdeckt';
       return el('li', {
-        class: s.ep ? '' : 'ohne-punkte',
+        class: `klickbar${s.ep ? '' : ' ohne-punkte'}`, tabindex: '0', role: 'button',
+        onclick: () => zeigeFaehigkeit(f),
+        onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); zeigeFaehigkeit(f); } },
         title: `${f.name}: Stärke ${ganz(s.wert)} von 100 · ${rang}${s.best > s.wert + 0.5 ? ` · Bestwert ${ganz(s.best)}` : ''} · ${s.ep} EP\n${f.beispiele}`,
       },
         emblem(f.key, { klasse: `mini stufe-${skillStufe(s.wert)}` }),
@@ -553,45 +564,32 @@ function faehigkeitenKarte(j) {
         el('li', {}, 'Erfahrungspunkte (EP) zählen alles, was du je gemacht hast – sie gehen nie verloren.'))));
 }
 
-// ---------- Fähigkeitenbaum: Ränge bauen aufeinander auf, Fähigkeiten formen Klassen; dazu die Chronik ----------
-function faehigkeitenBaum(j) {
-  const je = j.staerke.je;
-  const c = j.charakter;
-  const eigene = new Set(gewohnheiten().flatMap((z) => z.faehigkeiten || []));
-  const aktiv = FAEHIGKEITEN.filter((f) => eigene.has(f.key) || je[f.key].ep > 0).sort((a, b) => je[b.key].best - je[a.key].best);
-  const weitere = FAEHIGKEITEN.filter((f) => !aktiv.includes(f));
-  const zeile = (f) => {
-    const s = je[f.key];
-    const klassen = KLASSEN.filter((k) => k.skills.includes(f.key));
-    return el('li', { class: 'baum-zeile' },
-      el('div', { class: 'baum-kopf' },
-        emblem(f.key, { klasse: `mini stufe-${skillStufe(s.wert)}` }),
-        el('div', {}, el('b', {}, f.name), el('small', { class: 'leise' }, s.ep ? `${rangName(s.wert)} · ${ganz(s.wert)}` : 'Noch nicht begonnen'))),
-      el('div', {
-        class: 'baum-spur', role: 'img',
-        'aria-label': `${f.name}: Stärke ${ganz(s.wert)} von 100, Bestwert ${ganz(s.best)}. Erreichte Ränge: ${s.raenge.map((r) => RAENGE[r.nr - 1].name).join(', ') || 'keine'}`,
-      },
-        el('i', { class: 'baum-best', style: `width:${s.best}%` }),
-        el('i', { class: 'baum-fuell', style: `width:${s.wert}%` }),
-        RAENGE.map((r) => {
-          const da = s.raenge.find((x) => x.nr === r.nr);
-          return el('span', {
-            class: `baum-knoten${da ? ' erreicht' : ''}`, style: `left:${r.ab}%`,
-            title: da ? `${r.name} – erreicht am ${langDatum(ausIso(da.datum))} durch ${da.ziel}` : `${r.name} – ab Stärke ${r.ab}`,
-          }, el('i', {}), el('b', {}, r.name), el('small', {}, da ? kurzIso(da.datum) : String(r.ab)));
-        })),
-      el('div', { class: 'baum-klassen', title: 'Diese Klassen bauen auf der Fähigkeit auf' },
-        klassen.map((k) => el('button', { type: 'button', class: 'baum-klasse', onclick: () => zeigeKlasse(k), 'aria-label': k.name },
-          emblem(k.sym, { farbe: c.entdeckt.has(k.key) || c.aktuell?.key === k.key ? k.farbe : null, klasse: `mikro${c.aktuell?.key === k.key ? ' aktuell' : ''}`, titel: k.name })))));
+// ---------- Die drei Bäume: Fähigkeiten + Abzeichen als Skilltree, darunter die Chronik ----------
+function baeumeKarte(j) {
+  const aktiv = gewaehlterBaum(j);
+  const klick = (k) => {
+    if (k.art === 'kopf') zeigeFaehigkeit(faehigkeit(k.skill));
+    else if (k.art === 'abzeichen-rang' || k.art === 'zweig') zeigeAbzeichen(k.abzeichen);
+    else if (k.art === 'rang') zeigeRang(faehigkeit(k.skill), k.rang);
   };
-  return el('section', { class: 'journey-karte baum' },
+  return el('section', { class: 'journey-karte baeume' },
     el('div', { class: 'karte-kopf' },
-      el('div', {}, el('h2', {}, 'Fähigkeitenbaum'),
-        el('p', { class: 'leise klein-text' }, 'Jeder Rang baut auf dem vorherigen auf. Rechts: die Klassen, die auf der Fähigkeit aufbauen.'))),
-    el('ul', { class: 'baum-liste' }, aktiv.map(zeile)),
-    weitere.length ? el('details', { class: 'abz-weitere' },
-      el('summary', {}, `Weitere Fähigkeiten (${weitere.length})`),
-      el('ul', { class: 'baum-liste' }, weitere.map(zeile))) : null,
+      el('div', {}, el('h2', {}, 'Deine Bäume'),
+        el('p', { class: 'leise klein-text' }, 'Jede Fähigkeit ist ein Ast: Ränge bauen von oben nach unten aufeinander auf, Bronze, Silber und Gold sind ihre Abzeichen. Seitlich wachsen Zweige mit weiteren Abzeichen.'))),
+    el('div', { class: 'baum-tabs', role: 'tablist' }, BAEUME.map((b) => {
+      const z = baumZaehler(b, j);
+      return el('button', {
+        type: 'button', role: 'tab', class: `baum-tab${b === aktiv ? ' aktiv' : ''}`, style: `--baum:${b.farbe}`,
+        'aria-selected': String(b === aktiv), onclick: () => { waehleBaum(b.key); renderZielbereich(); },
+      }, el('span', { class: 'hex mini' }, html(symbol(b.sym))),
+        el('span', { class: 'baum-tab-text' }, el('b', {}, b.name), el('small', {}, b.untertitel)),
+        el('span', { class: 'baum-tab-zahl' }, `${z.da}/${z.alle}`));
+    })),
+    baumAnsicht(aktiv, j, { beiKlick: klick }),
+    el('p', { class: 'tb-legende leise klein-text' },
+      el('span', { class: 'tb-leg baut' }), 'baut darauf auf ',
+      el('span', { class: 'tb-leg thema' }), 'gehört thematisch dazu ',
+      el('span', { class: 'tb-leg bereit' }), 'als Nächstes erreichbar'),
     chronik(j));
 }
 
@@ -651,50 +649,6 @@ function meilensteine(j) {
 const reihe = (a) => a.skill ? `skill-${a.skill}` : a.einheit === 'km' ? 'km' : a.einheit === 'h' ? 'h'
   : ['on-fire', 'steady-soul', 'deep-roots'].includes(a.key) ? 'wochen' : ['full-circle', 'timeless'].includes(a.key) ? 'jahre' : a.key;
 
-// ---------- Abzeichen: erreicht = Emblem, gesperrt = Schloss + was noch fehlt ----------
-function abzeichenKachel(a, s, gespeichert) {
-  const am = gespeichert.get(a.key);
-  const knopf = (...inhalt) => el('button', { type: 'button', class: 'abz-knopf', onclick: () => zeigeAbzeichen(a) }, ...inhalt);
-  if (s.da) {
-    return el('li', { class: `erreicht${a.stufe ? ` stufe-${a.stufe}` : ''}`, title: am ? `Freigeschaltet am ${kurzDatum(new Date(am))}` : a.text },
-      knopf(emblem(a.sym, { klasse: `abz${a.stufe ? ` stufe-${a.stufe}` : ''}` }),
-        el('b', {}, a.name),
-        el('small', {}, a.text)));
-  }
-  return el('li', { class: 'gesperrt', title: `Noch gesperrt · ${a.text}` },
-    knopf(emblem(a.sym, { gesperrt: true, klasse: 'abz' }),
-      el('b', {}, 'Gesperrt'),
-      el('small', {}, a.text),
-      el('span', { class: 'skill-balken klein' }, el('i', { style: `width:${s.anteil * 100}%` })),
-      el('small', { class: 'leise' }, `${zahl(s.ist)} / ${zahl(s.soll)}`)));
-}
-
-function abzeichenKarte(j) {
-  const gespeichert = new Map(j.abzeichen.map((a) => [a.schluessel, a.erreicht_am]));
-  const stand = j.abzeichenStand;
-  const erreicht = [...stand.values()].filter((x) => x.da).length;
-  const gruppen = ['Beständigkeit', 'Persönliche Entwicklung', 'Strecke & Zeit'];
-  const { punkte } = j.skills;
-  const je = j.staerke.je;
-  const eigeneSkills = new Set(gewohnheiten().flatMap((z) => z.faehigkeiten || []));
-  const skillReihe = (f) => el('li', { class: 'abz-reihe' },
-    el('span', { class: 'abz-reihe-name' }, html(symbol(f.key)), f.name, el('small', { class: 'leise' }, ` Bestwert ${ganz(je[f.key].best)}`)),
-    el('ul', { class: 'abzeichen-raster drei' }, ABZEICHEN.filter((a) => a.skill === f.key).map((a) => abzeichenKachel(a, stand.get(a.key), gespeichert))));
-  const aktiv = FAEHIGKEITEN.filter((f) => eigeneSkills.has(f.key) || punkte[f.key] > 0).sort((a, b) => je[b.key].best - je[a.key].best);
-  const weitere = FAEHIGKEITEN.filter((f) => !aktiv.includes(f));
-  return el('section', { class: 'journey-karte abzeichen' },
-    el('div', { class: 'karte-kopf' }, el('h2', {}, 'Abzeichen'), el('span', { class: 'leise' }, `${erreicht} von ${ABZEICHEN.length} freigeschaltet`)),
-    gruppen.map((g) => el('div', { class: 'abzeichen-gruppe' },
-      el('h3', { class: 'abschnitt' }, g),
-      el('ul', { class: 'abzeichen-raster' }, ABZEICHEN.filter((a) => a.gruppe === g).map((a) => abzeichenKachel(a, stand.get(a.key), gespeichert))))),
-    el('div', { class: 'abzeichen-gruppe' },
-      el('h3', { class: 'abschnitt' }, 'Fähigkeiten'),
-      aktiv.length ? el('ul', { class: 'abz-reihen' }, aktiv.map(skillReihe)) : el('p', { class: 'leise klein-text' }, 'Ordne deinen Zielen Fähigkeiten zu – jede hat eigene Abzeichen.'),
-      weitere.length ? el('details', { class: 'abz-weitere' },
-        el('summary', {}, `Weitere Fähigkeiten (${weitere.length})`),
-        el('ul', { class: 'abz-reihen' }, weitere.map(skillReihe))) : null));
-}
-
 // ---------- Charakterbuch: alle entdeckten und noch unbekannten Klassen ----------
 function charakterbuch(j) {
   const c = j.charakter;
@@ -704,9 +658,7 @@ function charakterbuch(j) {
     const da = c.entdeckt.has(k.key);
     const istHybrid = !KLASSEN.includes(k);
     const aktuell = c.aktuell?.key === k.key;
-    const embleme = istHybrid && k.paar
-      ? el('span', { class: 'hex-paar' }, k.paar.map((p) => emblem(klasse(p).sym, { farbe: da ? klasse(p).farbe : null, klasse: 'klein', gesperrt: false })))
-      : emblem(k.sym, { farbe: da ? k.farbe : null, klasse: 'mittel' });
+    const embleme = emblemBild(emblemName.klasse(k.key), { klasse: 'buch-bild' });
     const knopf = (...inhalt) => el('button', { type: 'button', class: 'abz-knopf', onclick: () => zeigeKlasse(k) }, ...inhalt);
     if (!da) {
       return el('li', { class: 'gesperrt', title: istHybrid ? k.hinweis : k.thema },
@@ -758,8 +710,9 @@ export function zeigeAbzeichen(a) {
   const s = j.abzeichenStand.get(a.key);
   const am = j.abzeichen.find((x) => x.schluessel === a.key)?.erreicht_am;
   zeigeDetail({
-    emblemEl: emblem(a.sym, { gesperrt: !s.da, klasse: `gross abz${a.stufe ? ` stufe-${a.stufe}` : ''}` }),
-    ueber: `${s.da ? 'Abzeichen' : 'Noch gesperrt'} · ${a.gruppe}`,
+    emblemEl: s.da ? emblemBild(emblemName.abzeichen(a), { anim: true, klasse: 'detail-emblem' })
+      : emblem(a.sym, { gesperrt: true, klasse: 'gross abz' }),
+    ueber: `${s.da ? 'Abzeichen' : 'Noch gesperrt'} · ${a.skill ? `Baum ${baumVon(a.skill)?.name}` : a.gruppe}`,
     titel: a.name,
     unter: a.text,
     inhalt: [
@@ -783,7 +736,8 @@ export function zeigeKlasse(k) {
   zeigeDetail({
     farbe: da ? farbe : null,
     emblemEl: geheim ? el('span', { class: 'hex gross unbekannt' }, el('span', {}, '?'))
-      : emblem(k.sym ?? klasse(k.paar[0]).sym, { farbe: da ? farbe : null, klasse: 'gross' }),
+      : da ? emblemBild(emblemName.klasse(k.key), { anim: true, klasse: 'detail-emblem' })
+        : emblem(k.sym, { klasse: 'gross' }),
     ueber: c.aktuell?.key === k.key ? 'Deine Klasse' : hybrid ? (da ? 'Seltene Klasse · entdeckt' : 'Geheime Klasse') : (da ? 'Charakterklasse · entdeckt' : 'Charakterklasse · noch nicht entdeckt'),
     titel: geheim ? 'Geheime Klasse' : k.name,
     unter: geheim ? `„${k.hinweis}“` : (k.thema ?? k.text),
@@ -794,6 +748,67 @@ export function zeigeKlasse(k) {
       k.skills ? el('ul', { class: 'staerken' }, k.skills.map((s) => el('li', {},
         el('span', {}, faehigkeit(s).name), el('span', { class: 'skill-balken' }, el('i', { style: `width:${je[s].wert}%` })), el('b', {}, ganz(je[s].wert))))) : null,
       k.paar ? el('p', { class: 'leise klein-text' }, `Verbindet ${k.paar.map((p) => klasse(p).name).join(' und ')}.`) : null,
+    ],
+  });
+}
+
+/** Fähigkeit: Text, aktuelle Stärke und wann welcher Rang durch welches Ziel erreicht wurde */
+export function zeigeFaehigkeit(f) {
+  const s = zustand.journey.staerke.je[f.key];
+  const baum = baumVon(f.key);
+  zeigeDetail({
+    farbe: baum?.farbe,
+    emblemEl: emblemBild(emblemName.faehigkeit(f.key), { klasse: `detail-emblem${s.ep ? '' : ' blass'}` }),
+    ueber: `Fähigkeit · Baum ${baum?.name ?? ''}`,
+    titel: f.name,
+    unter: f.beispiele,
+    inhalt: [
+      ...textBlock(text(`faehigkeit:${f.key}`)),
+      el('div', { class: 'kacheln drei detail-kacheln' },
+        el('div', { class: 'kachel' }, el('b', {}, ganz(s.wert)), el('span', {}, 'Stärke')),
+        el('div', { class: 'kachel' }, el('b', {}, s.ep ? rangName(s.wert) : '–'), el('span', {}, 'Rang')),
+        el('div', { class: 'kachel' }, el('b', {}, String(s.ep)), el('span', {}, 'Erfahrung (EP)'))),
+      s.raenge.length ? el('ol', { class: 'detail-raenge' }, s.raenge.map((r) => el('li', {},
+        el('b', {}, RAENGE[r.nr - 1].name), el('span', { class: 'leise' }, ` · ${kurzIso(r.datum)} durch ${r.ziel}`))))
+        : el('p', { class: 'leise klein-text' }, 'Noch nicht begonnen – ordne die Fähigkeit einem Ziel zu.'),
+    ],
+  });
+}
+
+/** Rang einer Fähigkeit (Anfänger … Legende) */
+export function zeigeRang(f, nr) {
+  const r = RAENGE[nr - 1];
+  const s = zustand.journey.staerke.je[f.key];
+  const da = s.raenge.find((x) => x.nr === nr);
+  zeigeDetail({
+    farbe: baumVon(f.key)?.farbe,
+    emblemEl: da || s.best >= r.ab ? emblemBild(emblemName.rang(nr), { anim: true, klasse: 'detail-emblem' }) : emblem(f.key, { gesperrt: true, klasse: 'gross' }),
+    ueber: `${f.name} · Rang ${nr} von ${RAENGE.length}`,
+    titel: r.name,
+    unter: `ab Stärke ${r.ab}`,
+    inhalt: [
+      ...textBlock(text(`rang:${nr}`)),
+      da ? el('p', { class: 'leise klein-text' }, `Erreicht am ${langDatum(ausIso(da.datum))} durch ${da.ziel}`)
+        : el('div', { class: 'detail-fortschritt' },
+          el('span', { class: 'skill-balken' }, el('i', { style: `width:${Math.min(1, s.best / r.ab) * 100}%` })),
+          el('p', { class: 'leise klein-text' }, `Bestwert ${ganz(s.best)} von ${r.ab}`)),
+    ],
+  });
+}
+
+/** Level eines Ziels (Der Funke … Die Essenz) */
+function zeigeLevel(l, z, s) {
+  const da = l.nr <= s.level;
+  const am = s.levelAm?.[l.nr];
+  zeigeDetail({
+    farbe: farbeVon(z),
+    emblemEl: da ? emblemBild(emblemName.level(l.nr), { anim: true, klasse: 'detail-emblem' }) : emblem(l.sym, { gesperrt: true, klasse: 'gross' }),
+    ueber: `${z.name} · Level ${l.nr}`,
+    titel: l.de,
+    unter: l.text,
+    inhalt: [
+      ...textBlock(text(`level:${l.nr}`)),
+      el('p', { class: 'leise klein-text' }, da ? (am ? `Erreicht am ${langDatum(ausIso(am))}` : 'Erreicht') : `Bedingung: ${l.bedingung}`),
     ],
   });
 }
@@ -876,8 +891,10 @@ export function renderZielSeite() {
       el('h3', { class: 'abschnitt' }, 'Deine Level'),
       el('ol', { class: 'level-pfad' }, LEVEL.map((l) => el('li', {
         class: l.nr < s.level ? 'erreicht' : l.nr === s.level ? 'aktuell' : l.nr === s.level + 1 ? 'offen naechstes' : 'offen',
+      }, el('button', {
+        type: 'button', class: 'pfad-knopf', onclick: () => zeigeLevel(l, z, s),
         title: l.nr <= s.level ? `Level ${l.nr} · ${l.de}` : `Gesperrt · ${l.bedingung}`,
-      }, emblem(l.nr <= s.level ? l.sym : 'schloss', { klasse: 'pfad' }), el('span', {}, String(l.nr))))),
+      }, emblem(l.nr <= s.level ? l.sym : 'schloss', { klasse: 'pfad' }), el('span', {}, String(l.nr)))))),
       s.naechstes ? el('p', { class: 'pfad-naechstes' },
         html(symbol('schloss')),
         el('span', {}, `Level ${s.naechstes.nr} · ${s.naechstes.de} – ${s.naechstes.bedingung}`,
@@ -961,6 +978,7 @@ function renderBereichSeite(b) {
     el('div', { class: 'zs-level bs-kopf' },
       emblem(bereichSymbol(b), { farbe, klasse: 'gross' }),
       el('h1', {}, b.name),
+      text(`bereich:${bereichVorlage(b.name)?.name}`) ? el('p', { class: 'bs-text' }, text(`bereich:${bereichVorlage(b.name).name}`).beschreibung) : null,
       el('p', { class: 'leise' }, zs.length ? `${zs.length} ${zs.length === 1 ? 'Ziel' : 'Ziele'} · Gesamtlevel ${gesamtLevel}` : 'Noch keine Ziele in diesem Lebensbereich.')),
     el('div', { class: 'kacheln' },
       el('div', { class: 'kachel' }, el('b', {}, String(zs.length)), el('span', {}, 'Ziele')),
@@ -1128,10 +1146,11 @@ function zeigeNaechstes() {
     const je = zustand.journey?.staerke.je ?? {};
     karte.replaceChildren(...[
       el('p', { class: 'lu-ueber' }, 'NEUER MEILENSTEIN'),
-      el('div', { class: 'lu-emblem' }, el('span', { class: 'lu-funken', 'aria-hidden': 'true' }, '+  +  +'), html(symbol(l.sym))),
+      emblemBild(emblemName.level(l.nr), { anim: true, design: 'dark', klasse: 'lu-bild', alt: l.de }),
       el('p', { class: 'lu-ueber' }, `LEVEL ${l.nr} ERREICHT`),
       el('h2', {}, l.de),
       el('p', { class: 'lu-text' }, l.text),
+      text(`level:${l.nr}`)?.zitat ? el('p', { class: 'lu-de lu-motto' }, text(`level:${l.nr}`).zitat) : null,
       el('hr'),
       el('p', { class: 'lu-ziel' }, `${x.z.name} · ${l.nr === 1 ? 'erste Aktivität'
         : `${zahl(x.s.erfolgreicheWochen)} erfolgreiche ${x.s.erfolgreicheWochen === 1 ? 'Woche' : 'Wochen'}`}`),
@@ -1147,7 +1166,7 @@ function zeigeNaechstes() {
     knopf.textContent = 'Weiter entdecken';
     karte.replaceChildren(...[
       el('p', { class: 'lu-ueber' }, sp.stufe === 14 ? `TAG ${x.c.tage} · DEINE STÄRKEN ZEIGEN SICH` : `TAG ${x.c.tage} · ERSTE SPUREN`),
-      el('div', { class: 'lu-emblem klasse' }, html(symbol(sp.stufe === 14 ? k.sym : 'kompass'))),
+      emblemBild(emblemName.entdeckung(sp.stufe), { anim: true, design: 'dark', klasse: 'lu-bild' }),
       el('h2', {}, sp.stufe === 14 ? k.name : 'Deine Reise nimmt Gestalt an'),
       el('p', { class: 'lu-text' }, sp.stufe === 14
         ? `Vorläufige Tendenz: ${k.thema}. Bis zur Enthüllung kann sich noch alles ändern.`
@@ -1166,7 +1185,7 @@ function zeigeNaechstes() {
     knopf.textContent = 'Meinen Charakter annehmen';
     karte.replaceChildren(...[
       el('p', { class: 'lu-ueber' }, 'DEINE REISE HAT ENTHÜLLT'),
-      el('div', { class: 'lu-emblem klasse' }, el('span', { class: 'lu-funken', 'aria-hidden': 'true' }, '+  +  +'), html(symbol(k.sym ?? klasse(k.paar[0]).sym))),
+      emblemBild(emblemName.klasse(k.key), { anim: true, design: 'dark', klasse: 'lu-bild gross', alt: k.name }),
       el('p', { class: 'lu-ueber' }, hybrid ? 'SELTENE KLASSE ENTDECKT' : 'CHARAKTERKLASSE FREIGESCHALTET'),
       el('h2', {}, k.name),
       k.motto ? el('p', { class: 'lu-de lu-motto' }, k.motto) : null,
@@ -1186,9 +1205,10 @@ function zeigeNaechstes() {
     karte.replaceChildren(...(liste.length === 1
       ? [
         el('p', { class: 'lu-ueber' }, 'ABZEICHEN FREIGESCHALTET'),
-        el('div', { class: 'lu-emblem' }, html(symbol(liste[0].sym))),
+        emblemBild(emblemName.abzeichen(liste[0]), { anim: true, design: 'dark', klasse: 'lu-bild', alt: liste[0].name }),
         el('h2', {}, liste[0].name),
         el('p', { class: 'lu-text' }, liste[0].text),
+        text(`abzeichen:${liste[0].key}`)?.zitat ? el('p', { class: 'lu-de lu-motto' }, text(`abzeichen:${liste[0].key}`).zitat) : null,
       ]
       : [
         el('p', { class: 'lu-ueber' }, `${liste.length} NEUE ABZEICHEN`),

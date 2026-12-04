@@ -1028,7 +1028,7 @@ body:has(.wird-gezogen) .prio-block.leer .aufgabenliste {
 .mm-ich.mit-klasse .mm-ich-glanz { fill: var(--farbe); opacity: .16; }
 .mm-ich.mit-klasse .mm-ich-kreis { stroke: var(--farbe); }
 .mm-ich-hex { fill: color-mix(in srgb, var(--farbe) 20%, var(--flaeche)); stroke: var(--farbe); stroke-width: 1.6; }
-.mm-ich-figur { fill: var(--text-2); }
+.mm-ich:not(.mit-klasse) .mm-ich-sym { color: var(--text-2); }
 .mm-ich-text { font-size: 9.5px; letter-spacing: .14em; fill: var(--leise); font-weight: 600; }
 .mm-bereich-glanz { fill: var(--farbe); opacity: .07; }
 .mm-bereich-kreis { fill: color-mix(in srgb, var(--farbe) 15%, var(--flaeche)); stroke: var(--farbe); stroke-width: 1.5; }
@@ -1358,8 +1358,11 @@ button.leiste-bereich:hover { background: color-mix(in srgb, var(--farbe) 12%, t
   .ansicht { padding: 20px 20px 40px; }
 }
 
+.nur-handy { display: none !important; }
 @media (max-width: 760px) {
   .nur-desktop, .reiter { display: none !important; }
+  .nur-handy { display: revert !important; }
+  .reise-zurueck { margin: 0 0 6px -6px; padding: 4px 8px; }
   .kopf { padding: 10px 16px; gap: 10px; }
   .marke span:last-child { display: none; }
   .laufend-pill { max-width: calc(100vw - 150px); min-width: 0; }
@@ -1456,28 +1459,79 @@ button.leiste-bereich:hover { background: color-mix(in srgb, var(--farbe) 12%, t
 .detail .staerken { width: 100%; text-align: left; margin-top: 8px; }
 .detail .dialog-knoepfe { width: 100%; }
 
-/* Fähigkeitenbaum */
-.baum { margin-top: 20px; }
-.baum-liste { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 4px; }
-.baum-zeile { display: grid; grid-template-columns: 170px minmax(0, 1fr) auto; gap: 18px; align-items: center; padding: 10px 0 16px; border-top: 1px solid var(--rand); }
-.baum-kopf { display: flex; gap: 8px; align-items: center; min-width: 0; }
-.baum-kopf > div { display: grid; min-width: 0; }
-.baum-kopf b { font-size: 13.5px; }
-.baum-kopf small { font-size: 11.5px; }
-.baum-spur { position: relative; height: 6px; margin: 16px 10px 14px; border-radius: 3px; background: var(--flaeche-3); }
-.baum-best { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: color-mix(in srgb, var(--akzent) 30%, var(--flaeche-3)); }
-.baum-fuell { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: var(--akzent); }
-.baum-knoten { position: absolute; top: 50%; transform: translate(-50%, -50%); display: grid; justify-items: center; }
-.baum-knoten i { width: 12px; height: 12px; border-radius: 50%; background: var(--flaeche); border: 2px solid var(--rand-hell); }
-.baum-knoten.erreicht i { background: var(--akzent); border-color: var(--akzent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--akzent) 22%, transparent); }
-.baum-knoten b, .baum-knoten small { position: absolute; white-space: nowrap; font-size: 10.5px; line-height: 1; }
-.baum-knoten b { bottom: 17px; color: var(--leise); font-weight: 500; }
-.baum-knoten small { top: 17px; color: var(--leise); font-variant-numeric: tabular-nums; }
-.baum-knoten.erreicht b { color: var(--text); font-weight: 600; }
-.baum-knoten.erreicht small { color: var(--text-2); }
-.baum-klassen { display: flex; gap: 2px; }
-.baum-klasse { all: unset; cursor: pointer; border-radius: 4px; }
-.baum-klasse:focus-visible { outline: 2px solid var(--akzent); }
+/* Die drei Bäume (Skilltree) */
+.baeume { margin-top: 20px; }
+.baum-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 14px 0 6px; }
+.baum-tab { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; text-align: left; padding: 10px 12px;
+  border-radius: 12px; background: var(--flaeche-2); border: 1px solid transparent; color: var(--text-2); }
+.baum-tab .hex { --hex: var(--baum); }
+.baum-tab-text { display: grid; min-width: 0; }
+.baum-tab-text b { font-size: 14px; color: var(--text); }
+.baum-tab-text small { font-size: 11.5px; color: var(--leise); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.baum-tab-zahl { font-size: 12px; font-variant-numeric: tabular-nums; color: var(--leise); }
+.baum-tab.aktiv { border-color: var(--baum); background: color-mix(in srgb, var(--baum) 12%, var(--flaeche-2)); }
+.baum-tab.aktiv .baum-tab-zahl { color: var(--text); }
+.tb-scroll { overflow-x: auto; margin: 0 -4px; padding: 0 4px 4px; overscroll-behavior-x: contain; }
+.tb-flaeche { position: relative; margin: 0 auto; }
+.tb-linien { position: absolute; inset: 0; overflow: visible; }
+.tb-reihe { stroke: var(--rand); stroke-width: 1; stroke-dasharray: 2 5; }
+.tb-kante { fill: none; stroke: var(--rand-hell); stroke-width: 2; stroke-linejoin: round; }
+.tb-kante.thema { stroke-dasharray: 4 4; stroke-width: 1.5; }
+.tb-kante.halb { stroke: color-mix(in srgb, var(--baum) 45%, var(--rand-hell)); }
+.tb-kante.an { stroke: var(--baum); stroke-width: 2.5; }
+.tb-kante.thema.an { stroke-width: 1.8; }
+.tb-raenge span { position: absolute; left: 0; width: 70px; transform: translateY(-50%); display: grid; line-height: 1.15; }
+.tb-raenge b { font-size: 11.5px; font-weight: 600; color: var(--text-2); }
+.tb-raenge small { font-size: 10.5px; color: var(--leise); font-variant-numeric: tabular-nums; }
+.tb-knoten { all: unset; box-sizing: border-box; position: absolute; transform: translate(-50%, -50%); cursor: pointer; display: grid; justify-items: center; border-radius: 10px; }
+.tb-knoten:focus-visible { outline: 2px solid var(--akzent); outline-offset: 3px; }
+.tb-knoten .hex { --hex: var(--leise); width: 40px; height: 46px; transition: transform .15s ease; }
+.tb-knoten:hover .hex { transform: scale(1.08); }
+.tb-knoten:not(.da) .hex { opacity: .45; }
+.tb-knoten:not(.da) .hex::before { background: var(--flaeche-2); }
+.tb-knoten.da .hex { --hex: var(--baum); }
+.tb-knoten.da.stufe-1 .hex { --hex: #c08a5a; }
+.tb-knoten.da.stufe-2 .hex { --hex: #a9b6c6; }
+.tb-knoten.da.stufe-3 .hex { --hex: #e0b84f; }
+:root[data-design="hell"] .tb-knoten.da.stufe-1 .hex { --hex: #9a6a3c; }
+:root[data-design="hell"] .tb-knoten.da.stufe-2 .hex { --hex: #6f7c8c; }
+:root[data-design="hell"] .tb-knoten.da.stufe-3 .hex { --hex: #b08a22; }
+.tb-knoten.rang .hex { width: 30px; height: 34px; }
+.tb-knoten.wurzel .hex { --hex: var(--baum); width: 52px; height: 60px; }
+.tb-knoten.da .hex { box-shadow: none; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--hex) 35%, transparent)); }
+/* als Nächstes erreichbar: Fortschrittsring */
+.tb-knoten.bereit::before { content: ""; position: absolute; top: 50%; left: 50%; width: 54px; height: 54px; translate: -50% -50%; border-radius: 50%;
+  background: conic-gradient(var(--baum) calc(var(--p) * 1%), color-mix(in srgb, var(--baum) 14%, transparent) 0);
+  -webkit-mask: radial-gradient(circle, transparent 24px, #000 25px); mask: radial-gradient(circle, transparent 24px, #000 25px); }
+.tb-knoten.rang.bereit::before { width: 42px; height: 42px; -webkit-mask: radial-gradient(circle, transparent 18px, #000 19px); mask: radial-gradient(circle, transparent 18px, #000 19px); }
+.tb-knoten.bereit .hex { opacity: .8; }
+.tb-name { position: absolute; top: calc(100% + 3px); white-space: nowrap; font-size: 11px; font-weight: 600; color: var(--text-2); background: var(--flaeche); padding: 0 5px; border-radius: 4px; }
+.tb-knoten.kopf .tb-name { top: auto; bottom: calc(100% + 3px); }
+.tb-knoten.wurzel .tb-name { top: 50%; left: calc(100% + 8px); translate: 0 -50%; font-size: 14px; color: var(--text); }
+.tb-knoten.kopf:not(.da) .tb-name { color: var(--leise); font-weight: 500; }
+.tb-legende { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 8px 0 0; }
+.tb-leg { display: inline-block; width: 22px; height: 0; border-top: 2.5px solid var(--akzent); margin-left: 8px; }
+.tb-leg:first-child { margin-left: 0; }
+.tb-leg.thema { border-top: 1.5px dashed var(--akzent); }
+.tb-leg.bereit { width: 12px; height: 12px; border: 2.5px solid var(--akzent); border-radius: 50%; }
+
+/* farbige Embleme (Bilddateien) */
+.emblem-bild { display: block; aspect-ratio: 4 / 3; object-fit: contain; }
+.detail-emblem { width: 200px; margin: -14px 0 -10px; }
+.detail-emblem.blass { filter: grayscale(1); opacity: .55; }
+.klasse-bild { width: 120px; margin: -10px -12px -8px; }
+.buch-bild { width: 112px; margin: -8px 0 -6px; }
+.lu-bild { width: 230px; margin: -6px 0 -4px; }
+.lu-bild.gross { width: 270px; }
+.detail-kacheln { width: 100%; margin-top: 8px; }
+.detail-raenge { list-style: none; margin: 4px 0 0; padding: 0; width: 100%; text-align: left; display: grid; gap: 3px; font-size: 13px; }
+.detail-raenge li { padding: 5px 10px; border-radius: 8px; background: var(--flaeche-2); }
+.bs-text { margin: 6px auto 0; max-width: 560px; color: var(--text-2); line-height: 1.55; }
+.pfad-knopf { all: unset; box-sizing: border-box; display: grid; justify-items: center; gap: 4px; cursor: pointer; border-radius: 8px; padding: 2px; }
+.pfad-knopf:focus-visible { outline: 2px solid var(--akzent); }
+.skill-liste li.klickbar { cursor: pointer; border-radius: 8px; }
+.skill-liste li.klickbar:hover { background: var(--flaeche-2); }
+.skill-liste li.klickbar:focus-visible { outline: 2px solid var(--akzent); }
 .chronik { margin-top: 18px; border-top: 1px solid var(--rand); padding-top: 4px; }
 .chronik ol { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 2px; }
 .chronik li { display: grid; grid-template-columns: 54px 22px minmax(0, 1fr); gap: 10px; align-items: center; padding: 5px 0; font-size: 13px; }
@@ -1531,9 +1585,8 @@ button.leiste-bereich:hover { background: color-mix(in srgb, var(--farbe) 12%, t
 .zs-meta .chip-knopf .sym { width: 14px; height: 14px; color: var(--farbe); }
 
 @media (max-width: 760px) {
-  .baum-zeile { grid-template-columns: 1fr; gap: 6px; }
-  .baum-knoten b { display: none; }
-  .baum-spur { margin: 8px 10px 16px; }
   .leiste-bereich { min-width: 0; }
   .top-abzeichen ul { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .baum-tab { grid-template-columns: 1fr; justify-items: center; text-align: center; gap: 2px; padding: 8px 6px; }
+  .baum-tab .hex, .baum-tab-text small { display: none; }
 }

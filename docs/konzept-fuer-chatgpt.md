@@ -47,7 +47,12 @@ Jede Fähigkeit hat zwei Werte:
   40 Minuten im Jahr ≈ 95). Nach 14 Tagen Pause baut sie langsam ab, aber nie unter die Hälfte des
   Bestwerts; ein Comeback geht doppelt so schnell.
 Ränge nach Stärke: Anfänger (ab 1), Lehrling (20), Geübt (40), Erfahren (60), Meister (80), Legende (95).
-Der „Fähigkeitenbaum“ zeigt pro Fähigkeit, wann welcher Rang durch welches Ziel erreicht wurde.
+Fähigkeiten und Abzeichen stehen in DREI BÄUMEN (Skilltree wie in einem Spiel):
+ Körper (Sport & Bewegung): Ausdauer, Kraft, Balance, Disziplin
+ Geist (Lernen & Innehalten): Wissen, Fokus, Achtsamkeit, Selbstreflexion
+ Herz (Schaffen & Verbinden): Kreativität, Geschicklichkeit, Verbundenheit, Entdeckergeist
+Jede Fähigkeit ist ein Ast; die Ränge bauen von oben nach unten aufeinander auf. Seitlich wachsen Zweige
+mit den übrigen Abzeichen (z. B. Kilometer-Zweig an Ausdauer, Beständigkeits-Zweig an Disziplin).
 
 5) CHARAKTERKLASSEN (12)
 Die Klasse beschreibt, wofür jemand seine Zeit einsetzt – nicht, wer er sein muss. Sie ergibt sich aus
@@ -108,7 +113,7 @@ transparentem Hintergrund, kein Rahmen, kein Text, bei 20 px noch erkennbar.
   · Leiste darunter: Lebensbereich → seine Ziele.
   · Charakter-Karte: Name, Klasse mit Motto und Kernstärken, Top-Abzeichen, Charakterlevel.
   · Fähigkeiten-Karte: 12 Balken (Stärke 0–100), Rang, grüner Zuwachs der letzten Aktivität.
-  · Fähigkeitenbaum mit Chronik, Nächste Meilensteine, Abzeichen, Charakterbuch.
+  · Drei Bäume (Körper, Geist, Herz) mit allen Fähigkeiten und Abzeichen, Chronik, Nächste Meilensteine, Charakterbuch.
 - Ziel-Seite und Lebensbereich-Seite: Level-Pfad, Wochenverlauf, Aktivitäten, Kennzahlen.
 - Besondere Momente als Vollbild-Karte: Level erreicht, Erste Spuren (Tag 7/14), Klassen-Enthüllung,
   neue Abzeichen. Ein Klick auf Abzeichen oder Klassen öffnet ein Detailfenster mit Beschreibung.

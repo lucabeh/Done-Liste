@@ -5,6 +5,7 @@
 //  • kein Levelverlust; Pausen sind kein Rückschritt
 //  • Punkte gibt es nur für echte Aktivitäten – und nur für die Fähigkeiten, die beim Eintragen am Ziel hingen
 import { iso, ausIso, plusTage, montagDerWoche, heute } from './datum.js';
+import { ICONS } from './symbole.js';
 
 // ---------- Symbole (24×24, Linienstil, currentColor) ----------
 export const SYMBOL = {
@@ -73,6 +74,8 @@ export const SYMBOL = {
   code: '<path d="M8.5 7.5L4 12l4.5 4.5M15.5 7.5L20 12l-4.5 4.5M13.5 5l-3 14"/>',
   ich: '<circle cx="12" cy="8" r="3.6"/><path d="M4.5 20.5c0-4 3.4-6.5 7.5-6.5s7.5 2.5 7.5 6.5"/>',
 };
+// Icon-Set „Planit. / Ascension“ ersetzt die gleichnamigen Symbole; nicht enthaltene bleiben als Rückfall.
+Object.assign(SYMBOL, ICONS);
 
 export function symbol(name, klasse = '') {
   return `<svg class="sym ${klasse}" viewBox="0 0 24 24" aria-hidden="true">${SYMBOL[name] ?? SYMBOL.funke}</svg>`;
@@ -350,7 +353,7 @@ const SKILL_NAMEN = {
   geschicklichkeit: ['Erster Handgriff', 'Fingerfertig', 'Meisterhand'],
   entdeckergeist: ['Neugierig', 'Grenzgänger', 'Weltentdecker'],
 };
-export const ABZEICHEN = [
+const ABZEICHEN_ROH = [
   ABZ('Beständigkeit', 'first-step', 'Erster Schritt', 'Erste Aktivität', 'schritte', 1, (k) => k.aktivitaeten),
   ABZ('Beständigkeit', 'on-fire', 'Feuer gefangen', '4 erfolgreiche Wochen mit einem Ziel', 'antrieb', 4, (k) => k.maxWochen, { rang: 2 }),
   ABZ('Beständigkeit', 'steady-soul', 'Fester Anker', '10 erfolgreiche Wochen mit einem Ziel', 'anker', 10, (k) => k.maxWochen, { rang: 2 }),
@@ -378,6 +381,8 @@ export const ABZEICHEN = [
     `${f.name} erreicht Rang ${rangName(soll)} (Stärke ${soll})`, f.key, soll, (k) => k.best[f.key],
     { skill: f.key, stufe: i + 1, rang: i + 1, einheit: 'Stärke' }))),
 ];
+// eigene Symbole je Abzeichen (Fähigkeits-Abzeichen zeigen das Fähigkeits-Symbol in Bronze/Silber/Gold)
+export const ABZEICHEN = ABZEICHEN_ROH.map((a) => (a.skill || !SYMBOL[`abzeichen-${a.key}`] ? a : { ...a, sym: `abzeichen-${a.key}` }));
 
 /** Kennzahlen, aus denen alle Abzeichen ihren Ist-Wert lesen */
 function abzeichenKontext(ziele, eintraege, status) {
@@ -487,6 +492,9 @@ export const HYBRIDE = [
   { key: 'aufsteigender', name: 'Der Aufsteigende', sym: 'aufstieg', farbe: '#d2a85a', text: 'Ein Charakter, der sich immer wieder neu entwickelt.',
     hinweis: 'Wer sich oft neu erfindet, steigt immer höher.' },
 ];
+
+// jede Klasse (auch die seltenen) hat ein eigenes Symbol aus dem Icon-Set
+for (const k of [...KLASSEN, ...HYBRIDE]) if (SYMBOL[`klasse-${k.key}`]) k.sym = `klasse-${k.key}`;
 
 /**
  * Stand des Charakters: Entdeckungsphase, Klassen-Affinität, aktuelle Klasse, neu zu enthüllende Klassen.
@@ -636,3 +644,50 @@ export function farbeFuer(z, alleZiele) {
 
 /** "+3 Ausdauer · +2 Disziplin" */
 export const punkteText = (p) => Object.entries(p || {}).map(([k, n]) => `+${n} ${faehigkeit(k)?.name ?? k}`).join(' · ');
+
+// ---------- Embleme (farbige Bilddateien in assets/embleme/<dark|light>/) ----------
+const STUFEN_NAME = ['bronze', 'silber', 'gold'];
+/** Dateiname (ohne .svg) des Emblems zu Level, Fähigkeit, Rang, Klasse oder Abzeichen */
+export const emblemName = {
+  level: (nr) => `level-${String(nr).padStart(2, '0')}-${LEVEL[nr - 1].sym}`,
+  faehigkeit: (key) => `skill-${key}`,
+  rang: (nr) => `rang-${String(nr).padStart(2, '0')}`,
+  klasse: (key) => `klasse-${key}`,
+  abzeichen: (a) => (a.skill ? `abzeichen-skill-${a.skill}-${STUFEN_NAME[a.stufe - 1]}` : `abzeichen-${a.key}`),
+  entdeckung: (tag) => `entdeckung-${String(tag).padStart(2, '0')}`,
+};
+
+// ---------- Die drei Bäume: Körper, Geist, Herz ----------
+// Jeder Ast ist eine Fähigkeit (Ränge Lehrling → Legende, mit den Abzeichen Bronze/Silber/Gold).
+// Zweige hängen thematisch an einem Ast; innerhalb eines Zweigs baut jedes Abzeichen auf dem vorherigen auf.
+export const BAEUME = [
+  {
+    key: 'koerper', name: 'Körper', untertitel: 'Sport & Bewegung', sym: 'ausdauer', farbe: '#d9735b',
+    aeste: [
+      { skill: 'ausdauer', zweige: [['km-10', 'km-42', 'km-100', 'km-500']] },
+      { skill: 'kraft', zweige: [] },
+      { skill: 'balance', zweige: [['self-care'], ['the-balance']] },
+      { skill: 'disziplin', zweige: [['first-step', 'on-fire', 'steady-soul', 'deep-roots', 'full-circle', 'timeless'], ['woche-7']] },
+    ],
+  },
+  {
+    key: 'geist', name: 'Geist', untertitel: 'Lernen & Innehalten', sym: 'lotus', farbe: '#6f97d6',
+    aeste: [
+      { skill: 'wissen', zweige: [['curious-soul']] },
+      { skill: 'fokus', zweige: [['std-10', 'std-50', 'std-100']] },
+      { skill: 'achtsamkeit', zweige: [['inner-peace']] },
+      { skill: 'selbstreflexion', zweige: [['phoenix']] },
+    ],
+  },
+  {
+    key: 'herz', name: 'Herz', untertitel: 'Schaffen & Verbinden', sym: 'herz', farbe: '#d97f98',
+    aeste: [
+      { skill: 'kreativitaet', zweige: [['creative-mind']] },
+      { skill: 'geschicklichkeit', zweige: [['architect']] },
+      { skill: 'verbundenheit', zweige: [] },
+      { skill: 'entdeckergeist', zweige: [['pathfinder', 'explorer']] },
+    ],
+  },
+];
+/** Baum, zu dem eine Fähigkeit gehört */
+export const baumVon = (skill) => BAEUME.find((b) => b.aeste.some((a) => a.skill === skill));

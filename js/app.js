@@ -88,8 +88,8 @@ async function ladeWoche({ erzwingen = false } = {}) {
 
 function renderAlles() {
   if (!gestartet) return;
-  // Am Handy immer "Heute" anzeigen – ohne die gewählte Ansicht zu überschreiben
-  const ansicht = istHandy() ? 'heute' : zustand.ansicht;
+  // Am Handy "Heute" anzeigen (außer „Meine Reise“ wurde geöffnet) – ohne die gewählte Ansicht zu überschreiben
+  const ansicht = istHandy() ? (zustand.handyReise ? 'ziele' : 'heute') : zustand.ansicht;
   $('#ansicht-heute').hidden = ansicht !== 'heute';
   $('#ansicht-woche').hidden = ansicht !== 'woche';
   $('#ansicht-ziele').hidden = ansicht !== 'ziele';
@@ -319,7 +319,17 @@ db.auth.onAuthStateChange((_ereignis, session) => {
 });
 
 // ---------- Zielbereich ----------
-document.addEventListener('dl:journey', () => geheZuTag(zustand.tag, 'ziele'));
+document.addEventListener('dl:journey', () => {
+  if (!istHandy()) { geheZuTag(zustand.tag, 'ziele'); return; }
+  zustand.handyReise = true;
+  render();
+  window.scrollTo(0, 0);
+});
+document.addEventListener('dl:heute', () => {
+  zustand.handyReise = false;
+  render();
+  window.scrollTo(0, 0);
+});
 document.addEventListener('dl:ziel-oeffnen', (e) => oeffneZielSeite(e.detail));
 document.addEventListener('dl:ziel-eintragen', (e) => oeffneZielEintrag(e.detail));
 document.addEventListener('dl:ziel-bearbeiten', (e) => oeffneZielBearbeiten(e.detail));

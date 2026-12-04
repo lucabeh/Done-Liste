@@ -58,7 +58,11 @@ Status: ✅ fertig · 🧪 im Test · 🔨 in Arbeit · ⏳ geplant
   Ränge Anfänger … Legende, Fähigkeitenbaum + Chronik, erste Spuren der Klasse an Tag 7 und 14,
   Name statt „Ich“, Top-Abzeichen beim Charakter, Abzeichen/Klassen anklickbar mit Detailtext,
   Leiste: Lebensbereich → Ziele, Vorlagen für Grafiken und Texte (docs/)
-- ⏳ wartet auf Material: Symbole (docs/grafik-und-texte.md) und Texte (docs/inhalte.csv) einbauen
+- ✅ Material eingebaut: Icon-Set (js/symbole.js), farbige Embleme hell/dunkel mit Animation (assets/embleme/),
+  alle 117 Texte (js/texte.js) – Detailfenster für Level, Ränge, Fähigkeiten, Abzeichen, Klassen, Lebensbereiche
+- ✅ Drei Bäume (Körper · Geist · Herz) als Skilltree: Fähigkeiten + alle 59 Abzeichen, Zweige, Fortschrittsringe
+- ✅ Fix: „Meine Reise“ am Handy erreichbar (mit „‹ Heute“ zurück)
+- ⏳ noch ungenutzt aus dem Grafikpaket: Embleme für Spezialisierungen (12-zukunft) – kommen mit den Spezialisierungen
 - ⏳ später: Spezialisierungen (ab Woche 12) und Meisterklassen (ab Woche 26), Pausenmodus (Urlaub/Krankheit), Reflexionsfragen ab höheren Leveln, wählbare Titel (The Warrior …),
   einmalige Ziele mit Meilensteinen, Trainingsdaten-Import (z. B. Strava)
 
