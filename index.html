@@ -447,22 +447,34 @@
       <ul id="zv-liste" class="zv-liste"></ul>
       <p id="zv-leer" class="leise">Noch keine Ziele. Was willst du neben der Arbeit regelmäßig tun?</p>
       <div class="zv-form">
-        <label>Name <input id="zv-name" placeholder="z. B. Laufen, Gitarre, Lesen" autocomplete="off"></label>
-        <div class="zeile">
-          <label>Art
-            <select id="zv-art">
-              <option value="anzahl-woche">Mal pro Woche</option>
-              <option value="zeit-woche">Zeit pro Woche</option>
-              <option value="zeit-tag">Zeit pro Tag</option>
-              <option value="anzahl-tag">Mal pro Tag</option>
-            </select>
-          </label>
-          <label><span id="zv-wert-label">Wie oft</span> <input id="zv-wert" type="number" min="1" inputmode="numeric"></label>
-        </div>
-        <label>Messwert (optional) <input id="zv-einheit" placeholder="z. B. km" autocomplete="off"></label>
-        <label>Lebensbereich <select id="zv-bereich"></select></label>
+        <h3 id="zv-form-titel" class="zv-form-titel">Neues Ziel</h3>
+        <p class="zv-erklaerung"><b>Lebensbereich</b> = ein großes Thema deines Lebens, z. B. Bewegung. <b>Ziel</b> = was du darin konkret und regelmäßig tust, z. B. Laufen 2× pro Woche.</p>
         <div class="feld">
-          <span class="feld-label">Fähigkeiten, die dieses Ziel stärkt</span>
+          <span class="feld-label"><span class="zv-nr">1</span> Lebensbereich wählen <span class="pflicht" title="Pflichtfeld">*</span></span>
+          <div id="zv-bereiche" class="bereich-wahl" role="radiogroup" aria-label="Lebensbereich" aria-required="true"></div>
+        </div>
+        <div class="feld">
+          <span class="feld-label"><span class="zv-nr">2</span> Ziel festlegen</span>
+          <div id="zv-vorschlaege" class="r-chips zv-vorschlaege" hidden></div>
+          <label><span>Name <span class="pflicht" title="Pflichtfeld">*</span></span> <input id="zv-name" placeholder="z. B. Laufen, Gitarre, Lesen" autocomplete="off" required maxlength="60"></label>
+          <div class="zeile">
+            <label><span>Wie oft? <span class="pflicht" title="Pflichtfeld">*</span></span>
+              <select id="zv-art">
+                <option value="anzahl-woche">Mal pro Woche</option>
+                <option value="zeit-woche">Zeit pro Woche</option>
+                <option value="zeit-tag">Zeit pro Tag</option>
+                <option value="anzahl-tag">Mal pro Tag</option>
+                <option value="offen">Noch unentschlossen</option>
+              </select>
+            </label>
+            <label id="zv-wert-feld"><span><span id="zv-wert-label">Wie oft</span> <span class="pflicht" title="Pflichtfeld">*</span></span> <input id="zv-wert" type="number" min="1" inputmode="numeric" required></label>
+          </div>
+          <p id="zv-offen-hinweis" class="leise klein-text" hidden>Kein fester Wert: Jede Woche mit mindestens einer Aktivität zählt. Nach drei Wochen schlagen wir dir einen Wert vor – passend zu dem, was du wirklich machst.</p>
+          <label>Messwert (optional) <input id="zv-einheit" placeholder="z. B. km" autocomplete="off"></label>
+        </div>
+        <div class="feld">
+          <span class="feld-label"><span class="zv-nr">3</span> Fähigkeiten, die dieses Ziel stärkt</span>
+          <small id="zv-auto" class="zv-auto" hidden></small>
           <div id="zv-skills" class="skill-wahl-liste"></div>
           <small id="zv-skills-hinweis" class="leise"></small>
         </div>
@@ -471,6 +483,7 @@
           <div id="zv-symbole" class="symbol-wahl-liste"></div>
         </div>
         <label>Warum ist dir das wichtig? (optional) <input id="zv-warum" placeholder="z. B. Mehr Energie im Alltag" autocomplete="off"></label>
+        <p class="leise klein-text"><span class="pflicht">*</span> Pflichtfeld</p>
       </div>
       <div class="dialog-knoepfe">
         <span class="platz"></span>
@@ -483,14 +496,20 @@
   <!-- ============ Dialog: Lebensbereich ============ -->
   <dialog id="dlg-bereich" class="dlg-klein">
     <form id="form-bereich" method="dialog">
-      <h2>Neuer Lebensbereich</h2>
-      <p class="leise">Lebensbereiche ordnen deine Ziele, z. B. Bewegung, Kreativität, Achtsamkeit.</p>
-      <input id="bereich-name" placeholder="Name" autocomplete="off" required>
-      <div id="bereich-vorschlaege" class="r-chips"></div>
+      <h2 id="bereich-titel">Neuer Lebensbereich</h2>
+      <p class="leise">Ein Lebensbereich ist ein großes Thema deines Lebens, z. B. Bewegung oder Kreativität. Darin legst du danach konkrete Ziele an.</p>
+      <div id="bereich-vorschlaege" class="bereich-wahl vorschlaege"></div>
+      <label><span>Name <span class="pflicht" title="Pflichtfeld">*</span></span> <input id="bereich-name" placeholder="z. B. Bewegung" autocomplete="off" required maxlength="40"></label>
+      <div class="feld">
+        <span class="feld-label">Symbol</span>
+        <div id="bereich-symbole" class="symbol-wahl-liste"></div>
+      </div>
+      <p class="leise klein-text"><span class="pflicht">*</span> Pflichtfeld</p>
       <div class="dialog-knoepfe">
+        <button type="button" id="bereich-entfernen" class="gefahr-leise" hidden>Entfernen</button>
         <span class="platz"></span>
         <button type="button" data-schliessen>Abbrechen</button>
-        <button type="submit" class="primaer">Anlegen</button>
+        <button type="submit" id="bereich-speichern" class="primaer">Anlegen</button>
       </div>
     </form>
   </dialog>
@@ -499,6 +518,8 @@
   <dialog id="dlg-einstellungen">
     <form id="form-einstellungen" method="dialog">
       <h2>Einstellungen</h2>
+      <h3 class="abschnitt">Du</h3>
+      <label class="es-name">Dein Name <input id="es-name" maxlength="30" autocomplete="given-name" placeholder="Vorname – erscheint in „Meine Reise“"></label>
       <h3 class="abschnitt">Darstellung</h3>
       <div class="es-zeile"><span>Design</span><div id="es-design" class="segment-knoepfe"></div></div>
       <div class="es-zeile"><span>Akzentfarbe</span><div id="es-akzent" class="farbpunkte"></div></div>

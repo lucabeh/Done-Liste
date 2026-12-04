@@ -24,7 +24,7 @@ import { initDnd } from './dnd.js';
 import {
   renderZielbereich, oeffneZielSeite, schliesseZielSeite, zielSeiteOffen, pruefeFortschritt, levelupOffen, renderZielSeite,
 } from './zielbereich.js';
-import { oeffneZielEintrag, oeffneZielBearbeiten, oeffneBereichNeu } from './ziele.js';
+import { oeffneZielEintrag, oeffneZielBearbeiten, oeffneBereichNeu, oeffneZielNeu, oeffneBereichBearbeiten } from './ziele.js';
 
 let gestartet = false;
 
@@ -323,7 +323,8 @@ document.addEventListener('dl:journey', () => geheZuTag(zustand.tag, 'ziele'));
 document.addEventListener('dl:ziel-oeffnen', (e) => oeffneZielSeite(e.detail));
 document.addEventListener('dl:ziel-eintragen', (e) => oeffneZielEintrag(e.detail));
 document.addEventListener('dl:ziel-bearbeiten', (e) => oeffneZielBearbeiten(e.detail));
-document.addEventListener('dl:ziel-neu', () => { oeffneZielBearbeiten(null); });
+document.addEventListener('dl:ziel-neu', (e) => oeffneZielNeu(e.detail ?? {}));
+document.addEventListener('dl:bereich-bearbeiten', (e) => oeffneBereichBearbeiten(e.detail));
 document.addEventListener('dl:bereich-neu', () => oeffneBereichNeu());
 // nach jedem Eintrag: Level und Abzeichen prüfen (und ggf. feiern)
 document.addEventListener('dl:ziel-eintrag', () => pruefeFortschritt());

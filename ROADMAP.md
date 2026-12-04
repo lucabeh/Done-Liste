@@ -38,7 +38,7 @@ Status: ✅ fertig · 🧪 im Test · 🔨 in Arbeit · ⏳ geplant
 - (Feedback aus den Tests sammeln)
 
 ## Ziele „Meine Reise“ — 🧪 im Test (Konzepte: Planit_My_Journey.pdf, Planit_Character_Evolution.pdf)
-- ✅ Mindmap: Mein Ich → Lebensbereiche → Ziele; Knoten wachsen/leuchten mit dem Level
+- ✅ Mindmap: Name → Lebensbereiche → Ziele; Knoten wachsen/leuchten mit dem Level
 - ✅ 10 Ziellevel (Der Funke … Die Essenz), anteiliges Leveln, gedeckelt bei 100 %/Woche, kein Levelverlust
 - ✅ 12 Skills, bis zu 3 pro Ziel (Haupt-Skill +10, weitere +5 pro Aktivität)
 - ✅ 15 Abzeichen (Beständigkeit + Persönliche Entwicklung), dauerhaft gespeichert
@@ -51,6 +51,14 @@ Status: ✅ fertig · 🧪 im Test · 🔨 in Arbeit · ⏳ geplant
   Fähigkeiten-/Ziel-Symbole, 59 Abzeichen (gesperrt mit Schloss + Fortschritt, eigene je Fähigkeit),
   Charakterklassen nach 28 Tagen (12 Klassen + 10 seltene), Charakterbuch, Heute als offene Zeilen,
   Wochenrückblick: erst beruflich, dann „Zeit für dich“
+- ✅ Feedback Test 2 (SQL 11): Lebensbereiche mit Symbol und eigener Seite (Klick in der Mindmap),
+  Formular „1. Lebensbereich → 2. Ziel (Vorschläge) → 3. Fähigkeiten (automatisch)“, Pflichtfelder markiert,
+  „Noch unentschlossen“ (Vorschlag nach 3 Wochen), Mausrad-Zoom, Stärke 0–100 statt Punkte-Balken
+  (100 Aktivitäten/Jahr ≈ Legende, Abbau nach 14 Tagen Pause, nie unter 50 % des Bestwerts),
+  Ränge Anfänger … Legende, Fähigkeitenbaum + Chronik, erste Spuren der Klasse an Tag 7 und 14,
+  Name statt „Ich“, Top-Abzeichen beim Charakter, Abzeichen/Klassen anklickbar mit Detailtext,
+  Leiste: Lebensbereich → Ziele, Vorlagen für Grafiken und Texte (docs/)
+- ⏳ wartet auf Material: Symbole (docs/grafik-und-texte.md) und Texte (docs/inhalte.csv) einbauen
 - ⏳ später: Spezialisierungen (ab Woche 12) und Meisterklassen (ab Woche 26), Pausenmodus (Urlaub/Krankheit), Reflexionsfragen ab höheren Leveln, wählbare Titel (The Warrior …),
   einmalige Ziele mit Meilensteinen, Trainingsdaten-Import (z. B. Strava)
 

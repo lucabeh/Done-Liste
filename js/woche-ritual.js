@@ -513,7 +513,7 @@ function schrittPrivat() {
       kachel(zeit ? dauerKurz(zeit * 60000) : '–', 'Zeit investiert'),
       kachel(String(aktiv), aktiv === 1 ? 'Aktivität' : 'Aktivitäten'),
       kachel(`${geschafft}/${ziele.length}`, 'Ziele geschafft'),
-      kachel(`+${zeilen.reduce((x, y) => x + y.punkte, 0)}`, 'Skillpunkte')),
+      kachel(`+${zeilen.reduce((x, y) => x + y.punkte, 0)}`, 'Erfahrung (EP)')),
     el('ul', { class: 'r-privat' }, zeilen.map(({ z, eigene, min, stand }) => el('li', {
       class: stand.erreicht ? 'erreicht' : '', style: `--ziel:${farbeFuer(z, zustand.ziele)}`,
     },
@@ -542,6 +542,7 @@ export async function oeffneEinstellungen() {
   $('#es-ende-zeit').value = uhrzeit(e.woche_ende_zeit);
   $('#es-wechsel-an').checked = !!e.knopf_wechsel_ab;
   $('#es-wechsel-zeit').value = e.knopf_wechsel_ab ? uhrzeit(e.knopf_wechsel_ab) : '15:00';
+  $('#es-name').value = e.anzeigename ?? '';
   renderDesignAuswahl();
   dlgEinst.showModal();
 }
@@ -555,6 +556,9 @@ $('#form-einstellungen').addEventListener('submit', async (ev) => {
     woche_ende_zeit: $('#es-ende-zeit').value || '15:00',
     knopf_wechsel_ab: $('#es-wechsel-an').checked ? ($('#es-wechsel-zeit').value || '15:00') : null,
   };
+  // Name nur mitschicken, wenn die Spalte existiert (SQL 11) oder einer eingetragen wurde
+  const name = $('#es-name').value.trim();
+  if (name || 'anzeigename' in (zustand.einstellungen ?? {})) f.anzeigename = name || null;
   const pos = (t, z) => t * 1440 + minutenAusZeit(z);
   if (pos(f.woche_ende_tag, f.woche_ende_zeit) <= pos(f.woche_start_tag, f.woche_start_zeit)) {
     toast('Das Wochenende muss nach dem Wochenstart liegen.', true);
@@ -565,5 +569,5 @@ $('#form-einstellungen').addEventListener('submit', async (ev) => {
     dlgEinst.close();
     render();
     toast('Gespeichert.');
-  } catch (e) { fehler(e, 'Speichern fehlgeschlagen'); }
+  } catch (e) { fehler(e, /anzeigename/.test(String(e?.message)) ? 'Speichern fehlgeschlagen – bitte supabase/11_reise_feinschliff.sql ausführen' : 'Speichern fehlgeschlagen'); }
 });

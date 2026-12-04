@@ -152,7 +152,8 @@ export function zielFortschritt(z, tagIso = zustand.tag) {
     : eintraege.length;
   const soll = Number(z.zielwert);
   const fmt = (min) => (min >= 60 ? `${(min / 60).toFixed(1).replace('.', ',').replace(',0', '')} h` : `${min} min`);
-  const text = z.art === 'zeit' ? `${fmt(ist)} / ${fmt(soll)}` : `${ist} / ${soll}×`;
+  const text = z.flexibel ? (ist ? `${ist}× diese Woche` : 'flexibel')
+    : z.art === 'zeit' ? `${fmt(ist)} / ${fmt(soll)}` : `${ist} / ${soll}×`;
   const wert = eintraege.reduce((s, e) => s + (Number(e.wert) || 0), 0);
   return { ist, soll, text, wert, eintraege };
 }

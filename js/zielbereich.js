@@ -1,18 +1,25 @@
 // Zielbereich „Meine Reise“: Mindmap (Ich → Lebensbereiche → Ziele), Ziellevel, Fähigkeiten,
 // Abzeichen, Charakterklasse, Charakterbuch, Ziel-Seite und die besonderen Momente (Level-up, Enthüllung).
 import * as api from './api.js';
-import { zustand, $, el, fehler, render, speicher } from './zustand.js';
-import { WOCHENTAGE_KURZ, ausIso, wochentagNr, kurzDatum, kalenderwoche, dauerKurz } from './datum.js';
+import { zustand, $, el, fehler, render, speicher, toast } from './zustand.js';
+import { WOCHENTAGE_KURZ, ausIso, wochentagNr, kurzDatum, kalenderwoche, dauerKurz, iso } from './datum.js';
 import {
-  LEVEL, FAEHIGKEITEN, ABZEICHEN, KLASSEN, HYBRIDE, SYMBOL, faehigkeit, symbol, istGewohnheit, klasse,
-  zielStatus, skillPunkte, abzeichenStand, charakterStand, letzteAktivitaet, punkteFuerEintrag, eintragPunkte,
-  skillStufe, SKILL_STUFEN, zielSymbol, farbeFuer, punkteText, ENTHUELLUNG_TAGE,
+  LEVEL, FAEHIGKEITEN, ABZEICHEN, KLASSEN, HYBRIDE, SYMBOL, RAENGE, faehigkeit, symbol, istGewohnheit, klasse,
+  zielStatus, skillPunkte, skillStaerke, abzeichenStand, charakterStand, letzteAktivitaet, punkteFuerEintrag,
+  skillStufe, rangName, zielSymbol, farbeFuer, staerkeText, ENTHUELLUNG_TAGE, SCHONFRIST_TAGE,
+  bereichSymbol, vorlagenFuerBereich,
 } from './journey.js';
+import { text } from './texte.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const zahl = (n) => String(Math.round(n * 10) / 10).replace('.', ',');
 const prozent = (x) => `${Math.round(x * 100)} %`;
 const wochenText = (n) => `${zahl(n)} ${n === 1 ? 'Woche' : 'Wochen'}`;
+const ganz = (n) => String(Math.round(n));
+const langDatum = (d) => new Date(d).toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' });
+const kurzIso = (datumIso) => kurzDatum(ausIso(datumIso));
+/** Name der Person (Einstellungen) – ersetzt „Ich“ in der Mindmap und beim Charakter */
+export const nutzerName = () => String(zustand.einstellungen?.anzeigename ?? '').trim();
 
 // ---------------------------------------------------------------------
 // Daten
@@ -24,7 +31,8 @@ export async function ladeJourney() {
   j.abzeichenStand = abzeichenStand(j.ziele, j.eintraege, status, j.abzeichen);
   j.charakter = charakterStand(j.ziele, j.eintraege, status, j.abzeichen);
   j.skills = skillPunkte(j.ziele, j.eintraege);
-  j.letzte = letzteAktivitaet(j.ziele, j.eintraege);
+  j.staerke = skillStaerke(j.ziele, j.eintraege);
+  j.letzte = letzteAktivitaet(j.ziele, j.eintraege, j.staerke);
   zustand.journey = j;
   return j;
 }
@@ -36,6 +44,7 @@ const gewohnheiten = () => (zustand.journey?.ziele ?? []).filter(istGewohnheit);
 export const farbeVon = (z) => farbeFuer(z, zustand.journey?.ziele ?? zustand.ziele);
 
 function zielBeschreibungKurz(z) {
+  if (z.flexibel) return 'flexibel · noch kein fester Wert';
   if (z.art === 'zeit') {
     const w = z.zielwert >= 60 ? `${zahl(z.zielwert / 60)} h` : `${z.zielwert} min`;
     return `${w} pro ${z.zeitraum === 'tag' ? 'Tag' : 'Woche'}`;
@@ -83,18 +92,22 @@ export async function renderZielbereich() {
         el('h1', {}, 'Meine Reise'),
         el('p', { class: 'leise' }, 'Alles, was dich weiterbringt.')),
       el('div', { class: 'journey-aktionen' },
-        el('button', { type: 'button', class: 'leise-btn', onclick: () => ereignis('dl:bereich-neu') }, '+ Lebensbereich'),
-        el('button', { type: 'button', class: 'primaer', onclick: () => ereignis('dl:ziel-neu') }, '+ Ziel'))),
+        el('button', {
+          type: 'button', class: 'leise-btn', title: 'Ein großes Thema deines Lebens, z. B. Bewegung oder Kreativität',
+          onclick: () => ereignis('dl:bereich-neu'),
+        }, '+ Lebensbereich'),
+        el('button', {
+          type: 'button', class: 'primaer', title: 'Etwas Konkretes, das du regelmäßig tust, z. B. Laufen 2× pro Woche',
+          onclick: () => ereignis('dl:ziel-neu'),
+        }, '+ Ziel'))),
     ziele.length || bereiche().length ? el('div', { class: 'journey-raster' },
       el('section', { class: 'journey-karte journey-map' },
         mindmap(j),
-        ziele.length ? el('div', { class: 'journey-chips', role: 'tablist', 'aria-label': 'Ziel auswählen' }, ziele.map((z) => el('button', {
-          type: 'button', role: 'tab', class: `journey-chip${z.id === auswahl ? ' aktiv' : ''}`, 'aria-selected': String(z.id === auswahl),
-          style: `--farbe:${farbeVon(z)}`, onclick: () => waehle(z.id),
-        }, html(symbol(zielSymbol(z))), z.name))) : null,
+        zielLeiste(ziele),
         auswahl ? auswahlPanel(ziele.find((z) => z.id === auswahl), j.status.get(auswahl)) : null),
       el('div', { class: 'journey-seite' }, charakterKarte(j), faehigkeitenKarte(j)))
       : leerZustand(),
+    ziele.length ? faehigkeitenBaum(j) : null,
     meilensteine(j),
     abzeichenKarte(j),
     charakterbuch(j),
@@ -108,16 +121,38 @@ function waehle(id) {
   renderZielbereich();
 }
 
+/** Leiste unter der Mindmap: Lebensbereich → seine Ziele */
+function zielLeiste(ziele) {
+  const gruppen = [
+    ...bereiche().map((b) => ({ b, ziele: ziele.filter((z) => z.eltern_id === b.id) })),
+    { b: null, ziele: ziele.filter((z) => !bereiche().some((b) => b.id === z.eltern_id)) },
+  ].filter((g) => g.b || g.ziele.length);
+  if (!gruppen.length) return null;
+  const chip = (z) => el('button', {
+    type: 'button', role: 'tab', class: `journey-chip${z.id === auswahl ? ' aktiv' : ''}`, 'aria-selected': String(z.id === auswahl),
+    style: `--farbe:${farbeVon(z)}`, onclick: () => waehle(z.id),
+  }, html(symbol(zielSymbol(z))), z.name);
+  return el('div', { class: 'journey-leiste' }, gruppen.map(({ b, ziele: zs }) => el('div', {
+    class: 'leiste-gruppe', style: b ? `--farbe:${farbeVon(b)}` : null, role: 'tablist', 'aria-label': b ? `Ziele in ${b.name}` : 'Ziele ohne Lebensbereich',
+  },
+    b
+      ? el('button', { type: 'button', class: 'leiste-bereich', title: `Lebensbereich ${b.name} öffnen`, onclick: () => oeffneBereichSeite(b.id) },
+        html(symbol(bereichSymbol(b))), b.name)
+      : el('span', { class: 'leiste-bereich ohne' }, 'Ohne Lebensbereich'),
+    el('span', { class: 'leiste-ziele' }, zs.length ? zs.map(chip)
+      : el('button', { type: 'button', class: 'journey-chip leer', onclick: () => ereignis('dl:ziel-neu', { bereich: b.id }) }, '+ Ziel')))));
+}
+
 function leerZustand() {
   return el('section', { class: 'journey-karte journey-leer' },
     html(symbol('funke', 'gross')),
     el('h2', {}, 'Deine Reise beginnt mit einem Funken.'),
-    el('p', { class: 'leise' }, 'Lege ein Ziel an, z. B. „Laufen 3× pro Woche“. Jede Woche, in der du es (auch teilweise) schaffst, bringt dich ein Stück weiter – vom Funken bis zur Essenz.'),
+    el('p', { class: 'leise' }, 'Wähle zuerst einen Lebensbereich (z. B. Bewegung), dann ein konkretes Ziel darin (z. B. Laufen 2× pro Woche). Jede Woche, in der du es (auch teilweise) schaffst, bringt dich ein Stück weiter – vom Funken bis zur Essenz.'),
     el('button', { type: 'button', class: 'primaer', onclick: () => ereignis('dl:ziel-neu') }, 'Erstes Ziel anlegen'));
 }
 
 // ---------------------------------------------------------------------
-// Mindmap: verschiebbar (ziehen), zoombar (+/− oder Strg + Mausrad)
+// Mindmap: verschiebbar (ziehen), zoombar (+/− oder Mausrad)
 // ---------------------------------------------------------------------
 const kamera = { x: 0, y: 0, k: 1 };
 
@@ -161,6 +196,7 @@ function mindmap(j) {
 
   const kanten = [];
   const knoten = [];
+  const tip = el('div', { class: 'mm-tip', hidden: true });
   for (const w of wurzeln) {
     const p = pos.get(w.id);
     const farbe = farbeVon(w);
@@ -168,16 +204,27 @@ function mindmap(j) {
       kanten.push(kante({ x: 0, y: 0 }, p, farbe, 'innen'));
       const kinder = ziele.filter((z) => z.eltern_id === w.id);
       for (const k of kinder) kanten.push(kante(p, pos.get(k.id), farbe, 'aussen'));
-      knoten.push(svgEl('g', { class: 'mm-bereich', transform: `translate(${p.x},${p.y})`, style: `--farbe:${farbe}` },
-        svgEl('circle', { class: 'mm-bereich-glanz', r: 54 }),
-        svgEl('circle', { class: 'mm-bereich-kreis', r: 44 }),
-        svgEl('text', { class: 'mm-bereich-text', 'text-anchor': 'middle', dy: kinder.length ? 0 : 4 }, w.name),
-        kinder.length ? svgEl('text', { class: 'mm-bereich-zahl', 'text-anchor': 'middle', dy: 16 }, `${kinder.length} ${kinder.length === 1 ? 'Ziel' : 'Ziele'}`) : null));
+      const bk = svgEl('g', {
+        class: 'mm-bereich', transform: `translate(${p.x},${p.y})`, style: `--farbe:${farbe}`,
+        tabindex: 0, role: 'button', 'data-bereich': w.id, 'aria-label': `Lebensbereich ${w.name} – öffnen`,
+        onclick: () => oeffneBereichSeite(w.id),
+        onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); oeffneBereichSeite(w.id); } },
+        onmouseenter: (e) => zeigeBereichTip(tip, e.currentTarget, w, kinder, j),
+        onmouseleave: () => { tip.hidden = true; },
+        onfocus: (e) => zeigeBereichTip(tip, e.currentTarget, w, kinder, j),
+        onblur: () => { tip.hidden = true; },
+      },
+        svgEl('circle', { class: 'mm-bereich-glanz', r: 56 }),
+        svgEl('circle', { class: 'mm-bereich-kreis', r: 46 }),
+        svgEl('g', { class: 'mm-sym mm-bereich-sym', transform: 'translate(-11,-31) scale(.92)' }),
+        svgEl('text', { class: 'mm-bereich-text', 'text-anchor': 'middle', dy: 9 }, w.name),
+        kinder.length ? svgEl('text', { class: 'mm-bereich-zahl', 'text-anchor': 'middle', dy: 24 }, `${kinder.length} ${kinder.length === 1 ? 'Ziel' : 'Ziele'}`) : null);
+      bk.querySelector('.mm-bereich-sym').innerHTML = SYMBOL[bereichSymbol(w)] ?? SYMBOL.kompass;
+      knoten.push(bk);
     } else {
       kanten.push(kante({ x: 0, y: 0 }, p, farbe, 'innen'));
     }
   }
-  const tip = el('div', { class: 'mm-tip', hidden: true });
   for (const z of ziele) {
     const p = pos.get(z.id);
     const s = j.status.get(z.id);
@@ -212,15 +259,17 @@ function mindmap(j) {
     knoten.push(knoten1);
   }
 
-  // Mitte: Ich – nach der Enthüllung mit dem Emblem der Charakterklasse
+  // Mitte: die Person (Name) – nach der Enthüllung mit dem Emblem der Charakterklasse
   const kl = j.charakter.aktuell;
+  const name = nutzerName();
   const ich = svgEl('g', { class: `mm-ich${kl ? ' mit-klasse' : ''}`, style: kl ? `--farbe:${kl.farbe}` : null },
     svgEl('circle', { class: 'mm-ich-glanz', r: 70 }),
     svgEl('circle', { class: 'mm-ich-kreis', r: 54 }),
     kl ? svgEl('path', { class: 'mm-ich-hex', d: 'M0,-34 L29,-17 L29,17 L0,34 L-29,17 L-29,-17 Z', transform: 'translate(0,-6) scale(.78)' }) : null,
     kl ? svgEl('g', { class: 'mm-sym mm-ich-sym', transform: 'translate(-12,-18)' }) : svgEl('circle', { class: 'mm-ich-figur', cy: -16, r: 9 }),
     kl ? null : svgEl('path', { class: 'mm-ich-figur', d: 'M-16,9 C-16,-3 16,-3 16,9 Z' }),
-    svgEl('text', { 'text-anchor': 'middle', y: 30, class: 'mm-ich-text' }, kl ? kl.name.replace(/^(Der|Die|Das) /, '').toUpperCase() : 'MEIN ICH'));
+    svgEl('text', { 'text-anchor': 'middle', y: 30, class: 'mm-ich-text' }, (name || 'Du').toUpperCase().slice(0, 14)),
+    kl ? svgEl('text', { 'text-anchor': 'middle', y: 76, class: 'mm-ich-klasse' }, kl.name) : null);
   if (kl) ich.querySelector('.mm-ich-sym').innerHTML = SYMBOL[kl.sym];
 
   const welt = svgEl('g', { class: 'mm-welt' },
@@ -231,7 +280,7 @@ function mindmap(j) {
 
   const svg = svgEl('svg', {
     class: 'mindmap', viewBox: `${vb.x} ${vb.y} ${vb.w} ${vb.h}`, role: 'group',
-    'aria-label': `Mindmap deiner Ziele: ${ziele.map((z) => `${z.name} Level ${j.status.get(z.id).level}`).join(', ')}`,
+    'aria-label': `Mindmap von ${name || 'dir'}: ${ziele.map((z) => `${z.name} Level ${j.status.get(z.id).level}`).join(', ')}`,
   },
     svgEl('defs', {},
       svgEl('pattern', { id: 'mm-raster', width: 26, height: 26, patternUnits: 'userSpaceOnUse' },
@@ -291,37 +340,52 @@ function mindmap(j) {
   // Nach dem Ziehen keinen Klick auf ein Ziel auslösen
   svg.addEventListener('click', (e) => { if (gezogen) { e.stopPropagation(); e.preventDefault(); } }, true);
   svg.addEventListener('wheel', (e) => {
-    if (!e.ctrlKey && !e.metaKey) return;
     e.preventDefault();
+    tip.hidden = true;
     const p = svgPunkt(e);
     zoomeUm(e.deltaY < 0 ? 1.12 : 0.89, p.x, p.y);
   }, { passive: false });
   setze();
   return el('div', { class: 'mm-huelle' }, box,
-    el('p', { class: 'mm-hilfe' }, 'Ziehen zum Verschieben · Strg + Mausrad zum Zoomen · Hover zeigt die Fähigkeiten · Klick öffnet das Ziel'));
+    el('p', { class: 'mm-hilfe' }, 'Ziehen zum Verschieben · Mausrad zum Zoomen · Klick öffnet Ziel oder Lebensbereich'));
 }
 
-/** Hover: welche Fähigkeiten das Ziel levelt */
-function zeigeTip(tip, knoten, z, s) {
-  const box = knoten.closest('.mm-box');
+function setzeTip(tip, ziel, inhalt) {
+  const box = ziel.closest('.mm-box');
   if (!box) return;
-  const r = knoten.querySelector('.mm-kern').getBoundingClientRect();
+  const r = ziel.getBoundingClientRect();
   const b = box.getBoundingClientRect();
-  const beispiel = punkteFuerEintrag(z, { dauer_min: 30 });
-  tip.replaceChildren(...[
+  tip.replaceChildren(...inhalt.filter(Boolean));
+  tip.hidden = false;
+  const x = r.left + r.width / 2 - b.left;
+  tip.style.left = `${Math.min(Math.max(x, 110), b.width - 110)}px`;
+  tip.style.top = `${r.top - b.top - 10}px`;
+}
+
+/** Hover: welche Fähigkeiten das Ziel levelt (mit aktueller Stärke) */
+function zeigeTip(tip, knoten, z, s) {
+  const je = zustand.journey?.staerke.je ?? {};
+  setzeTip(tip, knoten.querySelector('.mm-kern'), [
     el('b', {}, z.name),
     el('span', { class: 'mm-tip-level' }, s.level ? `Level ${s.level} · ${s.aktuell.de}` : 'Noch nicht gestartet'),
     s.naechstes ? el('span', { class: 'leise' }, `${prozent(s.fortschritt)} bis ${s.naechstes.de}`) : null,
     z.faehigkeiten?.length
       ? el('span', { class: 'mm-tip-skills' }, el('small', { class: 'leise' }, 'Levelt:'), z.faehigkeiten.map((k) => el('span', { class: 'mm-tip-skill' },
-        html(symbol(k)), faehigkeit(k)?.name ?? k, el('small', { class: 'wachstum' }, ` +${beispiel[k]}`))))
+        html(symbol(k)), faehigkeit(k)?.name ?? k, el('small', { class: 'leise' }, ` ${ganz(je[k]?.wert ?? 0)}`))))
       : el('span', { class: 'leise' }, 'Noch keine Fähigkeiten – über ✎ zuordnen.'),
-    z.faehigkeiten?.length ? el('small', { class: 'leise' }, 'Punkte pro 30 Minuten · Klick öffnet das Ziel') : null,
-  ].filter(Boolean));
-  tip.hidden = false;
-  const x = r.left + r.width / 2 - b.left;
-  tip.style.left = `${Math.min(Math.max(x, 110), b.width - 110)}px`;
-  tip.style.top = `${r.top - b.top - 10}px`;
+    el('small', { class: 'leise' }, 'Klick öffnet das Ziel'),
+  ]);
+}
+
+/** Hover über einen Lebensbereich: seine Ziele mit Level */
+function zeigeBereichTip(tip, knoten, b, kinder, j) {
+  setzeTip(tip, knoten.querySelector('.mm-bereich-kreis'), [
+    el('b', {}, b.name),
+    el('span', { class: 'mm-tip-level' }, kinder.length ? `${kinder.length} ${kinder.length === 1 ? 'Ziel' : 'Ziele'} · Gesamtlevel ${kinder.reduce((x, z) => x + j.status.get(z.id).level, 0)}` : 'Noch keine Ziele'),
+    kinder.length ? el('span', { class: 'mm-tip-skills' }, kinder.map((z) => el('span', { class: 'mm-tip-skill' },
+      html(symbol(zielSymbol(z))), z.name, el('small', { class: 'leise' }, ` Lv ${j.status.get(z.id).level}`)))) : null,
+    el('small', { class: 'leise' }, 'Klick öffnet den Lebensbereich'),
+  ]);
 }
 
 // ---------- Panel des ausgewählten Ziels ----------
@@ -344,7 +408,7 @@ function auswahlPanel(z, s) {
     z.faehigkeiten?.length ? el('p', { class: 'panel-skills' },
       z.faehigkeiten.map((k, i) => el('span', { class: 'skill-chip', title: i === 0 ? 'Haupt-Fähigkeit' : 'Neben-Fähigkeit' },
         html(symbol(k)), faehigkeit(k)?.name ?? k,
-        s.punkteJe[k] ? el('small', { class: 'wachstum' }, ` +${s.punkteJe[k]}`) : null)))
+        s.punkteJe[k] ? el('small', { class: 'leise' }, ` ${s.punkteJe[k]} EP`) : null)))
       : el('p', { class: 'leise klein-text' }, 'Noch keine Fähigkeiten zugeordnet – über „Bearbeiten“ auswählen.'),
     el('div', { class: 'panel-knoepfe' },
       el('button', { type: 'button', onclick: () => oeffneZielSeite(z.id) }, 'Ziel öffnen'),
@@ -352,30 +416,35 @@ function auswahlPanel(z, s) {
       el('button', { type: 'button', class: 'leise-btn', onclick: () => ereignis('dl:ziel-bearbeiten', z.id) }, 'Bearbeiten')));
 }
 
-// ---------- Mein Charakter ----------
+// ---------- Charakter (mit Namen, Klasse und Top-Abzeichen) ----------
 function charakterKarte(j) {
   const c = j.charakter;
   const ziele = gewohnheiten();
   const level = ziele.reduce((s, z) => s + j.status.get(z.id).level, 0);
   const erreicht = [...j.abzeichenStand.values()].filter((x) => x.da).length;
   const kl = c.aktuell;
+  const je = j.staerke.je;
+  const name = nutzerName();
   const schritte = [[1, 'Beginn'], [7, 'Erste Spuren'], [14, 'Stärken'], [ENTHUELLUNG_TAGE, 'Enthüllung']];
   return el('section', { class: 'journey-karte character' },
     el('div', { class: 'character-kopf' },
-      el('h2', {}, 'Mein Charakter'),
+      el('div', {},
+        el('p', { class: 'ueberzeile' }, 'Charakter'),
+        el('h2', { class: 'character-name' }, name || 'Dein Charakter')),
       el('div', { class: 'character-level' }, el('b', {}, String(level)), el('span', {}, 'Charakterlevel'))),
+    name ? null : nameFrage(),
     kl
       ? el('div', { class: 'klasse-block', style: `--hex:${kl.farbe}` },
-        emblem(kl.sym, { farbe: kl.farbe, klasse: 'gross' }),
+        el('button', { type: 'button', class: 'klasse-emblem', title: 'Mehr über deine Klasse', onclick: () => zeigeKlasse(kl) },
+          emblem(kl.sym ?? klasse(kl.paar?.[0])?.sym, { farbe: kl.farbe, klasse: 'gross' })),
         el('div', {},
-          el('p', { class: 'ueberzeile' }, 'Deine Klasse'),
+          el('p', { class: 'ueberzeile' }, 'Klasse'),
           el('h3', { class: 'klasse-name' }, kl.name),
           el('p', { class: 'klasse-motto' }, kl.motto ?? kl.text),
-          kl.skills ? el('ul', { class: 'staerken' }, kl.skills.map((k) => {
-            const p = c.fenster.punkte[k] || 0;
-            const max = Math.max(1, ...Object.values(c.fenster.punkte));
-            return el('li', {}, el('span', {}, faehigkeit(k).name), el('span', { class: 'skill-balken' }, el('i', { style: `width:${(p / max) * 100}%` })), el('b', {}, String(p)));
-          })) : null,
+          kl.skills ? el('ul', { class: 'staerken' }, kl.skills.map((k) => el('li', {},
+            el('span', {}, faehigkeit(k).name),
+            el('span', { class: 'skill-balken' }, el('i', { style: `width:${je[k].wert}%` })),
+            el('b', {}, ganz(je[k].wert))))) : null,
           el('p', { class: 'leise klein-text klasse-weiter' }, html(symbol('schloss')), 'Spezialisierung ab Woche 12')))
       : el('div', { class: 'entdeckung' },
         el('p', { class: 'ueberzeile' }, 'Entdeckungsphase'),
@@ -386,41 +455,178 @@ function charakterKarte(j) {
           ? 'Mit deiner ersten Aktivität beginnt Planit, deine Charakterklasse zu entdecken.'
           : c.fehlendeTage
             ? `Deine Charakterklasse entsteht · noch ${c.fehlendeTage} ${c.fehlendeTage === 1 ? 'Tag' : 'Tage'} bis zur Enthüllung`
-            : `Fast so weit · noch ${c.fehlendeAktivitaeten} ${c.fehlendeAktivitaeten === 1 ? 'Aktivität' : 'Aktivitäten'} bis zur Enthüllung`)),
+            : `Fast so weit · noch ${c.fehlendeAktivitaeten} ${c.fehlendeAktivitaeten === 1 ? 'Aktivität' : 'Aktivitäten'} bis zur Enthüllung`),
+        spurHinweis(c)),
+    topAbzeichen(j),
     el('div', { class: 'kacheln drei' },
       el('div', { class: 'kachel' }, el('b', {}, String(ziele.length)), el('span', {}, 'Aktive Ziele')),
-      el('div', { class: 'kachel' }, el('b', {}, j.skills.summe.toLocaleString('de-DE')), el('span', {}, 'Skillpunkte')),
+      el('div', { class: 'kachel', title: 'Erfahrungspunkte sammeln sich für immer – anders als die Stärke' },
+        el('b', {}, j.skills.summe.toLocaleString('de-DE')), el('span', {}, 'Erfahrung (EP)')),
       el('div', { class: 'kachel' }, el('b', {}, `${erreicht}/${ABZEICHEN.length}`), el('span', {}, 'Abzeichen'))));
 }
 
-// ---------- Fähigkeiten: Emblem mit Stufe, Balken, grüner Zuwachs der letzten Aktivität ----------
+/** Ab Tag 7: erste Spuren der Klasse, ab Tag 14: vorläufige Tendenz */
+function spurHinweis(c) {
+  const sp = c.spur;
+  if (!sp) {
+    return c.aktivitaeten && c.tage < 7
+      ? el('p', { class: 'leise klein-text' }, `Erste Spuren deiner Klasse zeigen sich an Tag 7 – noch ${7 - c.tage} ${7 - c.tage === 1 ? 'Tag' : 'Tage'}.`)
+      : null;
+  }
+  return el('div', { class: 'spur', style: `--hex:${sp.tendenz.farbe}` },
+    sp.stufe === 14 ? emblem(sp.tendenz.sym, { farbe: sp.tendenz.farbe, klasse: 'klein' }) : el('span', { class: 'hex klein unbekannt' }, el('span', {}, '?')),
+    el('div', {},
+      el('p', { class: 'ueberzeile' }, sp.stufe === 14 ? 'Vorläufige Tendenz' : 'Erste Spuren'),
+      sp.stufe === 14
+        ? el('p', {}, el('b', {}, sp.tendenz.name), el('span', { class: 'leise' }, ' – kann sich bis zur Enthüllung noch ändern.'))
+        : el('p', {}, 'Deine Reise deutet auf ', el('b', {}, sp.themen[0].thema), sp.themen[1] ? [' und ', el('b', {}, sp.themen[1].thema)] : '', ' hin.')));
+}
+
+/** Name fehlt noch: kurz fragen (wird in den Einstellungen gespeichert) */
+function nameFrage() {
+  const eingabe = el('input', { type: 'text', maxlength: 30, placeholder: 'Vorname', autocomplete: 'given-name', 'aria-label': 'Dein Name', required: true });
+  return el('form', {
+    class: 'name-frage',
+    onsubmit: async (e) => {
+      e.preventDefault();
+      const anzeigename = eingabe.value.trim();
+      if (!anzeigename) return;
+      try {
+        const gespeichert = await api.speichereEinstellungen({ anzeigename });
+        zustand.einstellungen = { ...(zustand.einstellungen ?? {}), ...gespeichert };
+        renderZielbereich();
+      } catch (err) { fehler(err, 'Name speichern fehlgeschlagen (wurde SQL 11 ausgeführt?)'); }
+    },
+  }, el('label', {}, 'Wie sollen wir dich nennen?'), el('span', { class: 'name-zeile' }, eingabe, el('button', { type: 'submit', class: 'primaer klein' }, 'OK')));
+}
+
+/** Die seltensten freigeschalteten Abzeichen */
+function topAbzeichen(j) {
+  const am = new Map(j.abzeichen.map((a) => [a.schluessel, String(a.erreicht_am ?? '')]));
+  const top = ABZEICHEN.filter((a) => j.abzeichenStand.get(a.key)?.da)
+    .sort((a, b) => b.rang - a.rang || (am.get(b.key) ?? '').localeCompare(am.get(a.key) ?? ''))
+    .slice(0, 3);
+  return el('div', { class: 'top-abzeichen' },
+    el('p', { class: 'ueberzeile' }, 'Top-Abzeichen'),
+    top.length
+      ? el('ul', {}, top.map((a) => el('li', {},
+        el('button', { type: 'button', class: 'top-abz', title: a.text, onclick: () => zeigeAbzeichen(a) },
+          emblem(a.sym, { klasse: `abz klein stufe-${a.stufe ?? a.rang}` }), el('span', {}, a.name)))))
+      : el('p', { class: 'leise klein-text' }, 'Deine seltensten Abzeichen erscheinen hier.'));
+}
+
+// ---------- Fähigkeiten: Stärke 0–100, Rang, grüner Zuwachs der letzten Aktivität, Abbau nach Pause ----------
 function faehigkeitenKarte(j) {
-  const { punkte } = j.skills;
-  const zuletzt = j.letzte?.punkte ?? {};
-  const liste = [...FAEHIGKEITEN].sort((a, b) => punkte[b.key] - punkte[a.key]);
-  const max = Math.max(1, ...Object.values(punkte));
+  const je = j.staerke.je;
+  const zuletzt = j.letzte?.staerke ?? {};
+  const liste = [...FAEHIGKEITEN].sort((a, b) => je[b.key].wert - je[a.key].wert || je[b.key].ep - je[a.key].ep);
   return el('section', { class: 'journey-karte skills' },
     el('h2', {}, 'Fähigkeiten'),
-    j.letzte && Object.keys(zuletzt).length
+    j.letzte && staerkeText(zuletzt)
       ? el('p', { class: 'skills-zuletzt' }, 'Zuletzt: ', el('b', {}, j.letzte.z.name),
-        j.letzte.e.dauer_min ? ` · ${j.letzte.e.dauer_min} min` : '', ' ', el('span', { class: 'wachstum' }, punkteText(zuletzt)))
+        j.letzte.e.dauer_min ? ` · ${j.letzte.e.dauer_min} min` : '', ' ', el('span', { class: 'wachstum' }, staerkeText(zuletzt)))
       : el('p', { class: 'leise klein-text' }, 'Jede Aktivität stärkt die Fähigkeiten ihres Ziels – je länger, desto mehr.'),
     el('ul', { class: 'skill-liste' }, liste.map((f) => {
-      const p = punkte[f.key];
-      const d = zuletzt[f.key] || 0;
-      const stufe = skillStufe(p);
-      const naechste = SKILL_STUFEN[stufe];
+      const s = je[f.key];
+      const d = Math.min(s.wert, zuletzt[f.key] || 0);
+      const rang = s.ep ? rangName(s.wert) : 'Unentdeckt';
       return el('li', {
-        class: p ? '' : 'ohne-punkte',
-        title: `${f.name}: ${p} Punkte · Stufe ${stufe}${naechste ? ` · nächste Stufe bei ${naechste}` : ''}\n${f.beispiele}`,
+        class: s.ep ? '' : 'ohne-punkte',
+        title: `${f.name}: Stärke ${ganz(s.wert)} von 100 · ${rang}${s.best > s.wert + 0.5 ? ` · Bestwert ${ganz(s.best)}` : ''} · ${s.ep} EP\n${f.beispiele}`,
       },
-        emblem(f.key, { klasse: `mini stufe-${stufe}` }),
-        el('span', { class: 'skill-name' }, f.name),
-        el('span', { class: 'skill-balken' },
-          el('i', { style: `width:${((p - d) / max) * 100}%` }),
-          d ? el('i', { class: 'zuwachs', style: `width:${(d / max) * 100}%` }) : null),
-        el('span', { class: 'skill-wert' }, String(p), d ? el('small', { class: 'wachstum' }, ` +${d}`) : null));
-    })));
+        emblem(f.key, { klasse: `mini stufe-${skillStufe(s.wert)}` }),
+        el('span', { class: 'skill-name' }, f.name,
+          el('small', { class: `skill-rang${s.bautAb ? ' abbau' : ''}` }, s.bautAb ? `ruht seit ${s.ruhtTage} Tagen` : rang)),
+        el('span', { class: 'skill-balken mit-best' },
+          el('i', { style: `width:${s.wert - d}%` }),
+          d ? el('i', { class: 'zuwachs', style: `width:${d}%` }) : null,
+          s.best > s.wert + 0.5 ? el('b', { class: 'bestmarke', style: `left:${s.best}%`, title: `Bestwert ${ganz(s.best)}` }) : null),
+        el('span', { class: 'skill-wert' }, ganz(s.wert), d >= 0.05 ? el('small', { class: 'wachstum' }, ` +${zahl(d)}`) : null));
+    })),
+    el('details', { class: 'skills-regeln' },
+      el('summary', {}, 'Wie funktioniert die Stärke?'),
+      el('ul', {},
+        el('li', {}, 'Stärke geht von 0 bis 100. Jede Aktivität bringt dich ein Stück näher an 100 – am Anfang schnell, später langsamer.'),
+        el('li', {}, 'Etwa 100 Aktivitäten à 40 Minuten im Jahr bringen eine Fähigkeit auf rund 95 (Legende).'),
+        el('li', {}, `Nach ${SCHONFRIST_TAGE} Tagen ohne die Fähigkeit baut sie langsam ab (4 % pro Woche) – aber nie unter die Hälfte deines Bestwerts.`),
+        el('li', {}, 'Comeback: Liegst du unter deinem Bestwert, wächst die Stärke doppelt so schnell.'),
+        el('li', {}, 'Erfahrungspunkte (EP) zählen alles, was du je gemacht hast – sie gehen nie verloren.'))));
+}
+
+// ---------- Fähigkeitenbaum: Ränge bauen aufeinander auf, Fähigkeiten formen Klassen; dazu die Chronik ----------
+function faehigkeitenBaum(j) {
+  const je = j.staerke.je;
+  const c = j.charakter;
+  const eigene = new Set(gewohnheiten().flatMap((z) => z.faehigkeiten || []));
+  const aktiv = FAEHIGKEITEN.filter((f) => eigene.has(f.key) || je[f.key].ep > 0).sort((a, b) => je[b.key].best - je[a.key].best);
+  const weitere = FAEHIGKEITEN.filter((f) => !aktiv.includes(f));
+  const zeile = (f) => {
+    const s = je[f.key];
+    const klassen = KLASSEN.filter((k) => k.skills.includes(f.key));
+    return el('li', { class: 'baum-zeile' },
+      el('div', { class: 'baum-kopf' },
+        emblem(f.key, { klasse: `mini stufe-${skillStufe(s.wert)}` }),
+        el('div', {}, el('b', {}, f.name), el('small', { class: 'leise' }, s.ep ? `${rangName(s.wert)} · ${ganz(s.wert)}` : 'Noch nicht begonnen'))),
+      el('div', {
+        class: 'baum-spur', role: 'img',
+        'aria-label': `${f.name}: Stärke ${ganz(s.wert)} von 100, Bestwert ${ganz(s.best)}. Erreichte Ränge: ${s.raenge.map((r) => RAENGE[r.nr - 1].name).join(', ') || 'keine'}`,
+      },
+        el('i', { class: 'baum-best', style: `width:${s.best}%` }),
+        el('i', { class: 'baum-fuell', style: `width:${s.wert}%` }),
+        RAENGE.map((r) => {
+          const da = s.raenge.find((x) => x.nr === r.nr);
+          return el('span', {
+            class: `baum-knoten${da ? ' erreicht' : ''}`, style: `left:${r.ab}%`,
+            title: da ? `${r.name} – erreicht am ${langDatum(ausIso(da.datum))} durch ${da.ziel}` : `${r.name} – ab Stärke ${r.ab}`,
+          }, el('i', {}), el('b', {}, r.name), el('small', {}, da ? kurzIso(da.datum) : String(r.ab)));
+        })),
+      el('div', { class: 'baum-klassen', title: 'Diese Klassen bauen auf der Fähigkeit auf' },
+        klassen.map((k) => el('button', { type: 'button', class: 'baum-klasse', onclick: () => zeigeKlasse(k), 'aria-label': k.name },
+          emblem(k.sym, { farbe: c.entdeckt.has(k.key) || c.aktuell?.key === k.key ? k.farbe : null, klasse: `mikro${c.aktuell?.key === k.key ? ' aktuell' : ''}`, titel: k.name })))));
+  };
+  return el('section', { class: 'journey-karte baum' },
+    el('div', { class: 'karte-kopf' },
+      el('div', {}, el('h2', {}, 'Fähigkeitenbaum'),
+        el('p', { class: 'leise klein-text' }, 'Jeder Rang baut auf dem vorherigen auf. Rechts: die Klassen, die auf der Fähigkeit aufbauen.'))),
+    el('ul', { class: 'baum-liste' }, aktiv.map(zeile)),
+    weitere.length ? el('details', { class: 'abz-weitere' },
+      el('summary', {}, `Weitere Fähigkeiten (${weitere.length})`),
+      el('ul', { class: 'baum-liste' }, weitere.map(zeile))) : null,
+    chronik(j));
+}
+
+/** Chronik: wann du womit aufgestiegen bist */
+function chronik(j) {
+  const ev = [];
+  for (const f of FAEHIGKEITEN) {
+    for (const r of j.staerke.je[f.key].raenge) {
+      if (r.nr > 1) ev.push({ datum: r.datum, sym: f.key, text: `${f.name} erreicht ${RAENGE[r.nr - 1].name}`, sub: `durch ${r.ziel}` });
+    }
+  }
+  for (const z of gewohnheiten()) {
+    for (const [nr, d] of Object.entries(j.status.get(z.id).levelAm)) {
+      ev.push({ datum: d, sym: LEVEL[nr - 1].sym, text: `${z.name}: Level ${nr} · ${LEVEL[nr - 1].de}`, farbe: farbeVon(z) });
+    }
+  }
+  for (const a of j.abzeichen) {
+    const zeit = new Date(a.erreicht_am ?? a.erstellt_am ?? NaN);
+    if (Number.isNaN(zeit.getTime())) continue;
+    const datum = iso(zeit);
+    const def = ABZEICHEN.find((x) => x.key === a.schluessel);
+    const k = a.schluessel.startsWith('klasse:') ? klasse(a.schluessel.slice(7)) : null;
+    if (def) ev.push({ datum, sym: def.sym, text: `Abzeichen: ${def.name}`, sub: def.text });
+    else if (k) ev.push({ datum, sym: k.sym ?? klasse(k.paar[0]).sym, text: `Klasse entdeckt: ${k.name}`, farbe: k.farbe ?? klasse(k.paar[0]).farbe });
+  }
+  if (!ev.length) return null;
+  ev.sort((a, b) => b.datum.localeCompare(a.datum));
+  const zeile = (e) => el('li', {},
+    el('time', { datetime: e.datum }, kurzIso(e.datum)),
+    emblem(e.sym, { farbe: e.farbe, klasse: 'mikro' }),
+    el('span', {}, el('b', {}, e.text), e.sub ? el('small', { class: 'leise' }, ` · ${e.sub}`) : null));
+  return el('div', { class: 'chronik' },
+    el('h3', { class: 'abschnitt' }, 'Chronik'),
+    el('ol', {}, ev.slice(0, 8).map(zeile)),
+    ev.length > 8 ? el('details', {}, el('summary', {}, `Ältere Einträge (${ev.length - 8})`), el('ol', {}, ev.slice(8, 80).map(zeile))) : null);
 }
 
 // ---------- Nächste Meilensteine: was fehlt bis zum nächsten Abzeichen ----------
@@ -448,18 +654,19 @@ const reihe = (a) => a.skill ? `skill-${a.skill}` : a.einheit === 'km' ? 'km' : 
 // ---------- Abzeichen: erreicht = Emblem, gesperrt = Schloss + was noch fehlt ----------
 function abzeichenKachel(a, s, gespeichert) {
   const am = gespeichert.get(a.key);
+  const knopf = (...inhalt) => el('button', { type: 'button', class: 'abz-knopf', onclick: () => zeigeAbzeichen(a) }, ...inhalt);
   if (s.da) {
     return el('li', { class: `erreicht${a.stufe ? ` stufe-${a.stufe}` : ''}`, title: am ? `Freigeschaltet am ${kurzDatum(new Date(am))}` : a.text },
-      emblem(a.sym, { klasse: `abz${a.stufe ? ` stufe-${a.stufe}` : ''}` }),
-      el('b', {}, a.name),
-      el('small', {}, a.text));
+      knopf(emblem(a.sym, { klasse: `abz${a.stufe ? ` stufe-${a.stufe}` : ''}` }),
+        el('b', {}, a.name),
+        el('small', {}, a.text)));
   }
   return el('li', { class: 'gesperrt', title: `Noch gesperrt · ${a.text}` },
-    emblem(a.sym, { gesperrt: true, klasse: 'abz' }),
-    el('b', {}, 'Gesperrt'),
-    el('small', {}, a.text),
-    el('span', { class: 'skill-balken klein' }, el('i', { style: `width:${s.anteil * 100}%` })),
-    el('small', { class: 'leise' }, `${zahl(s.ist)} / ${zahl(s.soll)}`));
+    knopf(emblem(a.sym, { gesperrt: true, klasse: 'abz' }),
+      el('b', {}, 'Gesperrt'),
+      el('small', {}, a.text),
+      el('span', { class: 'skill-balken klein' }, el('i', { style: `width:${s.anteil * 100}%` })),
+      el('small', { class: 'leise' }, `${zahl(s.ist)} / ${zahl(s.soll)}`)));
 }
 
 function abzeichenKarte(j) {
@@ -468,11 +675,12 @@ function abzeichenKarte(j) {
   const erreicht = [...stand.values()].filter((x) => x.da).length;
   const gruppen = ['Beständigkeit', 'Persönliche Entwicklung', 'Strecke & Zeit'];
   const { punkte } = j.skills;
+  const je = j.staerke.je;
   const eigeneSkills = new Set(gewohnheiten().flatMap((z) => z.faehigkeiten || []));
   const skillReihe = (f) => el('li', { class: 'abz-reihe' },
-    el('span', { class: 'abz-reihe-name' }, html(symbol(f.key)), f.name, el('small', { class: 'leise' }, ` ${punkte[f.key]} Punkte`)),
+    el('span', { class: 'abz-reihe-name' }, html(symbol(f.key)), f.name, el('small', { class: 'leise' }, ` Bestwert ${ganz(je[f.key].best)}`)),
     el('ul', { class: 'abzeichen-raster drei' }, ABZEICHEN.filter((a) => a.skill === f.key).map((a) => abzeichenKachel(a, stand.get(a.key), gespeichert))));
-  const aktiv = FAEHIGKEITEN.filter((f) => eigeneSkills.has(f.key) || punkte[f.key] > 0).sort((a, b) => punkte[b.key] - punkte[a.key]);
+  const aktiv = FAEHIGKEITEN.filter((f) => eigeneSkills.has(f.key) || punkte[f.key] > 0).sort((a, b) => je[b.key].best - je[a.key].best);
   const weitere = FAEHIGKEITEN.filter((f) => !aktiv.includes(f));
   return el('section', { class: 'journey-karte abzeichen' },
     el('div', { class: 'karte-kopf' }, el('h2', {}, 'Abzeichen'), el('span', { class: 'leise' }, `${erreicht} von ${ABZEICHEN.length} freigeschaltet`)),
@@ -499,16 +707,17 @@ function charakterbuch(j) {
     const embleme = istHybrid && k.paar
       ? el('span', { class: 'hex-paar' }, k.paar.map((p) => emblem(klasse(p).sym, { farbe: da ? klasse(p).farbe : null, klasse: 'klein', gesperrt: false })))
       : emblem(k.sym, { farbe: da ? k.farbe : null, klasse: 'mittel' });
+    const knopf = (...inhalt) => el('button', { type: 'button', class: 'abz-knopf', onclick: () => zeigeKlasse(k) }, ...inhalt);
     if (!da) {
       return el('li', { class: 'gesperrt', title: istHybrid ? k.hinweis : k.thema },
-        el('span', { class: 'hex mittel unbekannt' }, el('span', {}, '?')),
-        el('b', {}, istHybrid ? 'Geheime Klasse' : k.name),
-        el('small', {}, istHybrid ? `„${k.hinweis}“` : 'Noch nicht entdeckt'));
+        knopf(el('span', { class: 'hex mittel unbekannt' }, el('span', {}, '?')),
+          el('b', {}, istHybrid ? 'Geheime Klasse' : k.name),
+          el('small', {}, istHybrid ? `„${k.hinweis}“` : 'Noch nicht entdeckt')));
     }
     return el('li', { class: `entdeckt${aktuell ? ' aktuell' : ''}`, style: `--hex:${k.farbe ?? klasse(k.paar[0]).farbe}`, title: k.text },
-      embleme,
-      el('b', {}, k.name),
-      el('small', {}, aktuell ? 'Deine Klasse' : istHybrid ? 'Seltene Klasse' : 'Entdeckt'));
+      knopf(embleme,
+        el('b', {}, k.name),
+        el('small', {}, aktuell ? 'Deine Klasse' : istHybrid ? 'Seltene Klasse' : 'Entdeckt')));
   };
   return el('section', { class: 'journey-karte charakterbuch' },
     el('div', { class: 'karte-kopf' },
@@ -520,31 +729,118 @@ function charakterbuch(j) {
 }
 
 // ---------------------------------------------------------------------
-// Ziel-Seite
+// Detail-Fenster: Abzeichen und Klassen anklicken → Text dazu
+// ---------------------------------------------------------------------
+let dlgDetail = null;
+function zeigeDetail({ emblemEl, ueber, titel, unter, inhalt, farbe }) {
+  if (!dlgDetail) {
+    dlgDetail = el('dialog', { class: 'dlg-klein dlg-detail', onclick: (e) => { if (e.target === dlgDetail) dlgDetail.close(); } });
+    document.body.append(dlgDetail);
+  }
+  if (farbe) dlgDetail.style.setProperty('--hex', farbe); else dlgDetail.style.removeProperty('--hex');
+  dlgDetail.replaceChildren(el('div', { class: 'detail' },
+    emblemEl,
+    el('p', { class: 'ueberzeile' }, ueber),
+    el('h2', {}, titel),
+    unter ? el('p', { class: 'detail-unter' }, unter) : null,
+    ...inhalt.filter(Boolean),
+    el('div', { class: 'dialog-knoepfe' }, el('span', { class: 'platz' }),
+      el('button', { type: 'button', class: 'primaer', onclick: () => dlgDetail.close() }, 'Schließen'))));
+  dlgDetail.showModal();
+}
+const textBlock = (t) => (t ? [
+  t.beschreibung ? el('p', { class: 'detail-text' }, t.beschreibung) : null,
+  t.zitat ? el('blockquote', { class: 'detail-zitat' }, `„${t.zitat}“`) : null,
+] : []);
+
+export function zeigeAbzeichen(a) {
+  const j = zustand.journey;
+  const s = j.abzeichenStand.get(a.key);
+  const am = j.abzeichen.find((x) => x.schluessel === a.key)?.erreicht_am;
+  zeigeDetail({
+    emblemEl: emblem(a.sym, { gesperrt: !s.da, klasse: `gross abz${a.stufe ? ` stufe-${a.stufe}` : ''}` }),
+    ueber: `${s.da ? 'Abzeichen' : 'Noch gesperrt'} · ${a.gruppe}`,
+    titel: a.name,
+    unter: a.text,
+    inhalt: [
+      ...textBlock(text(`abzeichen:${a.key}`)),
+      s.da
+        ? el('p', { class: 'leise klein-text' }, am ? `Freigeschaltet am ${langDatum(am)}` : 'Freigeschaltet')
+        : el('div', { class: 'detail-fortschritt' },
+          el('span', { class: 'skill-balken' }, el('i', { style: `width:${s.anteil * 100}%` })),
+          el('p', { class: 'leise klein-text' }, `${zahl(s.ist)} von ${zahl(s.soll)}${a.einheit ? ` ${a.einheit}` : ''} – noch ${zahl(Math.max(0, s.soll - s.ist))}`)),
+    ],
+  });
+}
+
+export function zeigeKlasse(k) {
+  const c = zustand.journey.charakter;
+  const je = zustand.journey.staerke.je;
+  const hybrid = !KLASSEN.includes(k);
+  const da = c.entdeckt.has(k.key) || c.aktuell?.key === k.key;
+  const farbe = k.farbe ?? klasse(k.paar?.[0])?.farbe;
+  const geheim = hybrid && !da;
+  zeigeDetail({
+    farbe: da ? farbe : null,
+    emblemEl: geheim ? el('span', { class: 'hex gross unbekannt' }, el('span', {}, '?'))
+      : emblem(k.sym ?? klasse(k.paar[0]).sym, { farbe: da ? farbe : null, klasse: 'gross' }),
+    ueber: c.aktuell?.key === k.key ? 'Deine Klasse' : hybrid ? (da ? 'Seltene Klasse · entdeckt' : 'Geheime Klasse') : (da ? 'Charakterklasse · entdeckt' : 'Charakterklasse · noch nicht entdeckt'),
+    titel: geheim ? 'Geheime Klasse' : k.name,
+    unter: geheim ? `„${k.hinweis}“` : (k.thema ?? k.text),
+    inhalt: geheim ? [el('p', { class: 'leise klein-text' }, 'Seltene Klassen entstehen aus einer besonderen Mischung deiner Stärken.')] : [
+      ...textBlock(text(`klasse:${k.key}`)),
+      k.thema ? el('p', { class: 'detail-text' }, k.text) : null,
+      k.motto ? el('blockquote', { class: 'detail-zitat' }, `„${k.motto}“`) : null,
+      k.skills ? el('ul', { class: 'staerken' }, k.skills.map((s) => el('li', {},
+        el('span', {}, faehigkeit(s).name), el('span', { class: 'skill-balken' }, el('i', { style: `width:${je[s].wert}%` })), el('b', {}, ganz(je[s].wert))))) : null,
+      k.paar ? el('p', { class: 'leise klein-text' }, `Verbindet ${k.paar.map((p) => klasse(p).name).join(' und ')}.`) : null,
+    ],
+  });
+}
+
+// ---------------------------------------------------------------------
+// Ziel-Seite und Lebensbereich-Seite (gleiche Vollbild-Ansicht, mit Zurück-Verlauf)
 // ---------------------------------------------------------------------
 const seite = $('#zielseite');
-let seitenZiel = null;
+let seitenZiel = null; // { art: 'ziel' | 'bereich', id }
+const stapel = [];
 export const zielSeiteOffen = () => !seite.hidden;
 
-export async function oeffneZielSeite(id) {
+export const oeffneZielSeite = (id) => oeffneSeite({ art: 'ziel', id });
+export const oeffneBereichSeite = (id) => oeffneSeite({ art: 'bereich', id });
+
+async function oeffneSeite(ziel) {
   try { if (!zustand.journey) await ladeJourney(); } catch (e) { fehler(e, 'Laden fehlgeschlagen'); return; }
-  seitenZiel = id;
+  if (!seite.hidden && seitenZiel && (seitenZiel.art !== ziel.art || seitenZiel.id !== ziel.id)) stapel.push(seitenZiel);
+  if (seite.hidden) stapel.length = 0;
+  seitenZiel = ziel;
   seite.hidden = false;
   document.body.classList.add('fokus-aktiv');
   renderZielSeite();
+  seite.scrollTop = 0;
 }
 
-export function schliesseZielSeite() {
+/** Zurück: erst zur vorherigen Seite (z. B. vom Ziel zum Lebensbereich), sonst schließen */
+export function schliesseZielSeite(ganz = false) {
+  if (!ganz && stapel.length) {
+    seitenZiel = stapel.pop();
+    renderZielSeite();
+    return;
+  }
+  stapel.length = 0;
   seite.hidden = true;
   seitenZiel = null;
   if ($('#fokus').hidden && $('#meeting').hidden) document.body.classList.remove('fokus-aktiv');
 }
 
 export function renderZielSeite() {
-  if (seite.hidden) return;
+  if (seite.hidden || !seitenZiel) return;
   const j = zustand.journey;
-  const z = j?.ziele.find((x) => x.id === seitenZiel);
-  if (!z) { schliesseZielSeite(); return; }
+  const z = j?.ziele.find((x) => x.id === seitenZiel.id);
+  if (!z) { schliesseZielSeite(true); return; }
+  $('#zs-bearbeiten').title = z.art === 'thema' ? 'Lebensbereich bearbeiten' : 'Ziel bearbeiten';
+  $('#zs-bearbeiten').setAttribute('aria-label', $('#zs-bearbeiten').title);
+  if (z.art === 'thema') { renderBereichSeite(z); return; }
   const s = j.status.get(z.id);
   const bereich = j.ziele.find((x) => x.id === z.eltern_id);
   const farbe = farbeVon(z);
@@ -552,7 +848,8 @@ export function renderZielSeite() {
 
   $('#zs-inhalt').replaceChildren(...[
     el('div', { class: 'zs-meta' },
-      bereich ? el('span', { class: 'chip' }, el('i', { class: 'punkt', style: `background:${farbe}` }), bereich.name) : null,
+      bereich ? el('button', { type: 'button', class: 'chip chip-knopf', title: 'Lebensbereich öffnen', onclick: () => oeffneBereichSeite(bereich.id) },
+        html(symbol(bereichSymbol(bereich))), bereich.name) : null,
       el('span', { class: 'chip' }, zielBeschreibungKurz(z))),
     el('h1', {}, z.name),
     z.beschreibung ? el('p', { class: 'zs-warum' }, `„${z.beschreibung}“`) : null,
@@ -567,11 +864,13 @@ export function renderZielSeite() {
         ? `${prozent(s.fortschritt)} bis ${s.naechstes.de} · ${s.level ? `noch ${wochenText(s.fehlendeWochen)}` : s.naechstes.bedingung}`
         : 'Höchstes Level erreicht.')),
 
+    z.flexibel ? flexHinweis(z, s) : null,
+
     el('div', { class: 'kacheln' },
       el('div', { class: 'kachel' }, el('b', {}, zahl(s.erfolgreicheWochen)), el('span', {}, 'Erfolgreiche Wochen')),
       el('div', { class: 'kachel' }, el('b', {}, String(s.aktivitaeten)), el('span', {}, 'Aktivitäten')),
       el('div', { class: 'kachel' }, el('b', {}, s.dauerMin ? dauerKurz(s.dauerMin * 60000) : '–'), el('span', {}, 'Zeit investiert')),
-      el('div', { class: 'kachel' }, el('b', {}, `+${s.punkte}`), el('span', {}, 'Skillpunkte'))),
+      el('div', { class: 'kachel', title: 'Erfahrungspunkte gehen nie verloren' }, el('b', {}, String(s.punkte)), el('span', {}, 'Erfahrung (EP)'))),
 
     el('section', { class: 'zs-block' },
       el('h3', { class: 'abschnitt' }, 'Deine Level'),
@@ -592,7 +891,7 @@ export function renderZielSeite() {
       el('h3', { class: 'abschnitt' }, 'Fähigkeiten dieses Ziels'),
       z.faehigkeiten?.length
         ? el('p', { class: 'panel-skills' }, z.faehigkeiten.map((k, i) => el('span', { class: 'skill-chip', title: i === 0 ? 'Haupt-Fähigkeit' : 'Neben-Fähigkeit' },
-          html(symbol(k)), faehigkeit(k)?.name ?? k, el('small', { class: 'wachstum' }, ` +${s.punkteJe[k] || 0}`))))
+          html(symbol(k)), faehigkeit(k)?.name ?? k, el('small', { class: 'leise' }, ` ${s.punkteJe[k] || 0} EP`))))
         : el('p', { class: 'leise' }, 'Noch keine Fähigkeiten – über ✎ oben rechts zuordnen. Punkte gibt es ab dann für jede Aktivität.')),
 
     el('section', { class: 'zs-block' },
@@ -603,7 +902,7 @@ export function renderZielSeite() {
         ? el('ul', { class: 'zs-verlauf' }, [...s.eigene].reverse().slice(0, 20).map((e) => el('li', {},
           el('span', { class: 'zs-datum' }, `${WOCHENTAGE_KURZ[wochentagNr(ausIso(e.datum)) - 1]} ${kurzDatum(ausIso(e.datum))}`),
           el('span', {}, [e.dauer_min ? `${e.dauer_min} min` : '1×', e.wert ? `${zahl(e.wert)} ${z.einheit ?? ''}` : ''].filter(Boolean).join(' · ')),
-          el('span', { class: 'zs-notiz' }, el('span', { class: 'wachstum' }, punkteText(eintragPunkte(e, z))), e.notiz ? el('span', { class: 'leise' }, ` · ${e.notiz}`) : null),
+          el('span', { class: 'zs-notiz' }, el('span', { class: 'wachstum' }, staerkeText(j.staerke.zuwachs.get(e.id))), e.notiz ? el('span', { class: 'leise' }, ` · ${e.notiz}`) : null),
           el('button', {
             type: 'button', class: 'icon leise-btn', 'aria-label': 'Eintrag löschen',
             onclick: async () => {
@@ -612,6 +911,96 @@ export function renderZielSeite() {
             },
           }, '×'))))
         : el('p', { class: 'leise' }, 'Noch keine Aktivitäten.')),
+  ].filter(Boolean));
+}
+
+/** „Noch unentschlossen“: Erklärung bzw. nach 3 Wochen ein Vorschlag für einen festen Wert */
+function flexHinweis(z, s) {
+  const v = s.vorschlag;
+  return el('section', { class: 'zs-block flex-hinweis' },
+    el('h3', { class: 'abschnitt' }, 'Noch unentschlossen'),
+    v
+      ? [
+        el('p', {}, `In den letzten ${v.wochen} Wochen warst du im Schnitt ${zahl(v.schnitt)}× pro Woche aktiv.`),
+        el('button', {
+          type: 'button', class: 'primaer klein',
+          onclick: async () => {
+            try {
+              const neu = await api.aendereZiel(z.id, { flexibel: false, art: 'anzahl', zeitraum: 'woche', zielwert: v.wert });
+              for (const liste of [zustand.ziele, zustand.journey.ziele]) { const x = liste.find((y) => y.id === z.id); if (x) Object.assign(x, neu); }
+              await ladeJourney();
+              renderZielSeite();
+              render();
+              toast(`${z.name}: ab jetzt ${v.wert}× pro Woche`);
+            } catch (e) { fehler(e, 'Speichern fehlgeschlagen'); }
+          },
+        }, `Als Ziel übernehmen: ${v.wert}× pro Woche`),
+      ]
+      : el('p', { class: 'leise' }, 'Jede Woche mit mindestens einer Aktivität zählt. Nach drei Wochen schlagen wir dir einen festen Wert vor – passend zu dem, was du wirklich machst.'));
+}
+
+// ---------- Lebensbereich-Seite ----------
+function renderBereichSeite(b) {
+  const j = zustand.journey;
+  const zs = gewohnheiten().filter((z) => z.eltern_id === b.id);
+  const st = zs.map((z) => j.status.get(z.id));
+  const farbe = farbeVon(b);
+  seite.style.setProperty('--farbe', farbe);
+  const eintraege = zs.flatMap((z) => j.status.get(z.id).eigene.map((e) => ({ e, z }))).sort((x, y) => y.e.datum.localeCompare(x.e.datum));
+  const epJe = {};
+  for (const s of st) for (const [k, p] of Object.entries(s.punkteJe)) epJe[k] = (epJe[k] || 0) + p;
+  // Ø Zielerfüllung je Woche über alle Ziele, die in der Woche schon liefen
+  const wochen = new Map();
+  for (const s of st) for (const v of s.verlauf) { if (!wochen.has(v.montag)) wochen.set(v.montag, []); wochen.get(v.montag).push(v.anteil); }
+  const verlauf = [...wochen.entries()].sort((x, y) => x[0].localeCompare(y[0])).map(([montag, a]) => ({ montag, anteil: a.reduce((x, y) => x + y, 0) / a.length }));
+  const vorlagen = vorlagenFuerBereich(b).filter((v) => !zs.some((z) => z.name.toLowerCase() === v.name.toLowerCase()));
+  const gesamtLevel = st.reduce((x, s) => x + s.level, 0);
+
+  $('#zs-inhalt').replaceChildren(...[
+    el('div', { class: 'zs-meta' }, el('span', { class: 'chip' }, 'Lebensbereich')),
+    el('div', { class: 'zs-level bs-kopf' },
+      emblem(bereichSymbol(b), { farbe, klasse: 'gross' }),
+      el('h1', {}, b.name),
+      el('p', { class: 'leise' }, zs.length ? `${zs.length} ${zs.length === 1 ? 'Ziel' : 'Ziele'} · Gesamtlevel ${gesamtLevel}` : 'Noch keine Ziele in diesem Lebensbereich.')),
+    el('div', { class: 'kacheln' },
+      el('div', { class: 'kachel' }, el('b', {}, String(zs.length)), el('span', {}, 'Ziele')),
+      el('div', { class: 'kachel' }, el('b', {}, String(eintraege.length)), el('span', {}, 'Aktivitäten')),
+      el('div', { class: 'kachel' }, el('b', {}, (() => { const m = st.reduce((x, s) => x + s.dauerMin, 0); return m ? dauerKurz(m * 60000) : '–'; })()), el('span', {}, 'Zeit investiert')),
+      el('div', { class: 'kachel' }, el('b', {}, String(st.reduce((x, s) => x + s.punkte, 0))), el('span', {}, 'Erfahrung (EP)'))),
+    el('section', { class: 'zs-block' },
+      el('div', { class: 'zs-block-kopf' },
+        el('h3', { class: 'abschnitt' }, 'Ziele in diesem Lebensbereich'),
+        el('button', { type: 'button', class: 'primaer klein', onclick: () => ereignis('dl:ziel-neu', { bereich: b.id }) }, '+ Ziel')),
+      zs.length
+        ? el('ul', { class: 'bs-ziele' }, zs.map((z, i) => {
+          const s = st[i];
+          return el('li', {}, el('button', { type: 'button', class: 'bs-ziel', style: `--farbe:${farbeVon(z)}`, onclick: () => oeffneZielSeite(z.id) },
+            emblem(zielSymbol(z), { farbe: farbeVon(z), klasse: 'klein' }),
+            el('span', { class: 'bs-ziel-text' },
+              el('b', {}, z.name),
+              el('small', { class: 'leise' }, `Level ${s.level}${s.aktuell ? ` · ${s.aktuell.de}` : ''} · ${zielBeschreibungKurz(z)}`),
+              el('span', { class: 'level-balken' }, el('i', { style: `width:${s.fortschritt * 100}%` }))),
+            el('span', { class: 'bs-ziel-woche', title: 'Diese Woche' }, prozent(s.dieseWoche))));
+        }))
+        : el('p', { class: 'leise' }, 'Lege ein konkretes Ziel an – etwas, das du regelmäßig tun willst.'),
+      vorlagen.length ? el('div', { class: 'bs-vorschlaege' },
+        el('small', { class: 'leise' }, 'Passende Ziele:'),
+        vorlagen.slice(0, 8).map((v) => el('button', { type: 'button', class: 'chip-knopf', onclick: () => ereignis('dl:ziel-neu', { bereich: b.id, name: v.name }) },
+          html(symbol(v.sym)), v.name))) : null),
+    Object.keys(epJe).length ? el('section', { class: 'zs-block' },
+      el('h3', { class: 'abschnitt' }, 'Fähigkeiten aus diesem Lebensbereich'),
+      el('p', { class: 'panel-skills' }, Object.entries(epJe).sort((x, y) => y[1] - x[1]).map(([k, p]) => el('span', { class: 'skill-chip' },
+        html(symbol(k)), faehigkeit(k)?.name ?? k, el('small', { class: 'leise' }, ` ${p} EP`))))) : null,
+    zs.length ? el('section', { class: 'zs-block' },
+      el('h3', { class: 'abschnitt' }, 'Ø Zielerfüllung pro Woche'),
+      wochenDiagramm({ verlauf }, farbe)) : null,
+    eintraege.length ? el('section', { class: 'zs-block' },
+      el('h3', { class: 'abschnitt' }, 'Letzte Aktivitäten'),
+      el('ul', { class: 'zs-verlauf' }, eintraege.slice(0, 15).map(({ e, z }) => el('li', {},
+        el('span', { class: 'zs-datum' }, `${WOCHENTAGE_KURZ[wochentagNr(ausIso(e.datum)) - 1]} ${kurzDatum(ausIso(e.datum))}`),
+        el('span', {}, el('b', {}, z.name), ` · ${[e.dauer_min ? `${e.dauer_min} min` : '1×', e.wert ? `${zahl(e.wert)} ${z.einheit ?? ''}` : ''].filter(Boolean).join(' · ')}`),
+        el('span', { class: 'zs-notiz' }, el('span', { class: 'wachstum' }, staerkeText(j.staerke.zuwachs.get(e.id)))),
+        el('span', {}))))) : null,
   ].filter(Boolean));
 }
 
@@ -659,8 +1048,11 @@ function wochenDiagramm(s, farbe) {
         el('tbody', {}, wochen.map((w) => el('tr', {}, el('td', {}, `KW ${kalenderwoche(ausIso(w.montag))}`), el('td', {}, prozent(w.anteil))))))));
 }
 
-$('#zs-zurueck').addEventListener('click', schliesseZielSeite);
-$('#zs-bearbeiten').addEventListener('click', () => seitenZiel && ereignis('dl:ziel-bearbeiten', seitenZiel));
+$('#zs-zurueck').addEventListener('click', () => schliesseZielSeite());
+$('#zs-bearbeiten').addEventListener('click', () => {
+  if (!seitenZiel) return;
+  ereignis(seitenZiel.art === 'bereich' ? 'dl:bereich-bearbeiten' : 'dl:ziel-bearbeiten', seitenZiel.id);
+});
 
 // ---------------------------------------------------------------------
 // Besondere Momente: Level-up, Klassen-Enthüllung, Abzeichen – nacheinander
@@ -693,6 +1085,13 @@ export async function pruefeFortschritt() {
       if (s.level > (z.level_gefeiert || 0) && s.level >= 1) warteschlange.push({ art: 'level', z, s });
     }
     const schon = new Set(j.abzeichen.map((a) => a.schluessel));
+    const sp = j.charakter.spur;
+    if (sp && !schon.has(`spur:${sp.stufe}`)) {
+      try {
+        j.abzeichen.push(await api.neuesAbzeichen(`spur:${sp.stufe}`));
+        warteschlange.push({ art: 'spur', spur: sp, c: j.charakter });
+      } catch { /* doppelt o. ä. */ }
+    }
     for (const k of j.charakter.neu) {
       try {
         j.abzeichen.push(await api.neuesAbzeichen(`klasse:${k.key}`));
@@ -726,6 +1125,7 @@ function zeigeNaechstes() {
   if (x.art === 'level') {
     const l = x.s.aktuell;
     const punkte = Object.entries(x.s.punkteJe).filter(([, p]) => p > 0);
+    const je = zustand.journey?.staerke.je ?? {};
     karte.replaceChildren(...[
       el('p', { class: 'lu-ueber' }, 'NEUER MEILENSTEIN'),
       el('div', { class: 'lu-emblem' }, el('span', { class: 'lu-funken', 'aria-hidden': 'true' }, '+  +  +'), html(symbol(l.sym))),
@@ -735,19 +1135,34 @@ function zeigeNaechstes() {
       el('hr'),
       el('p', { class: 'lu-ziel' }, `${x.z.name} · ${l.nr === 1 ? 'erste Aktivität'
         : `${zahl(x.s.erfolgreicheWochen)} erfolgreiche ${x.s.erfolgreicheWochen === 1 ? 'Woche' : 'Wochen'}`}`),
-      punkte.length ? el('div', { class: 'lu-punkte' }, punkte.map(([k, p]) => el('div', {},
-        el('b', {}, `+${p}`), el('span', {}, faehigkeit(k)?.name ?? k)))) : null,
+      punkte.length ? el('div', { class: 'lu-punkte' }, punkte.map(([k]) => el('div', {},
+        el('b', {}, ganz(je[k]?.wert ?? 0)), el('span', {}, `${faehigkeit(k)?.name ?? k} · ${rangName(je[k]?.wert ?? 0)}`)))) : null,
     ].filter(Boolean));
     lu.dataset.ziel = x.z.id;
     lu.dataset.level = String(x.s.level);
+  } else if (x.art === 'spur') {
+    const sp = x.spur;
+    const k = sp.tendenz;
+    lu.style.setProperty('--kf', k.farbe);
+    knopf.textContent = 'Weiter entdecken';
+    karte.replaceChildren(...[
+      el('p', { class: 'lu-ueber' }, sp.stufe === 14 ? `TAG ${x.c.tage} · DEINE STÄRKEN ZEIGEN SICH` : `TAG ${x.c.tage} · ERSTE SPUREN`),
+      el('div', { class: 'lu-emblem klasse' }, html(symbol(sp.stufe === 14 ? k.sym : 'kompass'))),
+      el('h2', {}, sp.stufe === 14 ? k.name : 'Deine Reise nimmt Gestalt an'),
+      el('p', { class: 'lu-text' }, sp.stufe === 14
+        ? `Vorläufige Tendenz: ${k.thema}. Bis zur Enthüllung kann sich noch alles ändern.`
+        : `Erste Muster zeichnen sich ab: ${sp.themen.map((t) => t.thema).join(' und ')}.`),
+      el('p', { class: 'lu-fuss' }, x.c.fehlendeTage
+        ? `Noch ${x.c.fehlendeTage} ${x.c.fehlendeTage === 1 ? 'Tag' : 'Tage'} bis deine Charakterklasse enthüllt wird.`
+        : 'Deine Charakterklasse wird bald enthüllt.'),
+    ]);
   } else if (x.art === 'klasse') {
     const k = x.k;
     const hybrid = !KLASSEN.includes(k);
     const farbe = k.farbe ?? klasse(k.paar[0]).farbe;
     lu.style.setProperty('--kf', farbe);
     const skills = k.skills ?? (k.paar ? [...new Set(k.paar.flatMap((p) => klasse(p).skills))].slice(0, 3) : []);
-    const fp = x.c.fenster.punkte;
-    const max = Math.max(1, ...Object.values(fp));
+    const je = zustand.journey?.staerke.je ?? {};
     knopf.textContent = 'Meinen Charakter annehmen';
     karte.replaceChildren(...[
       el('p', { class: 'lu-ueber' }, 'DEINE REISE HAT ENTHÜLLT'),
@@ -759,11 +1174,11 @@ function zeigeNaechstes() {
         : `In den vergangenen ${x.c.tage} Tagen hast du gezeigt, dass deine größten Stärken in ${skills.map((s) => faehigkeit(s).name).join(', ').replace(/, ([^,]*)$/, ' und $1')} liegen.`),
       skills.length ? el('div', { class: 'lu-staerken' },
         el('p', { class: 'lu-ueber' }, 'DEINE KERNSTÄRKEN'),
-        skills.map((s) => el('div', { class: 'lu-staerke' }, el('span', {}, faehigkeit(s).name), el('b', {}, String(fp[s] || 0)),
-          el('i', {}, el('i', { style: `width:${((fp[s] || 0) / max) * 100}%` }))))) : null,
+        skills.map((s) => el('div', { class: 'lu-staerke' }, el('span', {}, faehigkeit(s).name), el('b', {}, ganz(je[s]?.wert ?? 0)),
+          el('i', {}, el('i', { style: `width:${je[s]?.wert ?? 0}%` }))))) : null,
       el('div', { class: 'lu-kacheln' },
         el('div', {}, el('b', {}, String(x.c.tage)), el('span', {}, 'Tage Entwicklung')),
-        el('div', {}, el('b', {}, String(zustand.journey?.skills.summe ?? 0)), el('span', {}, 'Skillpunkte'))),
+        el('div', {}, el('b', {}, String(zustand.journey?.skills.summe ?? 0)), el('span', {}, 'Erfahrungspunkte'))),
       el('p', { class: 'lu-fuss' }, 'Das ist nicht, wer du sein musst. Das ist, wer du wirst.'),
     ].filter(Boolean));
   } else {

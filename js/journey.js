@@ -119,9 +119,30 @@ export const FAEHIGKEITEN = [
   { key: 'entdeckergeist', name: 'Entdeckergeist', beispiele: 'Reisen, neue Hobbys' },
 ];
 export const faehigkeit = (key) => FAEHIGKEITEN.find((f) => f.key === key);
-/** Stufen einer Fähigkeit (Punkte) – zugleich die drei Fähigkeits-Abzeichen */
-export const SKILL_STUFEN = [25, 150, 500];
-export const skillStufe = (p) => SKILL_STUFEN.filter((s) => p >= s).length;
+// ---------- Stärke einer Fähigkeit (0–100) und Ränge ----------
+// Erfahrungspunkte (EP) sammeln sich für immer. Die STÄRKE ist deine aktuelle Form:
+//  • jede Aktivität schließt einen Teil der Lücke bis 100 → anfangs schnell, später langsam
+//    (≈ 100 Aktivitäten à 40 min im Jahr ≈ 95 = Legende)
+//  • nach 14 Tagen ohne diese Fähigkeit baut sie ab (4 % pro Woche) – nie unter die Hälfte des Bestwerts
+//  • Comeback: unter 90 % des Bestwerts wächst sie doppelt so schnell (Muskelgedächtnis)
+export const RAENGE = [
+  { nr: 1, ab: 1, name: 'Anfänger' },
+  { nr: 2, ab: 20, name: 'Lehrling' },
+  { nr: 3, ab: 40, name: 'Geübt' },
+  { nr: 4, ab: 60, name: 'Erfahren' },
+  { nr: 5, ab: 80, name: 'Meister' },
+  { nr: 6, ab: 95, name: 'Legende' },
+];
+export const rangVon = (wert) => RAENGE.filter((r) => wert >= r.ab).length;
+export const rangName = (wert) => RAENGE[rangVon(wert) - 1]?.name ?? 'Unentdeckt';
+export const SCHONFRIST_TAGE = 14;
+export const ABBAU_PRO_WOCHE = 0.04;
+export const BODEN_ANTEIL = 0.5;
+/** Anteil der Lücke bis 100, den eine Aktivität mit p EP schließt (40 min Haupt-Fähigkeit = 3 %) */
+export const zuwachsAnteil = (p) => Math.min(0.06, 0.0075 * p);
+/** Stärke-Schwellen der drei Fähigkeits-Abzeichen (Bronze/Silber/Gold) = Lehrling, Erfahren, Meister */
+export const SKILL_STUFEN = [20, 60, 80];
+export const skillStufe = (wert) => SKILL_STUFEN.filter((s) => wert >= s).length;
 
 export const istGewohnheit = (z) => z && (z.art === 'zeit' || z.art === 'anzahl');
 
@@ -187,6 +208,17 @@ export function zielStatus(z, alleEintraege) {
     }
   }
   erfolgreicheWochen = Math.round(erfolgreicheWochen * 100) / 100;
+  // Wann wurde welches Level erreicht? (Datum der letzten Aktivität in der Woche, die es geschafft hat)
+  const levelAm = {};
+  if (eigene.length) {
+    levelAm[1] = eigene[0].datum;
+    let summe = 0;
+    for (const v of verlauf) {
+      summe += v.anteil;
+      const woche = proWoche.get(v.montag);
+      for (const l of LEVEL) if (l.wochen > 0 && !levelAm[l.nr] && summe + 1e-9 >= l.wochen && woche?.length) levelAm[l.nr] = woche.at(-1).datum;
+    }
+  }
   let level = 0;
   if (eigene.length) for (const l of LEVEL) if (erfolgreicheWochen >= l.wochen) level = l.nr;
   const naechstes = LEVEL[level] ?? null; // LEVEL ist 0-basiert, also das nächste
@@ -198,11 +230,20 @@ export function zielStatus(z, alleEintraege) {
   for (const e of eigene) for (const [k, p] of Object.entries(eintragPunkte(e, z))) punkteJe[k] = (punkteJe[k] || 0) + p;
   const dauerMin = eigene.reduce((s, e) => s + (e.dauer_min || 0), 0);
   return {
-    eigene, verlauf, erfolgreicheWochen, level, aktuell, naechstes, fortschritt, punkteJe, punkte: summeVon(punkteJe), dauerMin,
+    eigene, verlauf, erfolgreicheWochen, level, aktuell, naechstes, fortschritt, punkteJe, punkte: summeVon(punkteJe), dauerMin, levelAm,
+    vorschlag: z.flexibel ? haeufigkeitsVorschlag(verlauf, proWoche, dieseWoche) : null,
     aktivitaeten: eigene.length,
     fehlendeWochen: naechstes ? Math.max(0, Math.round((naechstes.wochen - erfolgreicheWochen) * 10) / 10) : 0,
     dieseWoche: verlauf.find((v) => v.montag === dieseWoche)?.anteil ?? 0,
   };
+}
+
+/** Flexible Ziele: nach 3 abgeschlossenen Wochen einen festen Wert vorschlagen (Ø der letzten 4 Wochen) */
+function haeufigkeitsVorschlag(verlauf, proWoche, dieseWoche) {
+  const fertig = verlauf.filter((v) => v.montag < dieseWoche).slice(-4);
+  if (fertig.length < 3) return null;
+  const schnitt = fertig.reduce((s, v) => s + (proWoche.get(v.montag)?.length || 0), 0) / fertig.length;
+  return { schnitt: Math.round(schnitt * 10) / 10, wert: Math.max(1, Math.round(schnitt)), wochen: fertig.length };
 }
 
 /** Punkte je Fähigkeit über alle Ziele (optional nur Einträge ab `seit` = ISO-Datum) */
@@ -223,20 +264,78 @@ export function skillPunkte(ziele, eintraege, seit = null) {
   return { punkte, anzahl, summe: summeVon(punkte) };
 }
 
-/** Die zuletzt eingetragene Aktivität (für den grünen „+3“-Zuwachs) */
-export function letzteAktivitaet(ziele, eintraege) {
+const tageZwischen = (a, b) => Math.round((b - a) / 864e5);
+
+/**
+ * Stärke aller Fähigkeiten, Schritt für Schritt aus den Aktivitäten berechnet.
+ * je[skill] = { wert, best, ep, anzahl, letzte (Date), ruhtTage, bautAb, raenge: [{ nr, datum, ziel }] }
+ * zuwachs: Eintrag-ID → { skill: +Stärke }
+ */
+export function skillStaerke(ziele, eintraege, bis = heute()) {
+  const zielVon = new Map(ziele.map((z) => [z.id, z]));
+  const liste = eintraege.filter((e) => istGewohnheit(zielVon.get(e.ziel_id)) && ausIso(e.datum) <= bis)
+    .sort((a, b) => a.datum.localeCompare(b.datum) || String(a.erstellt_am ?? '').localeCompare(String(b.erstellt_am ?? '')));
+  const je = Object.fromEntries(FAEHIGKEITEN.map((f) => [f.key, { wert: 0, best: 0, ep: 0, anzahl: 0, letzte: null, raenge: [] }]));
+  const zuwachs = new Map();
+  const abbau = (s, datum) => {
+    if (!s.letzte) return;
+    const ruhe = tageZwischen(s.letzte, datum) - SCHONFRIST_TAGE;
+    if (ruhe > 0) s.wert = Math.max(s.best * BODEN_ANTEIL, s.wert * Math.pow(1 - ABBAU_PRO_WOCHE, ruhe / 7));
+  };
+  for (const e of liste) {
+    const z = zielVon.get(e.ziel_id);
+    const d = ausIso(e.datum);
+    const plus = {};
+    for (const [k, p] of Object.entries(eintragPunkte(e, z))) {
+      const s = je[k];
+      if (!s || !(p > 0)) continue;
+      abbau(s, d);
+      const vorher = s.wert;
+      const bestVorher = s.best;
+      const comeback = s.wert < s.best * 0.9 ? 2 : 1;
+      s.wert = Math.min(100, s.wert + (100 - s.wert) * zuwachsAnteil(p) * comeback);
+      s.best = Math.max(s.best, s.wert);
+      s.ep += p;
+      s.anzahl += 1;
+      s.letzte = d;
+      plus[k] = s.wert - vorher;
+      for (const r of RAENGE) if (bestVorher < r.ab && s.best >= r.ab) s.raenge.push({ nr: r.nr, datum: e.datum, ziel: z.name, zielId: z.id });
+    }
+    zuwachs.set(e.id, plus);
+  }
+  for (const s of Object.values(je)) {
+    abbau(s, bis);
+    s.ruhtTage = s.letzte ? tageZwischen(s.letzte, bis) : null;
+    s.bautAb = s.ruhtTage !== null && s.ruhtTage > SCHONFRIST_TAGE && s.wert > s.best * BODEN_ANTEIL + 0.05;
+  }
+  return { je, zuwachs };
+}
+
+/** Stärke-Zuwachs, den ein (neuer) Eintrag bringt – für die Meldung direkt nach dem Eintragen */
+export function staerkeZuwachs(ziele, eintraege, neu) {
+  return skillStaerke(ziele, [...eintraege.filter((e) => e.id !== neu.id), neu]).zuwachs.get(neu.id) ?? {};
+}
+
+/** "+1,2 Ausdauer · +0,6 Disziplin" */
+export const staerkeText = (plus) => Object.entries(plus || {}).filter(([, n]) => n >= 0.05)
+  .sort((a, b) => b[1] - a[1])
+  .map(([k, n]) => `+${String(Math.round(n * 10) / 10).replace('.', ',')} ${faehigkeit(k)?.name ?? k}`).join(' · ');
+
+/** Die zuletzt eingetragene Aktivität (für den grünen Zuwachs) */
+export function letzteAktivitaet(ziele, eintraege, staerke = null) {
   const zielVon = new Map(ziele.map((z) => [z.id, z]));
   const e = eintraege.filter((x) => istGewohnheit(zielVon.get(x.ziel_id)))
     .reduce((a, b) => (!a || (b.erstellt_am ?? b.datum) > (a.erstellt_am ?? a.datum) ? b : a), null);
   if (!e) return null;
   const z = zielVon.get(e.ziel_id);
-  return { e, z, punkte: eintragPunkte(e, z) };
+  return { e, z, punkte: eintragPunkte(e, z), staerke: staerke?.zuwachs.get(e.id) ?? {} };
 }
 
 // ---------- Abzeichen ----------
 // Jedes Abzeichen hat einen Zielwert (soll) und liest seinen Ist-Wert aus dem Kontext –
 // so lässt sich auch bei gesperrten Abzeichen zeigen, was noch fehlt.
-const ABZ = (gruppe, key, name, text, sym, soll, wert, extra = {}) => ({ gruppe, key, name, text, sym, soll, wert, ...extra });
+// rang: 1 = leicht, 2 = mittel, 3 = selten – bestimmt die Top-Abzeichen beim Charakter
+const ABZ = (gruppe, key, name, text, sym, soll, wert, extra = {}) => ({ gruppe, key, name, text, sym, soll, wert, rang: 1, ...extra });
 const SKILL_NAMEN = {
   ausdauer: ['Erste Meter', 'Langstrecke', 'Unermüdlich'],
   kraft: ['Erste Wiederholung', 'Stahlhart', 'Unerschütterlich'],
@@ -253,30 +352,31 @@ const SKILL_NAMEN = {
 };
 export const ABZEICHEN = [
   ABZ('Beständigkeit', 'first-step', 'Erster Schritt', 'Erste Aktivität', 'schritte', 1, (k) => k.aktivitaeten),
-  ABZ('Beständigkeit', 'on-fire', 'Feuer gefangen', '4 erfolgreiche Wochen mit einem Ziel', 'antrieb', 4, (k) => k.maxWochen),
-  ABZ('Beständigkeit', 'steady-soul', 'Fester Anker', '10 erfolgreiche Wochen mit einem Ziel', 'anker', 10, (k) => k.maxWochen),
-  ABZ('Beständigkeit', 'deep-roots', 'Tiefe Wurzeln', '26 erfolgreiche Wochen (ein halbes Jahr)', 'baum', 26, (k) => k.maxWochen),
-  ABZ('Beständigkeit', 'full-circle', 'Ein voller Kreis', 'Ein Jahr mit einem Ziel', 'sonne', 365, (k) => k.tageMitZiel, { einheit: 'Tage' }),
-  ABZ('Beständigkeit', 'timeless', 'Zeitlos', 'Zwei Jahre mit einem Ziel', 'flow', 730, (k) => k.tageMitZiel, { einheit: 'Tage' }),
+  ABZ('Beständigkeit', 'on-fire', 'Feuer gefangen', '4 erfolgreiche Wochen mit einem Ziel', 'antrieb', 4, (k) => k.maxWochen, { rang: 2 }),
+  ABZ('Beständigkeit', 'steady-soul', 'Fester Anker', '10 erfolgreiche Wochen mit einem Ziel', 'anker', 10, (k) => k.maxWochen, { rang: 2 }),
+  ABZ('Beständigkeit', 'deep-roots', 'Tiefe Wurzeln', '26 erfolgreiche Wochen (ein halbes Jahr)', 'baum', 26, (k) => k.maxWochen, { rang: 3 }),
+  ABZ('Beständigkeit', 'full-circle', 'Ein voller Kreis', 'Ein Jahr mit einem Ziel', 'sonne', 365, (k) => k.tageMitZiel, { rang: 3, einheit: 'Tage' }),
+  ABZ('Beständigkeit', 'timeless', 'Zeitlos', 'Zwei Jahre mit einem Ziel', 'flow', 730, (k) => k.tageMitZiel, { rang: 3, einheit: 'Tage' }),
   ABZ('Persönliche Entwicklung', 'pathfinder', 'Eigener Weg', 'Erstes Ziel selbst festgelegt', 'kompass', 1, (k) => k.ziele),
   ABZ('Persönliche Entwicklung', 'explorer', 'Neues Terrain', 'Ein zweites Hobby begonnen', 'feder', 2, (k) => k.begonnen),
-  ABZ('Persönliche Entwicklung', 'phoenix', 'Phönix', 'Nach mindestens 14 Tagen Pause zurückgekehrt', 'phoenix', 1, (k) => (k.phoenix ? 1 : 0)),
-  ABZ('Persönliche Entwicklung', 'the-balance', 'Drei Welten', '3 Lebensbereiche in einer Woche gepflegt', 'balance', 3, (k) => k.maxBereicheWoche),
-  ABZ('Persönliche Entwicklung', 'inner-peace', 'Innerer Frieden', '30 Achtsamkeits-Aktivitäten', 'achtsamkeit', 30, (k) => k.anzahl.achtsamkeit),
-  ABZ('Persönliche Entwicklung', 'creative-mind', 'Kreativer Kopf', '30 kreative Aktivitäten', 'kreativitaet', 30, (k) => k.anzahl.kreativitaet),
-  ABZ('Persönliche Entwicklung', 'curious-soul', 'Neugierige Seele', '30 Lern-Aktivitäten', 'wissen', 30, (k) => k.anzahl.wissen),
+  ABZ('Persönliche Entwicklung', 'phoenix', 'Phönix', 'Nach mindestens 14 Tagen Pause zurückgekehrt', 'phoenix', 1, (k) => (k.phoenix ? 1 : 0), { rang: 2 }),
+  ABZ('Persönliche Entwicklung', 'the-balance', 'Drei Welten', '3 Lebensbereiche in einer Woche gepflegt', 'balance', 3, (k) => k.maxBereicheWoche, { rang: 2 }),
+  ABZ('Persönliche Entwicklung', 'inner-peace', 'Innerer Frieden', '30 Achtsamkeits-Aktivitäten', 'achtsamkeit', 30, (k) => k.anzahl.achtsamkeit, { rang: 2 }),
+  ABZ('Persönliche Entwicklung', 'creative-mind', 'Kreativer Kopf', '30 kreative Aktivitäten', 'kreativitaet', 30, (k) => k.anzahl.kreativitaet, { rang: 2 }),
+  ABZ('Persönliche Entwicklung', 'curious-soul', 'Neugierige Seele', '30 Lern-Aktivitäten', 'wissen', 30, (k) => k.anzahl.wissen, { rang: 2 }),
   ABZ('Persönliche Entwicklung', 'self-care', 'Selbstfürsorge', '10 bewusste Erholungs-Aktivitäten', 'herz', 10, (k) => k.anzahl.balance),
-  ABZ('Persönliche Entwicklung', 'architect', 'Baumeister', '5 Ziele auf Level 5 gebracht', 'krone', 5, (k) => k.zieleAbLevel5),
-  ABZ('Strecke & Zeit', 'woche-7', 'Volle Woche', '7 Aktivitäten in einer Woche', 'kalender', 7, (k) => k.maxAktivitaetenWoche),
+  ABZ('Persönliche Entwicklung', 'architect', 'Baumeister', '5 Ziele auf Level 5 gebracht', 'krone', 5, (k) => k.zieleAbLevel5, { rang: 3 }),
+  ABZ('Strecke & Zeit', 'woche-7', 'Volle Woche', '7 Aktivitäten in einer Woche', 'kalender', 7, (k) => k.maxAktivitaetenWoche, { rang: 2 }),
   ABZ('Strecke & Zeit', 'std-10', 'Zehn Stunden', '10 Stunden Zeit für dich', 'sanduhr', 10, (k) => k.stunden, { einheit: 'h' }),
-  ABZ('Strecke & Zeit', 'std-50', 'Fünfzig Stunden', '50 Stunden Zeit für dich', 'sanduhr', 50, (k) => k.stunden, { einheit: 'h' }),
-  ABZ('Strecke & Zeit', 'std-100', 'Hundert Stunden', '100 Stunden Zeit für dich', 'sanduhr', 100, (k) => k.stunden, { einheit: 'h' }),
+  ABZ('Strecke & Zeit', 'std-50', 'Fünfzig Stunden', '50 Stunden Zeit für dich', 'sanduhr', 50, (k) => k.stunden, { rang: 2, einheit: 'h' }),
+  ABZ('Strecke & Zeit', 'std-100', 'Hundert Stunden', '100 Stunden Zeit für dich', 'sanduhr', 100, (k) => k.stunden, { rang: 3, einheit: 'h' }),
   ABZ('Strecke & Zeit', 'km-10', 'Erste Zehn', '10 km insgesamt', 'flagge', 10, (k) => k.km, { einheit: 'km' }),
-  ABZ('Strecke & Zeit', 'km-42', 'Marathon-Distanz', '42,2 km insgesamt', 'flagge', 42.2, (k) => k.km, { einheit: 'km' }),
-  ABZ('Strecke & Zeit', 'km-100', 'Hundert Kilometer', '100 km insgesamt', 'flagge', 100, (k) => k.km, { einheit: 'km' }),
-  ABZ('Strecke & Zeit', 'km-500', 'Fünfhundert Kilometer', '500 km insgesamt', 'flagge', 500, (k) => k.km, { einheit: 'km' }),
+  ABZ('Strecke & Zeit', 'km-42', 'Marathon-Distanz', '42,2 km insgesamt', 'flagge', 42.2, (k) => k.km, { rang: 2, einheit: 'km' }),
+  ABZ('Strecke & Zeit', 'km-100', 'Hundert Kilometer', '100 km insgesamt', 'flagge', 100, (k) => k.km, { rang: 2, einheit: 'km' }),
+  ABZ('Strecke & Zeit', 'km-500', 'Fünfhundert Kilometer', '500 km insgesamt', 'flagge', 500, (k) => k.km, { rang: 3, einheit: 'km' }),
   ...FAEHIGKEITEN.flatMap((f) => SKILL_STUFEN.map((soll, i) => ABZ('Fähigkeiten', `skill-${f.key}-${i + 1}`, SKILL_NAMEN[f.key][i],
-    `${soll} Punkte ${f.name}`, f.key, soll, (k) => k.punkte[f.key], { skill: f.key, stufe: i + 1, einheit: 'Punkte' }))),
+    `${f.name} erreicht Rang ${rangName(soll)} (Stärke ${soll})`, f.key, soll, (k) => k.best[f.key],
+    { skill: f.key, stufe: i + 1, rang: i + 1, einheit: 'Stärke' }))),
 ];
 
 /** Kennzahlen, aus denen alle Abzeichen ihren Ist-Wert lesen */
@@ -302,6 +402,8 @@ function abzeichenKontext(ziele, eintraege, status) {
   }
   const kmZiele = new Set(gewohnheiten.filter((z) => /^km$/i.test((z.einheit || '').trim())).map((z) => z.id));
   const { punkte, anzahl } = skillPunkte(ziele, eintraege);
+  const { je } = skillStaerke(ziele, eintraege);
+  const best = Object.fromEntries(Object.entries(je).map(([k, x]) => [k, Math.floor(x.best)]));
   return {
     aktivitaeten: eigene.length,
     ziele: gewohnheiten.length,
@@ -314,7 +416,7 @@ function abzeichenKontext(ziele, eintraege, status) {
     zieleAbLevel5: st.filter((s) => s.level >= 5).length,
     stunden: Math.round(eigene.reduce((s, e) => s + (e.dauer_min || 0), 0) / 6) / 10,
     km: Math.round(eigene.filter((e) => kmZiele.has(e.ziel_id)).reduce((s, e) => s + (Number(e.wert) || 0), 0) * 10) / 10,
-    punkte, anzahl,
+    punkte, anzahl, best,
   };
 }
 
@@ -431,8 +533,12 @@ export function charakterStand(ziele, eintraege, status, gespeichert = []) {
       if (ok && !entdeckt.has(h.key)) neu.push(h);
     }
   }
+  // Erste Spuren: ab Tag 7 die zwei stärksten Themen, ab Tag 14 die vorläufige Tendenz
+  const spur = !aktuell && tage >= 7 && eigene.length >= 3 && fenster.summe > 0
+    ? { stufe: tage >= 14 ? 14 : 7, themen: affinitaet.slice(0, 2).map((x) => x.k), tendenz: affinitaet[0].k }
+    : null;
   return {
-    start, tage, aktivitaeten: eigene.length, bereit, affinitaet, aktuell, neu, entdeckt,
+    start, tage, aktivitaeten: eigene.length, bereit, affinitaet, aktuell, neu, entdeckt, spur,
     fehlendeTage: Math.max(0, ENTHUELLUNG_TAGE - tage),
     fehlendeAktivitaeten: Math.max(0, ENTHUELLUNG_AKTIVITAETEN - eigene.length),
     fenster,
@@ -450,6 +556,73 @@ export const BEREICH_FARBEN = [
   { dunkel: '#d28e05', hell: '#f2a600' },
 ];
 export const STANDARD_BEREICHE = ['Bewegung', 'Kreativität', 'Achtsamkeit', 'Wissen', 'Verbundenheit', 'Erholung'];
+
+// ---------- Lebensbereiche: Vorlagen mit Symbol und typischen Fähigkeiten ----------
+export const BEREICH_VORLAGEN = [
+  { name: 'Bewegung', sym: 'ausdauer', skills: ['ausdauer', 'disziplin'], text: 'Sport und Bewegung' },
+  { name: 'Kreativität', sym: 'kreativitaet', skills: ['kreativitaet', 'geschicklichkeit'], text: 'Musik, Kunst, Schreiben' },
+  { name: 'Achtsamkeit', sym: 'lotus', skills: ['achtsamkeit', 'selbstreflexion'], text: 'Meditation, Tagebuch' },
+  { name: 'Wissen', sym: 'buch', skills: ['wissen', 'fokus'], text: 'Lesen, Sprachen, Lernen' },
+  { name: 'Verbundenheit', sym: 'verbundenheit', skills: ['verbundenheit', 'balance'], text: 'Freunde, Familie' },
+  { name: 'Erholung', sym: 'mond', skills: ['balance', 'achtsamkeit'], text: 'Schlaf, Natur, Pausen' },
+  { name: 'Gesundheit', sym: 'herz', skills: ['disziplin', 'balance'], text: 'Ernährung, Routinen' },
+  { name: 'Abenteuer', sym: 'gipfel', skills: ['entdeckergeist', 'ausdauer'], text: 'Reisen, Neues ausprobieren' },
+];
+/** Symbole, die man einem Lebensbereich geben kann */
+export const BEREICH_SYMBOLE = [
+  ['ausdauer', 'Bewegung'], ['kraft', 'Kraft'], ['kreativitaet', 'Kreativität'], ['lotus', 'Achtsamkeit'],
+  ['buch', 'Wissen'], ['verbundenheit', 'Menschen'], ['mond', 'Erholung'], ['herz', 'Gesundheit'],
+  ['gipfel', 'Abenteuer'], ['hammer', 'Handwerk'], ['pflanze', 'Natur'], ['zirkel', 'Struktur'],
+  ['geschicklichkeit', 'Musik'], ['kompass', 'Entdecken'], ['sonne', 'Lebensfreude'], ['stern', 'Sonstiges'],
+];
+export const bereichVorlage = (name) => BEREICH_VORLAGEN.find((v) => v.name.toLowerCase() === String(name || '').trim().toLowerCase());
+export const bereichSymbol = (b) => b?.symbol || bereichVorlage(b?.name)?.sym || 'kompass';
+
+// ---------- Ziel-Vorlagen: Name → Symbol + Fähigkeiten (automatische Zuordnung) ----------
+const V = (bereich, name, sym, skills, muster) => ({ bereich, name, sym, skills, muster });
+export const ZIEL_VORLAGEN = [
+  V('Bewegung', 'Laufen', 'laufen', ['ausdauer', 'disziplin'], /lauf|jogg|rennen|\brun/),
+  V('Bewegung', 'Radfahren', 'rad', ['ausdauer', 'entdeckergeist'], /\brad|fahrrad|bike|cycl|spinning/),
+  V('Bewegung', 'Schwimmen', 'schwimmen', ['ausdauer', 'kraft'], /schwimm|swim|kraul/),
+  V('Bewegung', 'Krafttraining', 'kraft', ['kraft', 'disziplin'], /kraft|gym|fitness|hantel|workout|liegest|calisthenics/),
+  V('Bewegung', 'Yoga', 'yoga', ['balance', 'achtsamkeit', 'kraft'], /yoga|pilates|dehn|stretch|mobility/),
+  V('Bewegung', 'Wandern', 'gipfel', ['entdeckergeist', 'ausdauer'], /wander|hiking|bergtour/),
+  V('Bewegung', 'Klettern', 'gipfel', ['kraft', 'fokus'], /kletter|boulder/),
+  V('Bewegung', 'Teamsport', 'verbundenheit', ['ausdauer', 'verbundenheit'], /fu(ß|ss)ball|basketball|volleyball|handball|tennis|badminton|squash|padel|hockey/),
+  V('Kreativität', 'Musik machen', 'geschicklichkeit', ['geschicklichkeit', 'kreativitaet', 'disziplin'], /musik|gitarre|klavier|piano|singen|gesang|geige|schlagzeug|ukulele|instrument|bass\b/),
+  V('Kreativität', 'Malen & Zeichnen', 'pinsel', ['kreativitaet', 'geschicklichkeit'], /\bmalen|zeichn|skizz|aquarell|kunst|illustr/),
+  V('Kreativität', 'Schreiben', 'stift', ['kreativitaet', 'selbstreflexion'], /schreib|roman|gedicht|blog/),
+  V('Kreativität', 'Fotografie', 'kamera', ['kreativitaet', 'entdeckergeist'], /foto|photo|kamera|filmen/),
+  V('Kreativität', 'Kochen', 'kochen', ['kreativitaet', 'geschicklichkeit'], /koch|backen|rezept/),
+  V('Kreativität', 'Handwerk', 'hammer', ['geschicklichkeit', 'fokus'], /handwerk|basteln|holz|nähen|strick|häkel|töpfer|diy|heimwerk/),
+  V('Achtsamkeit', 'Meditation', 'lotus', ['achtsamkeit', 'fokus'], /medit|achtsam|atem/),
+  V('Achtsamkeit', 'Tagebuch', 'stift', ['selbstreflexion', 'achtsamkeit'], /tagebuch|journal|reflexion|dankbar/),
+  V('Wissen', 'Lesen', 'buch', ['wissen', 'fokus'], /\bles|buch|bücher|book|read/),
+  V('Wissen', 'Sprache lernen', 'sprache', ['wissen', 'disziplin'], /sprach|englisch|spanisch|französisch|italienisch|japanisch|vokabel|duolingo/),
+  V('Wissen', 'Programmieren', 'code', ['fokus', 'wissen'], /programm|coden|coding|\bcode/),
+  V('Wissen', 'Schach', 'fokus', ['fokus', 'wissen'], /schach|chess|rätsel|puzzle/),
+  V('Wissen', 'Lernen & Kurse', 'wissen', ['wissen', 'disziplin'], /lern|kurs|studi|weiterbild|podcast/),
+  V('Verbundenheit', 'Freunde treffen', 'verbundenheit', ['verbundenheit', 'balance'], /freund|treffen/),
+  V('Verbundenheit', 'Familienzeit', 'herz', ['verbundenheit', 'achtsamkeit'], /famil|eltern|kinder|partner/),
+  V('Verbundenheit', 'Ehrenamt', 'schild', ['verbundenheit', 'disziplin'], /ehrenamt|helfen|verein/),
+  V('Erholung', 'Spazierengehen', 'pflanze', ['balance', 'achtsamkeit'], /spazier|natur|draußen|garten/),
+  V('Erholung', 'Früh schlafen', 'mond', ['balance', 'disziplin'], /schlaf|\bbett/),
+  V('Erholung', 'Digital Detox', 'balance', ['balance', 'achtsamkeit'], /detox|offline|bildschirm/),
+  V('Gesundheit', 'Gesund essen', 'kochen', ['disziplin', 'balance'], /gesund|ernähr|gemüse|zucker/),
+  V('Abenteuer', 'Neues ausprobieren', 'kompass', ['entdeckergeist', 'kreativitaet'], /neues|ausprobier|reise|ausflug|entdeck/),
+];
+/** Passende Vorlage zum eingegebenen Namen (z. B. „Joggen am Morgen“ → Laufen) */
+export const vorlageFuer = (name) => {
+  const n = String(name || '').trim().toLowerCase();
+  return n.length >= 3 ? ZIEL_VORLAGEN.find((v) => v.muster.test(n)) ?? null : null;
+};
+/** Vorlagen, die zu einem Lebensbereich passen (über den Namen oder sein Symbol) */
+export function vorlagenFuerBereich(b) {
+  if (!b) return [];
+  const v = bereichVorlage(b.name);
+  const name = v?.name ?? BEREICH_VORLAGEN.find((x) => x.sym === bereichSymbol(b))?.name;
+  return ZIEL_VORLAGEN.filter((z) => z.bereich === name);
+}
 
 /** Farbe eines Ziels = Farbe seines Lebensbereichs (passend zu Hell/Dunkel) */
 export function farbeFuer(z, alleZiele) {

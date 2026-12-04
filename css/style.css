@@ -1065,7 +1065,16 @@ body:has(.wird-gezogen) .prio-block.leer .aufgabenliste {
 .mm-tip-skill { display: inline-flex; align-items: center; gap: 4px; }
 .mm-tip-skill .sym { width: 14px; height: 14px; }
 
-.journey-chips { display: flex; flex-wrap: wrap; gap: 4px; background: var(--flaeche-2); border-radius: 10px; padding: 4px; }
+.journey-leiste { display: grid; gap: 4px; background: var(--flaeche-2); border-radius: 12px; padding: 6px; }
+.leiste-gruppe { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 2px 0; }
+.leiste-gruppe + .leiste-gruppe { border-top: 1px solid var(--rand); padding-top: 6px; }
+.leiste-bereich { display: inline-flex; align-items: center; gap: 6px; flex: none; min-width: 132px; border: 0; background: transparent;
+  padding: 5px 10px 5px 6px; border-radius: 8px; font-size: 12px; font-weight: 600; letter-spacing: .02em; color: var(--farbe, var(--leise)); text-align: left; }
+.leiste-bereich .sym { width: 16px; height: 16px; }
+button.leiste-bereich:hover { background: color-mix(in srgb, var(--farbe) 12%, transparent); }
+.leiste-bereich.ohne { color: var(--leise); font-weight: 500; }
+.leiste-ziele { display: flex; flex-wrap: wrap; gap: 4px; flex: 1; min-width: 0; }
+.journey-chip.leer { color: var(--leise); border: 1px dashed var(--rand-hell); }
 .journey-chip { border: 0; background: transparent; color: var(--text-2); padding: 5px 12px 5px 9px; border-radius: 7px; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; }
 .journey-chip .sym { width: 15px; height: 15px; color: var(--farbe); }
 .journey-chip.aktiv { background: var(--flaeche); color: var(--text); box-shadow: 0 1px 2px rgba(0, 0, 0, .2); }
@@ -1118,6 +1127,13 @@ body:has(.wird-gezogen) .prio-block.leer .aufgabenliste {
 .skill-liste li.ohne-punkte { opacity: .5; }
 .skill-name small { color: var(--leise); font-size: 10.5px; letter-spacing: .06em; }
 .skill-balken { height: 6px; background: var(--flaeche-3); border-radius: 3px; overflow: hidden; display: flex; }
+.skill-balken.mit-best { position: relative; }
+.bestmarke { position: absolute; top: -1px; bottom: -1px; width: 2px; margin-left: -1px; background: var(--text-2); opacity: .55; border-radius: 1px; }
+.skill-rang { display: block; }
+.skill-rang.abbau { color: var(--pause) !important; letter-spacing: 0 !important; }
+.skills-regeln { margin-top: 12px; font-size: 12.5px; color: var(--text-2); }
+.skills-regeln summary { cursor: pointer; color: var(--leise); }
+.skills-regeln ul { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 4px; }
 .skill-balken i { display: block; flex: none; height: 100%; background: var(--akzent); }
 .skill-balken i.zuwachs { background: var(--wachstum); }
 .skill-wert { text-align: right; font-variant-numeric: tabular-nums; color: var(--text-2); white-space: nowrap; }
@@ -1391,4 +1407,133 @@ body:has(.wird-gezogen) .prio-block.leer .aufgabenliste {
   .f-uhr { font-size: 72px; }
   .stufe { padding: 10px 0 8px; }
   dialog { padding: 18px; }
+}
+
+/* ---------- Meine Reise: Feinschliff 2 ---------- */
+.mm-bereich { cursor: pointer; outline: none; }
+.mm-bereich-kreis { transition: transform .2s; transform-box: fill-box; transform-origin: center; }
+.mm-bereich:hover .mm-bereich-kreis, .mm-bereich:focus-visible .mm-bereich-kreis { transform: scale(1.05); stroke-width: 2.5; }
+.mm-bereich:hover .mm-bereich-glanz, .mm-bereich:focus-visible .mm-bereich-glanz { opacity: .2; }
+.mm-bereich-sym { stroke-width: 1.6; }
+.mm-ich-klasse { font-size: 12px; font-weight: 600; fill: var(--farbe); paint-order: stroke; stroke: var(--flaeche); stroke-width: 4px; stroke-linejoin: round; }
+
+/* Charakter: Name, Spuren, Top-Abzeichen */
+.character-name { font-size: 22px !important; margin: 2px 0 0; }
+.name-frage { display: grid; gap: 6px; margin: -4px 0 14px; padding: 10px 12px; border-radius: 10px; background: var(--flaeche-2); font-size: 13px; }
+.name-zeile { display: flex; gap: 6px; }
+.name-zeile input { flex: 1; min-width: 0; }
+.klasse-emblem { border: 0; background: transparent; padding: 0; border-radius: 12px; }
+.spur { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 10px;
+  background: color-mix(in srgb, var(--hex) 10%, var(--flaeche-2)); border: 1px dashed color-mix(in srgb, var(--hex) 45%, var(--rand)); }
+.spur p { margin: 0; font-size: 13px; }
+.spur .hex { --hex: var(--hex); }
+.top-abzeichen { margin: 0 0 14px; display: grid; gap: 6px; }
+.top-abzeichen ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.top-abz { width: 100%; display: grid; justify-items: center; gap: 4px; border: 1px solid var(--rand); border-radius: 10px; padding: 8px 4px; background: transparent;
+  font-size: 11.5px; color: var(--text-2); text-align: center; }
+.top-abz:hover { border-color: var(--rand-hell); background: var(--flaeche-2); }
+.hex.mikro { width: 20px; height: 23px; }
+.hex.mikro .sym { width: 62%; height: 62%; }
+.hex.mikro.aktuell { outline: none; filter: drop-shadow(0 0 4px var(--hex)); }
+
+/* Abzeichen + Klassen anklickbar */
+.abz-knopf { all: unset; box-sizing: border-box; width: 100%; display: grid; justify-items: center; align-content: start; text-align: center; gap: 3px;
+  cursor: pointer; border-radius: 12px; padding: 6px 4px; }
+.abz-knopf:hover { background: var(--flaeche-2); }
+.abz-knopf:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
+.buch-raster li { padding: 0; }
+.buch-raster .abz-knopf { padding: 14px 10px 12px; gap: 4px; }
+
+/* Detail-Fenster */
+.dlg-detail { --hex: var(--akzent); width: min(440px, calc(100vw - 32px)); }
+.detail { display: grid; justify-items: center; text-align: center; gap: 6px; }
+.detail h2 { font-size: 22px; margin: 0; }
+.detail-unter { margin: 0; color: var(--text-2); }
+.detail-text { margin: 6px 0 0; line-height: 1.55; }
+.detail-zitat { margin: 4px 0 0; font-style: italic; color: var(--text-2); }
+.detail-fortschritt { width: 100%; display: grid; gap: 6px; margin-top: 6px; }
+.detail-fortschritt .skill-balken i { background: var(--wachstum); }
+.detail .staerken { width: 100%; text-align: left; margin-top: 8px; }
+.detail .dialog-knoepfe { width: 100%; }
+
+/* Fähigkeitenbaum */
+.baum { margin-top: 20px; }
+.baum-liste { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 4px; }
+.baum-zeile { display: grid; grid-template-columns: 170px minmax(0, 1fr) auto; gap: 18px; align-items: center; padding: 10px 0 16px; border-top: 1px solid var(--rand); }
+.baum-kopf { display: flex; gap: 8px; align-items: center; min-width: 0; }
+.baum-kopf > div { display: grid; min-width: 0; }
+.baum-kopf b { font-size: 13.5px; }
+.baum-kopf small { font-size: 11.5px; }
+.baum-spur { position: relative; height: 6px; margin: 16px 10px 14px; border-radius: 3px; background: var(--flaeche-3); }
+.baum-best { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: color-mix(in srgb, var(--akzent) 30%, var(--flaeche-3)); }
+.baum-fuell { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: var(--akzent); }
+.baum-knoten { position: absolute; top: 50%; transform: translate(-50%, -50%); display: grid; justify-items: center; }
+.baum-knoten i { width: 12px; height: 12px; border-radius: 50%; background: var(--flaeche); border: 2px solid var(--rand-hell); }
+.baum-knoten.erreicht i { background: var(--akzent); border-color: var(--akzent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--akzent) 22%, transparent); }
+.baum-knoten b, .baum-knoten small { position: absolute; white-space: nowrap; font-size: 10.5px; line-height: 1; }
+.baum-knoten b { bottom: 17px; color: var(--leise); font-weight: 500; }
+.baum-knoten small { top: 17px; color: var(--leise); font-variant-numeric: tabular-nums; }
+.baum-knoten.erreicht b { color: var(--text); font-weight: 600; }
+.baum-knoten.erreicht small { color: var(--text-2); }
+.baum-klassen { display: flex; gap: 2px; }
+.baum-klasse { all: unset; cursor: pointer; border-radius: 4px; }
+.baum-klasse:focus-visible { outline: 2px solid var(--akzent); }
+.chronik { margin-top: 18px; border-top: 1px solid var(--rand); padding-top: 4px; }
+.chronik ol { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 2px; }
+.chronik li { display: grid; grid-template-columns: 54px 22px minmax(0, 1fr); gap: 10px; align-items: center; padding: 5px 0; font-size: 13px; }
+.chronik time { color: var(--leise); font-variant-numeric: tabular-nums; font-size: 12px; }
+.chronik b { font-weight: 500; }
+.chronik summary { cursor: pointer; color: var(--leise); font-size: 12.5px; margin: 8px 0 4px; }
+
+/* Ziel-Formular: 1. Lebensbereich → 2. Ziel → 3. Fähigkeiten */
+.pflicht { color: var(--gefahr); font-weight: 600; }
+.zv-form-titel { font-size: 16px; margin: 0; }
+.zv-erklaerung { margin: 0; font-size: 13px; color: var(--text-2); background: var(--flaeche-2); border-radius: 10px; padding: 10px 12px; line-height: 1.5; }
+.zv-nr { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; margin-right: 4px; font-size: 11px; font-weight: 700;
+  background: var(--akzent); color: var(--bg); vertical-align: 1px; }
+.feld > .feld-label { color: var(--text-2); font-weight: 500; }
+.bereich-wahl { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; border-radius: 12px; }
+.bereich-wahl.fehlt { outline: 2px solid var(--gefahr); outline-offset: 4px; }
+.bereich-kachel { --farbe: var(--leise); display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; text-align: left;
+  font-size: 13px; background: transparent; color: var(--text-2); min-width: 0; }
+.bereich-kachel .sym { width: 18px; height: 18px; flex: none; color: var(--farbe); }
+.bereich-kachel span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bereich-kachel.aktiv { border-color: var(--farbe); color: var(--text); background: color-mix(in srgb, var(--farbe) 14%, transparent); box-shadow: inset 0 0 0 1px var(--farbe); }
+.bereich-kachel.ohne { --farbe: var(--leise); }
+.bereich-kachel.neu { border-style: dashed; color: var(--leise); }
+.bereich-kachel .plus { width: 18px; text-align: center; font-size: 17px; line-height: 1; }
+.bereich-wahl.vorschlaege .bereich-kachel { --farbe: var(--akzent); display: grid; grid-template-columns: 18px minmax(0, 1fr); row-gap: 0; }
+.bereich-wahl.vorschlaege .bereich-kachel small { grid-column: 2; font-size: 11px; color: var(--leise); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.zv-vorschlaege .chip-knopf { display: inline-flex; align-items: center; gap: 5px; }
+.zv-vorschlaege .chip-knopf .sym, .bs-vorschlaege .chip-knopf .sym { width: 14px; height: 14px; }
+.zv-auto { display: flex; gap: 6px; align-items: center; color: var(--wachstum); font-size: 12px; }
+.zv-auto .sym { width: 14px; height: 14px; flex: none; }
+.zv-gruppe { display: grid !important; gap: 2px; padding: 4px 0 6px; }
+.zv-gruppe-kopf { display: flex; align-items: center; gap: 8px; font-size: 13.5px; }
+.zv-gruppe-kopf small { flex: 1; }
+.zv-unterliste { list-style: none; margin: 0 0 0 16px; padding: 0 0 0 14px; border-left: 2px solid color-mix(in srgb, var(--ziel, var(--rand-hell)) 45%, transparent); display: grid; gap: 2px; }
+.zv-keine { margin: 0 0 0 32px; }
+.es-name { display: grid; gap: 5px; margin-bottom: 6px; }
+
+/* Lebensbereich-Seite */
+.bs-kopf h1 { margin: 6px 0 0; }
+.bs-ziele { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.bs-ziel { width: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; text-align: left;
+  padding: 10px 12px; border-radius: 12px; background: var(--flaeche-2); border: 1px solid transparent; color: var(--text); }
+.bs-ziel:hover { border-color: color-mix(in srgb, var(--farbe) 45%, transparent); background: var(--flaeche-2); }
+.bs-ziel-text { display: grid; gap: 4px; min-width: 0; }
+.bs-ziel-woche { font-variant-numeric: tabular-nums; color: var(--text-2); font-size: 13px; }
+.bs-vorschlaege { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 12px; }
+.bs-vorschlaege .chip-knopf { display: inline-flex; align-items: center; gap: 5px; }
+.flex-hinweis { display: grid; gap: 8px; justify-items: start; }
+.flex-hinweis p { margin: 0; }
+.zs-meta .chip-knopf { display: inline-flex; align-items: center; gap: 6px; }
+.zs-meta .chip-knopf .sym { width: 14px; height: 14px; color: var(--farbe); }
+
+@media (max-width: 760px) {
+  .baum-zeile { grid-template-columns: 1fr; gap: 6px; }
+  .baum-knoten b { display: none; }
+  .baum-spur { margin: 8px 10px 16px; }
+  .leiste-bereich { min-width: 0; }
+  .top-abzeichen ul { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
