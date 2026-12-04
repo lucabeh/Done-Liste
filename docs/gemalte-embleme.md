@@ -1,111 +1,96 @@
-# Gemalte Embleme („krasser Look“) – Vorlage für ChatGPT
+# Gemalte Embleme – fertiger Prompt für ChatGPT
 
-Die App hat drei Stufen von Emblemen:
+So geht's:
 
-1. **Linien-Symbole** (klein, überall) – fertig.
-2. **Vektor-Embleme** mit Aura, Orbit, Lorbeer (Baum, Level-Pfad, Chronik, Charakter) – fertig, 4 KB pro Datei.
-3. **Gemalte Embleme** wie in den Referenzkarten (Funke, Verwurzelung, Essenz, Zen-Krieger) – erscheinen auf der
-   großen Freischaltkarte und im Detailfenster (dunkles Design). **Bisher gibt es nur diese 4.** Für alle anderen
-   zeigt die App automatisch das Vektor-Emblem – sobald ein gemaltes Bild da ist, wird es verwendet.
+1. Neuen ChatGPT-Chat öffnen.
+2. Die vier Referenzbilder aus `05-motion-referenzen` hochladen (Funke, Verwurzelung, Essenz, Zen-Krieger).
+3. Den Prompt unten komplett einfügen.
+4. Nach jedem Bild „weiter“ schreiben.
+5. Jedes Bild herunterladen. Den Dateinamen musst du nicht ändern, die Reihenfolge reicht – ich ordne sie anhand der Nummer und des Motivs zu.
+6. Am Ende alle Bilder als ZIP schicken (oder in Etappen, z. B. erst 1–19).
 
-## So bekomme ich die Bilder am besten
-
-- **Nur das Emblem**, quadratisch, **1024 × 1024 px**, PNG – **ohne Text, ohne Kartenrahmen, ohne „Planit“-Logo**
-  (Titel, Beschreibung, Seltenheit und Rauten setzt die App selbst darüber und darunter).
-- Emblem mittig, füllt ca. 70 % der Fläche; Rand rundherum läuft in den dunklen Hintergrund aus
-  (die App blendet die Ecken weich aus).
-- Hintergrund dunkel (#10141a bis #141820), keine hellen Ecken.
-- Dateiname exakt wie in der Tabelle. Ich verkleinere auf 640 px WebP (≈ 15–50 KB pro Bild) – die Ladezeit bleibt klein,
-  weil ein Bild nur beim jeweiligen Moment geladen wird.
-
-## Prompt (pro Motiv die Zeile aus der Tabelle einsetzen)
+Die App nutzt jedes gelieferte Bild automatisch. Fehlende Motive zeigen weiter das Vektor-Emblem.
 
 ```text
-Erstelle ein einzelnes, quadratisches Emblem (1024×1024) im Stil eines hochwertigen Fantasy-Spiel-Abzeichens:
-ein Sechseck-Rahmen aus leuchtenden, feinen Linien, innen ein gemaltes Motiv mit sanftem Glühen, zarte Sterne/Funken,
-dezente Ornamente. Dunkler Hintergrund (#12161d), der zu den Rändern weich ausläuft.
-KEIN Text, keine Zahlen außer wo angegeben, kein Logo, kein Kartenrahmen.
-Stimmung: ruhig, erwachsen, edel – nicht kitschig.
-Seltenheit bestimmt die Pracht: Gewöhnlich = schlicht, wenige Funken · Selten = feiner Doppelrahmen ·
-Episch = Lorbeer seitlich, mehr Leuchten · Legendär = goldene Akzente, Strahlen · Mythisch = sehr prachtvoll, Orbit, viele Sterne.
+Du bist Illustrator für die App „Planit.“. Du erstellst gemalte Embleme für Freischalt-Momente
+(Level, Charakterklassen, Abzeichen). Die vier hochgeladenen Bilder sind die Stil-Referenz:
+genau diese Bildsprache, Qualität und Leuchtwirkung – aber NUR das Emblem, ohne die Karte drumherum.
 
-Motiv: <Titel> – <Bedeutung>
-Seltenheit: <Seltenheit>
-Grundfarbe: <Grundfarbe>
-Dateiname: <Datei>
+FESTE REGELN FÜR JEDES BILD
+- Quadratisch 1024 × 1024 px.
+- Ein Sechseck-Emblem (Spitze oben), mittig, füllt ca. 65–70 % der Bildfläche.
+- Innen ein gemaltes, leuchtendes Motiv (siehe Liste), feine Linien, sanftes Glühen, zarte Funken/Sterne.
+- Hintergrund: sehr dunkles Nachtblau (#12161d), zu allen Rändern hin weich auslaufend – keine hellen Ecken,
+  keine Vignette mit harter Kante, nichts angeschnitten.
+- KEIN Text, keine Buchstaben, kein Logo, kein Kartenrahmen, keine Beschriftung, keine Banner.
+  Einzige Ausnahme: bei Leveln darf unten im Sechseck eine kleine Plakette mit der Levelzahl sitzen
+  (wie die „6“ in der Referenz „Verwurzelung“).
+- Grundfarbe laut Liste (Rahmen, Leuchten, Akzente). Ton: ruhig, erwachsen, edel, nicht kitschig, keine Comic-Optik.
+- Pracht nach Seltenheit:
+  gewöhnlich = schlichter Rahmen, wenige Funken (wie „Der Funke“)
+  selten = feiner Doppelrahmen, etwas mehr Licht
+  episch = Lorbeer-/Blattranken seitlich, deutliches Leuchten (wie „Die Verwurzelung“)
+  legendär = goldene Akzente, Lichtstrahlen, verzierte Ecken (wie „Der Zen-Krieger“)
+  mythisch = sehr prachtvoll: Orbit-Ring, viele Sterne, starkes inneres Licht (wie „Die Essenz“)
+- Alle Bilder müssen wie aus EINER Serie wirken: gleiche Perspektive (frontal), gleiche Rahmendicke, gleiche Größe.
+
+ABLAUF
+Arbeite die Liste der Reihe nach ab. Pro Antwort genau EIN Bild. Schreibe unter das Bild nur:
+„Nr. X – <Dateiname>“. Dann warte, bis ich „weiter“ schreibe. Wenn ich „nochmal“ schreibe, erstelle dasselbe
+Motiv neu. Frag nicht nach, fang direkt mit Nr. 1 an.
+
+LISTE (Nr. | Dateiname | Titel | Motiv im Sechseck | Seltenheit | Grundfarbe)
+1 | level-02-aufbruch | Level 2 – Der Aufbruch | Sonne, die über einem Horizont aufgeht, erste Strahlen | gewöhnlich | #8CA5B9
+2 | level-03-rhythmus | Level 3 – Der Rhythmus | drei fließende, gleichmäßige Wellen | selten | #58A6AC
+3 | level-04-antrieb | Level 4 – Der Antrieb | kraftvolle, aufsteigende Flamme | selten | #D99555
+4 | level-05-ritual | Level 5 – Das Ritual | Mondsichel mit kleinem Stern, ruhige Nacht | episch | #9B85CF
+5 | level-07-flow | Level 7 – Die Selbstverständlichkeit | leuchtendes Unendlichkeitszeichen aus fließendem Licht | legendär | #528FBF
+6 | level-08-einklang | Level 8 – Der Einklang | Atom-artige Umlaufbahnen um einen hellen Kern | legendär | #AE82C4
+7 | level-09-verkoerperung | Level 9 – Die Verkörperung | Fingerabdruck aus goldenen Lichtlinien | mythisch | #CEAA58
+8 | klasse-kaempfer | Der Kämpfer (Stärke & Willenskraft) | zwei gekreuzte Schwerter vor einem Schild | selten | #CD7563
+9 | klasse-wanderer | Der Wanderer (Freiheit & Entdeckung) | Kompass vor einem Bergpfad, Wanderstab | selten | #88A77B
+10 | klasse-kuenstler | Der Künstler (Ausdruck & Vorstellungskraft) | Pinsel und Farbpalette, aus der Licht strömt | selten | #B18ACD
+11 | klasse-weiser | Der Weise (Wissen & Erkenntnis) | aufgeschlagenes Buch, darüber ein leuchtendes Auge/Licht | selten | #C5A168
+12 | klasse-moench | Der Mönch (Ruhe & Bewusstsein) | Lotusblüte über ruhigem Wasser | selten | #79B5A5
+13 | klasse-architekt | Der Architekt (Struktur & Zielstrebigkeit) | Zirkel über einem Bauplan/Grundriss | selten | #819FCA
+14 | klasse-hueter | Der Hüter (Fürsorge & Verbundenheit) | Schild mit Herz, schützend gehaltene Hände | selten | #CD939E
+15 | klasse-alchemist | Der Alchemist (Neugier & Verwandlung) | Glaskolben mit leuchtender, wirbelnder Essenz | selten | #9B91D0
+16 | klasse-handwerker | Der Handwerksmeister (Präzision & Hingabe) | Hammer auf einem Amboss, Funken | selten | #BD936F
+17 | klasse-wegbereiter | Der Wegbereiter (Mut & Entwicklung) | Berggipfel mit Fahne, Pfad führt hinauf | selten | #659DA7
+18 | klasse-traeumer | Der Träumer (Inspiration & Innenwelt) | Mond hinter Wolken, Sterne, schwebende Feder | selten | #A3A0D4
+19 | klasse-harmonist | Der Ausgeglichene (Harmonie & Lebensqualität) | Yin-Yang aus Blättern und Wasser | selten | #88B79A
+20 | klasse-philosoph-krieger | Der Philosoph-Krieger (seltene Klasse) | Schwert, das durch ein aufgeschlagenes Buch ragt | legendär | #C2A16C
+21 | klasse-renaissance | Die Renaissance-Seele (seltene Klasse) | Buch, aus dem ein Pinselstrich zu einem Stern wird | legendär | #AB91D0
+22 | klasse-seelenhueter | Der Seelenhüter (seltene Klasse) | Herz, in dem eine Mondsichel ruht | legendär | #CB92AE
+23 | klasse-schoepfer | Der Schöpfer (seltene Klasse) | Hammer und Pinsel gekreuzt, dazwischen ein Funke | legendär | #C69B73
+24 | klasse-stiller-entdecker | Der stille Entdecker (seltene Klasse) | Lotus auf einer Kompassrose | legendär | #7DAC90
+25 | klasse-visionaer | Der visionäre Architekt (seltene Klasse) | Zirkel, der einen leuchtenden Stern zeichnet | legendär | #829FCA
+26 | klasse-universalgelehrter | Der Universalgelehrte (seltene Klasse) | Atom/Orbit mit vier kleinen Symbolen auf den Bahnen | mythisch | #C2AB76
+27 | klasse-immergruen | Der Immergrüne (seltene Klasse) | Tanne mit tiefen, leuchtenden Wurzeln | mythisch | #77A98B
+28 | klasse-aufsteigender | Der Aufsteigende (seltene Klasse) | Stern, der eine Treppe/Spirale aus Licht hinaufsteigt | mythisch | #CCB577
+29 | abzeichen-first-step | Erster Schritt | zwei Fußspuren, die erste leuchtet | gewöhnlich | #91A8BE
+30 | abzeichen-on-fire | Feuer gefangen | lodernde Flamme mit Glut | episch | #D99555
+31 | abzeichen-steady-soul | Fester Anker | Anker, um den sich Licht legt | episch | #749CBB
+32 | abzeichen-deep-roots | Tiefe Wurzeln | zwei Bäume mit verflochtenen Wurzeln | episch | #6E9E76
+33 | abzeichen-full-circle | Ein voller Kreis | Sonne als geschlossener Lichtkreis | legendär | #CAA650
+34 | abzeichen-timeless | Zeitlos | Unendlichkeitszeichen mit Sanduhr in der Mitte | legendär | #A28BC8
+35 | abzeichen-pathfinder | Eigener Weg | Kompassnadel, die auf einen eigenen Pfad zeigt | gewöhnlich | #BFA15F
+36 | abzeichen-explorer | Neues Terrain | Feder über einer unentdeckten Landkarte | gewöhnlich | #87A6BF
+37 | abzeichen-phoenix | Phönix | Phönix, der aus Glut aufsteigt | episch | #D78A69
+38 | abzeichen-the-balance | Drei Welten | Waage mit drei kleinen schwebenden Welten | episch | #6FA5AE
+39 | abzeichen-inner-peace | Innerer Frieden | Blüte mit ruhigen Lichtkreisen | episch | #8CAE91
+40 | abzeichen-creative-mind | Kreativer Kopf | Glühbirne, in der eine Farbspirale leuchtet | episch | #A48DCD
+41 | abzeichen-curious-soul | Neugierige Seele | Buch mit Lupe und kleinem Stern | episch | #91A8CE
+42 | abzeichen-self-care | Selbstfürsorge | Herz in zwei schützenden Händen | episch | #CE93AA
+43 | abzeichen-architect | Baumeister | Krone über fünf kleinen Bausteinen | legendär | #C4A267
+44 | abzeichen-woche-7 | Volle Woche | Kalenderblatt mit sieben leuchtenden Punkten | episch | #8CA5B9
+45 | abzeichen-std-10 | Zehn Stunden | schlichte Uhr | gewöhnlich | #9EAFC3
+46 | abzeichen-std-50 | Fünfzig Stunden | Sanduhr mit leuchtendem Sand | episch | #B0A3D2
+47 | abzeichen-std-100 | Hundert Stunden | prächtige Stoppuhr mit Lichtkranz | legendär | #D5B46C
+48 | abzeichen-km-10 | Erste Zehn | geschwungener Weg mit Startpunkt | gewöhnlich | #8CA5B9
+49 | abzeichen-km-42 | Marathon-Distanz | Zielfahne am Ende eines Weges | episch | #79B5A5
+50 | abzeichen-km-100 | Hundert Kilometer | Medaille am Band | episch | #B0A3D2
+51 | abzeichen-km-500 | Fünfhundert Kilometer | Gebirgskette mit leuchtendem Gipfelweg | legendär | #D5B46C
 ```
 
-Referenz zum Mitschicken: die vier Bilder aus `05-motion-referenzen` (gleiche Bildsprache).
-
-## Noch offen (51 Motive, nach Wichtigkeit)
-
-### Level (10)
-
-| Datei | Titel | Bedeutung | Seltenheit | Grundfarbe |
-|---|---|---|---|---|
-| `level-02-aufbruch.png` | Level 2 · Der Aufbruch | Du hast angefangen, etwas zu verändern. | Gewöhnlich | #8CA5B9 |
-| `level-03-rhythmus.png` | Level 3 · Der Rhythmus | Du findest deinen eigenen Takt. | Selten | #58A6AC |
-| `level-04-antrieb.png` | Level 4 · Der Antrieb | Aus einzelnen Handlungen entsteht Beständigkeit. | Selten | #D99555 |
-| `level-05-ritual.png` | Level 5 · Das Ritual | Dein Ziel bekommt einen festen Platz im Alltag. | Episch | #9B85CF |
-| `level-07-flow.png` | Level 7 · Die Selbstverständlichkeit | Was früher Überwindung kostete, fällt dir leichter. | Legendär | #528FBF |
-| `level-08-einklang.png` | Level 8 · Der Einklang | Dein Ziel fügt sich in dein Leben ein. | Legendär | #AE82C4 |
-| `level-09-verkoerperung.png` | Level 9 · Die Verkörperung | Dein Handeln spiegelt wider, wer du sein möchtest. | Mythisch | #CEAA58 |
-
-### Charakterklassen (12)
-
-| Datei | Titel | Bedeutung | Seltenheit | Grundfarbe |
-|---|---|---|---|---|
-| `klasse-kaempfer.png` | Der Kämpfer | Stärke & Willenskraft – Grenzen sind da, um sie zu verschieben. | Selten | #CD7563 |
-| `klasse-wanderer.png` | Der Wanderer | Freiheit & Entdeckung – Der Weg ist das Ziel. | Selten | #88A77B |
-| `klasse-kuenstler.png` | Der Künstler | Ausdruck & Vorstellungskraft – Die Welt ist deine Leinwand. | Selten | #B18ACD |
-| `klasse-weiser.png` | Der Weise | Wissen & Erkenntnis – Verstehen ist der Anfang von allem. | Selten | #C5A168 |
-| `klasse-moench.png` | Der Mönch | Ruhe & Bewusstsein – In der Ruhe liegt die Kraft. | Selten | #79B5A5 |
-| `klasse-architekt.png` | Der Architekt | Struktur & Zielstrebigkeit – Aus Ideen werden Pläne. | Selten | #819FCA |
-| `klasse-hueter.png` | Der Hüter | Fürsorge & Verbundenheit – Gemeinsam wächst man weiter. | Selten | #CD939E |
-| `klasse-alchemist.png` | Der Alchemist | Neugier & Verwandlung – Alles lässt sich neu verbinden. | Selten | #9B91D0 |
-| `klasse-handwerker.png` | Der Handwerksmeister | Präzision & Hingabe – Meisterschaft ist Übung mit Hingabe. | Selten | #BD936F |
-| `klasse-wegbereiter.png` | Der Wegbereiter | Mut & Entwicklung – Wachstum beginnt hinter der Komfortzone. | Selten | #659DA7 |
-| `klasse-traeumer.png` | Der Träumer | Inspiration & Innenwelt – Jede Wirklichkeit war erst ein Traum. | Selten | #A3A0D4 |
-| `klasse-harmonist.png` | Der Ausgeglichene | Harmonie & Lebensqualität – Nicht das Extreme, sondern das Erfüllte. | Selten | #88B79A |
-
-### Seltene Klassen (10)
-
-| Datei | Titel | Bedeutung | Seltenheit | Grundfarbe |
-|---|---|---|---|---|
-| `klasse-philosoph-krieger.png` | Der Philosoph-Krieger | Körperliche Stärke trifft auf geistige Tiefe. | Legendär | #C2A16C |
-| `klasse-renaissance.png` | Die Renaissance-Seele | Kreativität und Wissen in außergewöhnlicher Verbindung. | Legendär | #AB91D0 |
-| `klasse-seelenhueter.png` | Der Seelenhüter | Emotionale Tiefe und menschliche Verbundenheit. | Legendär | #CB92AE |
-| `klasse-schoepfer.png` | Der Schöpfer | Handwerkliches Können trifft auf kreative Vision. | Legendär | #C69B73 |
-| `klasse-stiller-entdecker.png` | Der stille Entdecker | Die äußere Welt entdecken und innerlich wachsen. | Legendär | #7DAC90 |
-| `klasse-visionaer.png` | Der visionäre Architekt | Aus Vorstellungskraft entsteht Wirklichkeit. | Legendär | #829FCA |
-| `klasse-universalgelehrter.png` | Der Universalgelehrte | Vielseitigkeit als besondere Stärke. | Mythisch | #C2AB76 |
-| `klasse-immergruen.png` | Der Immergrüne | Nachhaltiges Wachstum statt kurzfristiger Höchstleistung. | Mythisch | #77A98B |
-| `klasse-aufsteigender.png` | Der Aufsteigende | Ein Charakter, der sich immer wieder neu entwickelt. | Mythisch | #CCB577 |
-
-### Abzeichen (23)
-
-| Datei | Titel | Bedeutung | Seltenheit | Grundfarbe |
-|---|---|---|---|---|
-| `abzeichen-first-step.png` | Erster Schritt | Erste Aktivität | Gewöhnlich | #91A8BE |
-| `abzeichen-on-fire.png` | Feuer gefangen | 4 erfolgreiche Wochen mit einem Ziel | Episch | #D99555 |
-| `abzeichen-steady-soul.png` | Fester Anker | 10 erfolgreiche Wochen mit einem Ziel | Episch | #749CBB |
-| `abzeichen-deep-roots.png` | Tiefe Wurzeln | 26 erfolgreiche Wochen (ein halbes Jahr) | Episch | #6E9E76 |
-| `abzeichen-full-circle.png` | Ein voller Kreis | Ein Jahr mit einem Ziel | Legendär | #CAA650 |
-| `abzeichen-timeless.png` | Zeitlos | Zwei Jahre mit einem Ziel | Legendär | #A28BC8 |
-| `abzeichen-pathfinder.png` | Eigener Weg | Erstes Ziel selbst festgelegt | Gewöhnlich | #BFA15F |
-| `abzeichen-explorer.png` | Neues Terrain | Ein zweites Hobby begonnen | Gewöhnlich | #87A6BF |
-| `abzeichen-phoenix.png` | Phönix | Nach mindestens 14 Tagen Pause zurückgekehrt | Episch | #D78A69 |
-| `abzeichen-the-balance.png` | Drei Welten | 3 Lebensbereiche in einer Woche gepflegt | Episch | #6FA5AE |
-| `abzeichen-inner-peace.png` | Innerer Frieden | 30 Achtsamkeits-Aktivitäten | Episch | #8CAE91 |
-| `abzeichen-creative-mind.png` | Kreativer Kopf | 30 kreative Aktivitäten | Episch | #A48DCD |
-| `abzeichen-curious-soul.png` | Neugierige Seele | 30 Lern-Aktivitäten | Episch | #91A8CE |
-| `abzeichen-self-care.png` | Selbstfürsorge | 10 bewusste Erholungs-Aktivitäten | Episch | #CE93AA |
-| `abzeichen-architect.png` | Baumeister | 5 Ziele auf Level 5 gebracht | Legendär | #C4A267 |
-| `abzeichen-woche-7.png` | Volle Woche | 7 Aktivitäten in einer Woche | Episch | #8CA5B9 |
-| `abzeichen-std-10.png` | Zehn Stunden | 10 Stunden Zeit für dich | Gewöhnlich | #9EAFC3 |
-| `abzeichen-std-50.png` | Fünfzig Stunden | 50 Stunden Zeit für dich | Episch | #B0A3D2 |
-| `abzeichen-std-100.png` | Hundert Stunden | 100 Stunden Zeit für dich | Legendär | #D5B46C |
-| `abzeichen-km-10.png` | Erste Zehn | 10 km insgesamt | Gewöhnlich | #8CA5B9 |
-| `abzeichen-km-42.png` | Marathon-Distanz | 42,2 km insgesamt | Episch | #79B5A5 |
-| `abzeichen-km-100.png` | Hundert Kilometer | 100 km insgesamt | Episch | #B0A3D2 |
-| `abzeichen-km-500.png` | Fünfhundert Kilometer | 500 km insgesamt | Legendär | #D5B46C |
+Bereits vorhanden (nicht nochmal erstellen): Level 1 „Der Funke“, Level 6 „Die Verwurzelung“, Level 10 „Die Essenz“, „Der Zen-Krieger“.
