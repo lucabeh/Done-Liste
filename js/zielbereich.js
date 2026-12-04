@@ -12,7 +12,7 @@ import {
 import { text } from './texte.js';
 import { baumAnsicht, baumZaehler, gewaehlterBaum, waehleBaum, baumNahrung, astNahrung } from './baeume.js';
 import { designOrdner, emblemBild, emblemPfad, kernEmblem, buehnenEmblem, seltenheitsPlakette, emblemInfo } from './embleme.js';
-import { hexPunkte, pracht, prachtZiel, prachtBereich, motiv, MM_HINTERGRUENDE, hintergrund } from './mm-embleme.js';
+import { hexPunkte, glut, pracht, prachtZiel, prachtBereich, motiv, MM_HINTERGRUENDE, hintergrund } from './mm-embleme.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const zahl = (n) => String(Math.round(n * 10) / 10).replace('.', ',');
@@ -222,6 +222,7 @@ function mindmap(j) {
       },
         svgEl('circle', { class: 'mm-bereich-glanz', r: 62 }),
         ...pracht(40, stufe),
+        ...glut(40),
         svgEl('polygon', { class: 'mm-bereich-kreis', points: hexPunkte(40) }),
         svgEl('polygon', { class: 'mm-hex-innen', points: hexPunkte(34) }),
         motiv(bereichSymbol(w), 34, 'mm-bereich-sym'),
@@ -251,7 +252,9 @@ function mindmap(j) {
     },
       svgEl('circle', { class: 'mm-halo', r: r + 18 }),
       ...pracht(r, stufe),
+      ...(s.level ? glut(r) : []),
       svgEl('polygon', { class: 'mm-kern', points: hexPunkte(r) }),
+      svgEl('polygon', { class: 'mm-hex-innen', points: hexPunkte(r - 5) }),
       // Fortschritt zum nächsten Level läuft am Rahmen entlang (oben beginnend)
       svgEl('polygon', { class: 'mm-ring', points: hexPunkte(r), pathLength: 100, 'stroke-dasharray': `${(s.fortschritt * 100).toFixed(1)} 100` }),
       motiv(zielSymbol(z), r * 0.95),

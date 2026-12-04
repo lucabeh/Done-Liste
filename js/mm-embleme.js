@@ -22,10 +22,10 @@ export const hexPunkte = (r) => Array.from({ length: 6 }, (_, i) => {
 /** gemalte Motive, die schon geliefert wurden (Dateiname = Symbolname) */
 export const MOTIV_KUNST = new Set([]);
 
-/** Pracht-Stufe 0–4 eines Ziels nach Level (1–2, 3–4, 5–6, 7–8, 9–10) */
-export const prachtZiel = (level) => Math.max(0, Math.min(4, Math.floor((level - 1) / 2)));
+/** Pracht-Stufe 0–4 eines Ziels: Level 2 Doppelrahmen, 4 Lorbeer, 6 Orbit, 9 Strahlen (früh die erste Belohnung) */
+export const prachtZiel = (level) => [2, 4, 6, 9].filter((g) => level >= g).length;
 /** Pracht-Stufe eines Lebensbereichs nach der Summe der Level seiner Ziele */
-export const prachtBereich = (summe) => [4, 10, 20, 32].filter((g) => summe >= g).length;
+export const prachtBereich = (summe) => [2, 6, 14, 26].filter((g) => summe >= g).length;
 
 function lorbeer(r) {
   const g = svgEl('g', { class: 'mm-lorbeer' });
@@ -62,6 +62,12 @@ function strahlen(r) {
   }
   return g;
 }
+
+/** weiches Leuchten ohne Filter (zwei breite, transparente Rahmen) – schnell beim Verschieben/Zoomen */
+export const glut = (r) => [
+  svgEl('polygon', { class: 'mm-glut aussen', points: hexPunkte(r) }),
+  svgEl('polygon', { class: 'mm-glut', points: hexPunkte(r) }),
+];
 
 /** Schmuck um das Sechseck je nach Pracht-Stufe */
 export function pracht(r, stufe) {

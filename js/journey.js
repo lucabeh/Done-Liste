@@ -584,7 +584,16 @@ export const BEREICH_SYMBOLE = [
   ['geschicklichkeit', 'Musik'], ['kompass', 'Entdecken'], ['sonne', 'Lebensfreude'], ['stern', 'Sonstiges'],
 ];
 export const bereichVorlage = (name) => BEREICH_VORLAGEN.find((v) => v.name.toLowerCase() === String(name || '').trim().toLowerCase());
-export const bereichSymbol = (b) => b?.symbol || bereichVorlage(b?.name)?.sym || 'kompass';
+// freie Namen („Sport“, „Lernen“ …) auf ein passendes Symbol abbilden
+const BEREICH_MUSTER = [
+  [/sport|bewegung|fitness|training|lauf/, 'ausdauer'], [/kraft|gym|muskel/, 'kraft'], [/lern|wissen|bildung|studi|les/, 'buch'],
+  [/kreativ|kunst|musik|mal|schreib/, 'kreativitaet'], [/achtsam|medit|seele|mental|psych/, 'lotus'],
+  [/erhol|schlaf|ruhe|entspann/, 'mond'], [/gesund|ernähr|körper/, 'herz'], [/freund|famil|bezieh|sozial|menschen/, 'verbundenheit'],
+  [/abenteuer|reise|entdeck/, 'gipfel'], [/natur|garten|pflanz/, 'pflanze'], [/handwerk|bau|werk/, 'hammer'],
+  [/arbeit|beruf|karriere|projekt|struktur/, 'zirkel'], [/freude|spaß|glück/, 'sonne'],
+];
+export const bereichSymbol = (b) => b?.symbol || bereichVorlage(b?.name)?.sym
+  || BEREICH_MUSTER.find(([m]) => m.test(String(b?.name || '').toLowerCase()))?.[1] || 'kompass';
 
 // ---------- Ziel-Vorlagen: Name → Symbol + Fähigkeiten (automatische Zuordnung) ----------
 const V = (bereich, name, sym, skills, muster) => ({ bereich, name, sym, skills, muster });

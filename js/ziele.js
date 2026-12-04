@@ -489,15 +489,17 @@ export function oeffneBereichBearbeiten(id) {
 
 // Name aus einer Vorlage getippt → passendes Symbol vorschlagen
 $('#bereich-name').addEventListener('input', () => {
-  const v = bereichVorlage($('#bereich-name').value);
-  if (v && !bearbeiteBereichId) { bereichSym = v.sym; renderBereichSymbole(); }
+  if (bearbeiteBereichId) return;
+  const name = $('#bereich-name').value.trim();
+  const sym = name.length >= 3 ? bereichSymbol({ name }) : null;
+  if (sym && sym !== 'kompass') { bereichSym = sym; renderBereichSymbole(); }
 });
 
 $('#form-bereich').addEventListener('submit', async (e) => {
   e.preventDefault();
   const name = $('#bereich-name').value.trim();
   if (!name) return;
-  const sym = bereichSym || bereichVorlage(name)?.sym || 'kompass';
+  const sym = bereichSym || bereichSymbol({ name });
   try {
     if (bearbeiteBereichId) {
       const b = bereiche().find((x) => x.id === bearbeiteBereichId);

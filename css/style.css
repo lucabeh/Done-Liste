@@ -1085,6 +1085,8 @@ body:has(.wird-gezogen) .prio-block.leer .aufgabenliste {
 .mm-ziel.gewaehlt .mm-kern { stroke: color-mix(in srgb, var(--farbe) 70%, transparent); }
 /* Pracht wie bei den Emblemen: Doppelrahmen → Lorbeer → Orbit → Strahlen */
 .mm-hex-innen { fill: none; stroke: var(--farbe); stroke-opacity: .3; stroke-width: 1; }
+.mm-glut { fill: none; stroke: var(--farbe); stroke-width: 7; stroke-opacity: .16; stroke-linejoin: round; pointer-events: none; }
+.mm-glut.aussen { stroke-width: 16; stroke-opacity: .07; }
 .mm-hex-aussen { fill: none; stroke: var(--farbe); stroke-opacity: .55; stroke-width: 1.2; stroke-linejoin: round; }
 .mm-lorbeer ellipse { fill: color-mix(in srgb, var(--farbe) 45%, transparent); stroke: var(--farbe); stroke-width: .8; }
 .mm-orbit { animation: mm-dreh 60s linear infinite; }
