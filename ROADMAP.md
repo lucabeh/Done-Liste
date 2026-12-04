@@ -64,7 +64,13 @@ Status: ✅ fertig · 🧪 im Test · 🔨 in Arbeit · ⏳ geplant
 - ✅ Fix: „Meine Reise“ am Handy erreichbar (mit „‹ Heute“ zurück)
 - ✅ „Krasser Look“: Freischaltkarten im Stil der Referenzen (Banner, Glanz, Funkeln, Seltenheit mit Rauten, Infokasten),
   Embleme im Baum, Level-Pfad, Chronik, Top-Abzeichen, Mindmap-Mitte; 4 gemalte Embleme (Funke, Verwurzelung, Essenz, Zen-Krieger)
-- ⏳ wartet auf Material: weitere gemalte Embleme (docs/gemalte-embleme.md, 51 Motive) – werden automatisch genutzt
+- ✅ 51 weitere Bühnen-Embleme eingespielt (assets/kunst, 640 px WebP) – alle Level, Klassen und Abzeichen-Motive
+- ✅ Bäume: gesperrte Knoten zeigen nur ein Schloss (Emblem bleibt Überraschung); „So wächst …“ zeigt je Ast,
+  welche eigenen Ziele ihn füttern (Haupt voll, Neben ½) bzw. typische Aktivitäten; Fähigkeit-Detail „Wächst durch“
+- ✅ Mindmap: Ziele und Lebensbereiche als Sechseck-Embleme, Pracht wächst mit dem Level (Doppelrahmen → Lorbeer →
+  Orbit → Strahlen), Fortschritt läuft am Rahmen; Hintergrund wählbar (Punkte, Sternenhimmel, Nebel, Höhenlinien, Schlicht)
+- ⏳ wartet auf Material: gemalte Motive + Hintergründe (docs/mindmap-motive-und-hintergruende.md) – werden automatisch genutzt
+- ⏳ Nachbessern (ChatGPT „nochmal“): Kämpfer, Tiefe Wurzeln, Zeitlos, Universalgelehrter, Schöpfer – Motiv nicht getroffen
 - ⏳ noch ungenutzt aus dem Grafikpaket: Embleme für Spezialisierungen (12-zukunft) – kommen mit den Spezialisierungen
 - ⏳ später: Spezialisierungen (ab Woche 12) und Meisterklassen (ab Woche 26), Pausenmodus (Urlaub/Krankheit), Reflexionsfragen ab höheren Leveln, wählbare Titel (The Warrior …),
   einmalige Ziele mit Meilensteinen, Trainingsdaten-Import (z. B. Strava)

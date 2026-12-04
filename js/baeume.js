@@ -2,7 +2,7 @@
 // Aufbau wie ein Spiel-Skilltree: Wurzel → Äste (Fähigkeiten) → Ränge darunter; seitlich Zweige mit
 // Abzeichen, die aufeinander aufbauen. Durchgezogene Linie = baut darauf auf, gestrichelt = gehört thematisch dazu.
 import { el, speicher } from './zustand.js';
-import { BAEUME, RAENGE, ABZEICHEN, faehigkeit, symbol, SKILL_STUFEN, emblemName } from './journey.js';
+import { BAEUME, RAENGE, ABZEICHEN, faehigkeit, symbol, SKILL_STUFEN, emblemName, ZIEL_VORLAGEN, istGewohnheit } from './journey.js';
 import { kernEmblem } from './embleme.js';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -127,13 +127,45 @@ export function baumAnsicht(baum, j, { beiKlick }) {
       title: titel, 'aria-label': titel,
       onclick: () => beiKlick(k),
     },
-      k.art === 'wurzel' ? el('span', { class: 'hex' }, html(symbol(k.sym))) : kernEmblem(knotenEmblem(k), { h: GROESSE[k.art], zu: !k.da }),
+      k.art === 'wurzel' ? el('span', { class: 'hex' }, html(symbol(k.sym)))
+        // gesperrt: Emblem bleibt eine Überraschung – nur ein Schloss
+        : k.da ? kernEmblem(knotenEmblem(k), { h: GROESSE[k.art] })
+          : el('span', { class: 'hex gesperrt tb-schloss', style: `--h:${GROESSE[k.art]}px` }, html(symbol('schloss'))),
       k.art === 'kopf' || k.art === 'wurzel' ? el('span', { class: 'tb-name' }, k.name) : null);
   };
 
   return el('div', { class: 'tb-scroll' },
     el('div', { class: 'tb-flaeche', style: `width:${W}px;height:${H}px;--baum:${baum.farbe}` },
       svg, beschriftung, knoten.map(knopf)));
+}
+
+/** Was einen Ast wachsen lässt: eigene Ziele (Haupt- oder Neben-Fähigkeit) und typische Aktivitäten */
+export function astNahrung(skill, ziele) {
+  const eigene = ziele.filter((z) => istGewohnheit(z) && z.faehigkeiten?.includes(skill))
+    .map((z) => ({ z, haupt: z.faehigkeiten[0] === skill }))
+    .sort((a, b) => b.haupt - a.haupt);
+  let typisch = ZIEL_VORLAGEN.filter((v) => v.skills[0] === skill);
+  if (!typisch.length) typisch = ZIEL_VORLAGEN.filter((v) => v.skills.includes(skill));
+  return { eigene, typisch: typisch.map((v) => v.name) };
+}
+
+/** „So wächst der Baum“: welche Aktivität welchen Ast füttert (Laufen → Ausdauer, Krafttraining → Kraft …) */
+export function baumNahrung(baum, ziele) {
+  return el('div', { class: 'tb-nahrung', style: `--baum:${baum.farbe}` },
+    el('h3', {}, `So wächst ${baum.name}`),
+    el('p', { class: 'leise klein-text' }, 'Jede Aktivität stärkt die Fähigkeiten ihres Ziels: die erste (Haupt-Fähigkeit) voll, weitere zur Hälfte. Welche Fähigkeiten ein Ziel trainiert, legst du beim Ziel fest.'),
+    el('ul', {}, baum.aeste.map((ast) => {
+      const f = faehigkeit(ast.skill);
+      const { eigene, typisch } = astNahrung(ast.skill, ziele);
+      return el('li', {},
+        el('span', { class: 'tb-nahrung-ast' }, el('span', { class: 'hex mini' }, html(symbol(ast.skill))), el('b', {}, f.name)),
+        el('span', { class: 'tb-nahrung-chips' },
+          eigene.map(({ z, haupt }) => el('span', {
+            class: `nahrung-chip ${haupt ? 'haupt' : 'neben'}`,
+            title: `${z.name} trainiert ${f.name} als ${haupt ? 'Haupt-Fähigkeit (volle Punkte)' : 'Neben-Fähigkeit (halbe Punkte)'}`,
+          }, z.name, haupt ? null : el('small', {}, ' ½'))),
+          eigene.length ? null : el('span', { class: 'nahrung-leer leise' }, `z. B. ${typisch.slice(0, 3).join(', ')}`)));
+    })));
 }
 
 let gewaehlt = speicher('journey.baum');

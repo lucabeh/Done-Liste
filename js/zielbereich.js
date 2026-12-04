@@ -10,8 +10,9 @@ import {
   bereichSymbol, vorlagenFuerBereich, bereichVorlage, emblemName, BAEUME, baumVon,
 } from './journey.js';
 import { text } from './texte.js';
-import { baumAnsicht, baumZaehler, gewaehlterBaum, waehleBaum } from './baeume.js';
+import { baumAnsicht, baumZaehler, gewaehlterBaum, waehleBaum, baumNahrung, astNahrung } from './baeume.js';
 import { designOrdner, emblemBild, emblemPfad, kernEmblem, buehnenEmblem, seltenheitsPlakette, emblemInfo } from './embleme.js';
+import { hexPunkte, pracht, prachtZiel, prachtBereich, motiv, MM_HINTERGRUENDE, hintergrund } from './mm-embleme.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const zahl = (n) => String(Math.round(n * 10) / 10).replace('.', ',');
@@ -64,6 +65,7 @@ function svgEl(tag, attrs = {}, ...kinder) {
   return e;
 }
 const html = (markup) => { const t = document.createElement('template'); t.innerHTML = markup.trim(); return t.content.firstChild; };
+const f1 = (x) => x.toFixed(1);
 const ereignis = (name, detail) => document.dispatchEvent(detail === undefined ? new Event(name) : new CustomEvent(name, { detail }));
 
 /** Sechseck-Emblem (HTML) mit Symbol; gesperrt = Schloss */
@@ -206,8 +208,10 @@ function mindmap(j) {
       kanten.push(kante({ x: 0, y: 0 }, p, farbe, 'innen'));
       const kinder = ziele.filter((z) => z.eltern_id === w.id);
       for (const k of kinder) kanten.push(kante(p, pos.get(k.id), farbe, 'aussen'));
+      const summe = kinder.reduce((x, z) => x + j.status.get(z.id).level, 0);
+      const stufe = prachtBereich(summe);
       const bk = svgEl('g', {
-        class: 'mm-bereich', transform: `translate(${p.x},${p.y})`, style: `--farbe:${farbe}`,
+        class: `mm-bereich pracht-${stufe}`, transform: `translate(${p.x},${p.y})`, style: `--farbe:${farbe}`,
         tabindex: 0, role: 'button', 'data-bereich': w.id, 'aria-label': `Lebensbereich ${w.name} – öffnen`,
         onclick: () => oeffneBereichSeite(w.id),
         onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); oeffneBereichSeite(w.id); } },
@@ -216,12 +220,13 @@ function mindmap(j) {
         onfocus: (e) => zeigeBereichTip(tip, e.currentTarget, w, kinder, j),
         onblur: () => { tip.hidden = true; },
       },
-        svgEl('circle', { class: 'mm-bereich-glanz', r: 56 }),
-        svgEl('circle', { class: 'mm-bereich-kreis', r: 46 }),
-        svgEl('g', { class: 'mm-sym mm-bereich-sym', transform: 'translate(-11,-31) scale(.92)' }),
-        svgEl('text', { class: 'mm-bereich-text', 'text-anchor': 'middle', dy: 9 }, w.name),
-        kinder.length ? svgEl('text', { class: 'mm-bereich-zahl', 'text-anchor': 'middle', dy: 24 }, `${kinder.length} ${kinder.length === 1 ? 'Ziel' : 'Ziele'}`) : null);
-      bk.querySelector('.mm-bereich-sym').innerHTML = SYMBOL[bereichSymbol(w)] ?? SYMBOL.kompass;
+        svgEl('circle', { class: 'mm-bereich-glanz', r: 62 }),
+        ...pracht(40, stufe),
+        svgEl('polygon', { class: 'mm-bereich-kreis', points: hexPunkte(40) }),
+        svgEl('polygon', { class: 'mm-hex-innen', points: hexPunkte(34) }),
+        motiv(bereichSymbol(w), 34, 'mm-bereich-sym'),
+        svgEl('text', { class: 'mm-bereich-text', 'text-anchor': 'middle', y: 40 + (stufe >= 3 ? 34 : stufe >= 2 ? 26 : 22) }, w.name),
+        kinder.length ? svgEl('text', { class: 'mm-bereich-zahl', 'text-anchor': 'middle', y: 40 + (stufe >= 3 ? 48 : stufe >= 2 ? 40 : 36) }, `${kinder.length} ${kinder.length === 1 ? 'Ziel' : 'Ziele'} · Σ Level ${summe}`) : null);
       knoten.push(bk);
     } else {
       kanten.push(kante({ x: 0, y: 0 }, p, farbe, 'innen'));
@@ -231,11 +236,10 @@ function mindmap(j) {
     const p = pos.get(z.id);
     const s = j.status.get(z.id);
     const farbe = farbeVon(z);
-    const r = 22 + Math.min(10, s.level) * 1.5;
-    const umfang = 2 * Math.PI * (r + 5);
-    const symGroesse = r * 0.95;
+    const r = 24 + Math.min(10, s.level) * 1.4;
+    const stufe = prachtZiel(s.level);
     const knoten1 = svgEl('g', {
-      class: `mm-ziel${z.id === auswahl ? ' gewaehlt' : ''}${s.level >= 5 ? ' leuchtet' : ''}`,
+      class: `mm-ziel pracht-${stufe}${z.id === auswahl ? ' gewaehlt' : ''}${s.level >= 5 ? ' leuchtet' : ''}`,
       transform: `translate(${p.x},${p.y})`, tabindex: 0, role: 'button', 'data-id': z.id,
       'aria-label': `${z.name}, Level ${s.level} – öffnen`, style: `--farbe:${farbe}`,
       onclick: () => oeffneZielSeite(z.id),
@@ -245,19 +249,16 @@ function mindmap(j) {
       onfocus: (e) => zeigeTip(tip, e.currentTarget, z, s),
       onblur: () => { tip.hidden = true; },
     },
-      svgEl('circle', { class: 'mm-halo', r: r + 14 }),
-      svgEl('circle', { class: 'mm-ring-spur', r: r + 5 }),
-      svgEl('circle', {
-        class: 'mm-ring', r: r + 5, transform: 'rotate(-90)',
-        'stroke-dasharray': `${(umfang * s.fortschritt).toFixed(1)} ${umfang.toFixed(1)}`,
-      }),
-      svgEl('circle', { class: 'mm-kern', r }),
-      svgEl('g', { class: 'mm-sym', transform: `translate(${-symGroesse / 2},${-symGroesse / 2}) scale(${symGroesse / 24})` }),
-      svgEl('g', { class: 'mm-abzeichen', transform: `translate(${(r * 0.74).toFixed(1)},${(r * 0.74).toFixed(1)})` },
-        svgEl('circle', { r: 10.5 }),
+      svgEl('circle', { class: 'mm-halo', r: r + 18 }),
+      ...pracht(r, stufe),
+      svgEl('polygon', { class: 'mm-kern', points: hexPunkte(r) }),
+      // Fortschritt zum nächsten Level läuft am Rahmen entlang (oben beginnend)
+      svgEl('polygon', { class: 'mm-ring', points: hexPunkte(r), pathLength: 100, 'stroke-dasharray': `${(s.fortschritt * 100).toFixed(1)} 100` }),
+      motiv(zielSymbol(z), r * 0.95),
+      svgEl('g', { class: 'mm-abzeichen', transform: `translate(0,${f1(r)})` },
+        svgEl('polygon', { points: hexPunkte(10) }),
         svgEl('text', { class: 'mm-level', 'text-anchor': 'middle', dy: 4 }, String(s.level))),
-      svgEl('text', { class: 'mm-name', 'text-anchor': 'middle', y: r + 26 }, z.name));
-    knoten1.querySelector('.mm-sym').innerHTML = SYMBOL[zielSymbol(z)] ?? SYMBOL.funke;
+      svgEl('text', { class: 'mm-name', 'text-anchor': 'middle', y: r + (stufe >= 3 ? 34 : stufe >= 2 ? 28 : 26) }, z.name));
     knoten.push(knoten1);
   }
 
@@ -289,7 +290,11 @@ function mindmap(j) {
         svgEl('circle', { cx: 1.5, cy: 1.5, r: 1.1, class: 'mm-punkt' }))),
     welt);
 
-  const box = el('div', { class: 'mm-box' }, svg, tip,
+  const hg = hintergrund(speicher('journey.hintergrund'));
+  const box = el('div', {
+    class: `mm-box mmhg-${hg.key}${hg.dunkel ? ' mm-dunkel' : ''}`,
+    style: hg.bild ? `--hg-bild:url("${hg.bild}")` : null,
+  }, svg, tip,
     el('div', { class: 'mm-steuerung' },
       el('button', { type: 'button', class: 'mm-zoom', 'aria-label': 'Vergrößern', title: 'Vergrößern', onclick: () => zoome(1.25) }, '+'),
       el('button', { type: 'button', class: 'mm-zoom', 'aria-label': 'Verkleinern', title: 'Verkleinern', onclick: () => zoome(0.8) }, '−'),
@@ -349,7 +354,16 @@ function mindmap(j) {
   }, { passive: false });
   setze();
   return el('div', { class: 'mm-huelle' }, box,
-    el('p', { class: 'mm-hilfe' }, 'Ziehen zum Verschieben · Mausrad zum Zoomen · Klick öffnet Ziel oder Lebensbereich'));
+    el('div', { class: 'mm-fuss' },
+      el('p', { class: 'mm-hilfe' }, 'Ziehen zum Verschieben · Mausrad zum Zoomen · Klick öffnet Ziel oder Lebensbereich'),
+      el('div', { class: 'mm-hg-wahl', role: 'radiogroup', 'aria-label': 'Hintergrund der Mindmap' },
+        el('small', { class: 'leise' }, 'Hintergrund'),
+        MM_HINTERGRUENDE.map((h) => el('button', {
+          type: 'button', role: 'radio', class: `mm-hg-knopf mmhg-${h.key}${h === hg ? ' aktiv' : ''}`,
+          style: h.bild ? `--hg-bild:url("${h.bild}")` : null,
+          'aria-checked': String(h === hg), title: h.name, 'aria-label': h.name,
+          onclick: () => { speicher('journey.hintergrund', h.key); renderZielbereich(); },
+        })))));
 }
 
 function setzeTip(tip, ziel, inhalt) {
@@ -582,7 +596,9 @@ function baeumeKarte(j) {
     el('p', { class: 'tb-legende leise klein-text' },
       el('span', { class: 'tb-leg baut' }), 'baut darauf auf ',
       el('span', { class: 'tb-leg thema' }), 'gehört thematisch dazu ',
-      el('span', { class: 'tb-leg bereit' }), 'als Nächstes erreichbar'),
+      el('span', { class: 'tb-leg bereit' }), 'als Nächstes erreichbar ',
+      el('span', { class: 'tb-leg schloss' }, html(symbol('schloss'))), 'Emblem noch verborgen'),
+    baumNahrung(aktiv, j.ziele ?? []),
     chronik(j));
 }
 
@@ -753,12 +769,13 @@ export function zeigeFaehigkeit(f) {
   const baum = baumVon(f.key);
   zeigeDetail({
     farbe: baum?.farbe,
-    emblemEl: emblemBild(emblemName.faehigkeit(f.key), { klasse: `detail-emblem${s.ep ? '' : ' blass'}` }),
+    emblemEl: s.best >= 1 ? emblemBild(emblemName.faehigkeit(f.key), { klasse: 'detail-emblem' }) : emblem(f.key, { gesperrt: true, klasse: 'gross' }),
     ueber: `Fähigkeit · Baum ${baum?.name ?? ''}`,
     titel: f.name,
     unter: f.beispiele,
     inhalt: [
       ...textBlock(text(`faehigkeit:${f.key}`)),
+      waechstDurch(f),
       el('div', { class: 'kacheln drei detail-kacheln' },
         el('div', { class: 'kachel' }, el('b', {}, ganz(s.wert)), el('span', {}, 'Stärke')),
         el('div', { class: 'kachel' }, el('b', {}, s.ep ? rangName(s.wert) : '–'), el('span', {}, 'Rang')),
@@ -768,6 +785,16 @@ export function zeigeFaehigkeit(f) {
         : el('p', { class: 'leise klein-text' }, 'Noch nicht begonnen – ordne die Fähigkeit einem Ziel zu.'),
     ],
   });
+}
+
+/** „Wächst durch“: eigene Ziele, die diese Fähigkeit trainieren, sonst typische Aktivitäten */
+function waechstDurch(f) {
+  const { eigene, typisch } = astNahrung(f.key, zustand.journey.ziele ?? []);
+  return el('div', { class: 'waechst-durch' },
+    el('small', { class: 'leise' }, 'Wächst durch'),
+    eigene.length
+      ? eigene.map(({ z, haupt }) => el('span', { class: `nahrung-chip ${haupt ? 'haupt' : 'neben'}`, title: haupt ? 'Haupt-Fähigkeit: volle Punkte' : 'Neben-Fähigkeit: halbe Punkte' }, z.name, haupt ? null : el('small', {}, ' ½')))
+      : typisch.map((t) => el('span', { class: 'nahrung-chip vorschlag' }, t)));
 }
 
 /** Rang einer Fähigkeit (Anfänger … Legende) */

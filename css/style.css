@@ -1031,21 +1031,73 @@ body:has(.wird-gezogen) .prio-block.leer .aufgabenliste {
 .mm-ich:not(.mit-klasse) .mm-ich-sym { color: var(--text-2); }
 .mm-ich-text { font-size: 9.5px; letter-spacing: .14em; fill: var(--leise); font-weight: 600; }
 .mm-bereich-glanz { fill: var(--farbe); opacity: .07; }
-.mm-bereich-kreis { fill: color-mix(in srgb, var(--farbe) 15%, var(--flaeche)); stroke: var(--farbe); stroke-width: 1.5; }
-.mm-bereich-text { font-size: 12.5px; fill: var(--text); font-weight: 600; }
-.mm-bereich-zahl { font-size: 10px; fill: var(--leise); }
+.mm-bereich-kreis { fill: color-mix(in srgb, var(--farbe) 16%, var(--flaeche)); stroke: var(--farbe); stroke-width: 2; stroke-linejoin: round; }
+.mm-bereich-text { font-size: 13px; fill: var(--text); font-weight: 600; paint-order: stroke; stroke: var(--flaeche); stroke-width: 4px; stroke-linejoin: round; }
+.mm-bereich-zahl { font-size: 10px; fill: var(--leise); paint-order: stroke; stroke: var(--flaeche); stroke-width: 3px; stroke-linejoin: round; }
+
+/* Hintergründe der Mindmap (Auswahl unter der Karte) */
+.mm-box:not(.mmhg-raster) .mm-grund { display: none; }
+.mm-box.mm-dunkel { --flaeche: #151a23; --flaeche-2: #1e2430; --flaeche-3: #2a3140; --rand: #2a3140; --rand-hell: #3a4252;
+  --text: #F6F5F1; --text-2: #c4c6c8; --leise: #9aa1ab; color: var(--text); }
+.mmhg-schlicht { background: var(--flaeche); }
+.mmhg-sterne {
+  background:
+    radial-gradient(1.2px 1.2px at 22px 34px, #ffffffd0 50%, transparent 52%) 0 0 / 150px 130px,
+    radial-gradient(1px 1px at 96px 82px, #ffffff90 50%, transparent 52%) 0 0 / 150px 130px,
+    radial-gradient(1.6px 1.6px at 60px 20px, #cfe0ffc0 50%, transparent 52%) 0 0 / 230px 190px,
+    radial-gradient(1px 1px at 170px 140px, #ffffff70 50%, transparent 52%) 0 0 / 230px 190px,
+    radial-gradient(ellipse at 50% 42%, #1d2742 0%, #0d111a 78%);
+}
+.mmhg-nebel {
+  background:
+    radial-gradient(ellipse 45% 38% at 22% 28%, #4a356f66, transparent 70%),
+    radial-gradient(ellipse 50% 40% at 80% 70%, #1f5a5a66, transparent 70%),
+    radial-gradient(ellipse 40% 32% at 70% 18%, #6a364a4d, transparent 70%),
+    radial-gradient(1px 1px at 40px 60px, #ffffff80 50%, transparent 52%) 0 0 / 170px 150px,
+    #0f121a;
+}
+.mmhg-linien {
+  background:
+    repeating-radial-gradient(circle at 28% 36%, transparent 0 26px, color-mix(in srgb, var(--rand-hell) 70%, transparent) 26px 27px),
+    var(--flaeche);
+}
+.mm-box.mmhg-linien { background:
+    repeating-radial-gradient(ellipse at 28% 36%, transparent 0 34px, color-mix(in srgb, var(--rand-hell) 55%, transparent) 34px 35px),
+    repeating-radial-gradient(ellipse at 78% 72%, transparent 0 28px, color-mix(in srgb, var(--rand-hell) 40%, transparent) 28px 29px),
+    var(--flaeche); }
+.mm-dunkel[style*="--hg-bild"], .mm-hg-knopf[style*="--hg-bild"] { background: var(--hg-bild) center / cover no-repeat, #0d111a; }
+.mm-fuss { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 14px; }
+.mm-hg-wahl { display: flex; align-items: center; gap: 6px; }
+.mm-hg-knopf { width: 26px; height: 26px; padding: 0; border-radius: 50%; border: 1.5px solid var(--rand-hell); cursor: pointer; }
+.mm-hg-knopf.mmhg-raster { background: radial-gradient(circle, var(--leise) 1px, transparent 1.4px) 0 0 / 7px 7px, var(--flaeche); }
+.mm-hg-knopf.mmhg-sterne { background-size: 60px 50px, 60px 50px, 80px 70px, 80px 70px, auto; }
+.mm-hg-knopf.aktiv { border-color: var(--akzent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--akzent) 35%, transparent); }
+.mm-hg-knopf:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
 .mm-ziel { cursor: pointer; outline: none; }
 .mm-halo { fill: var(--farbe); opacity: 0; transition: opacity .2s; }
 .mm-ziel.leuchtet .mm-halo { opacity: .16; animation: mm-puls 3.4s ease-in-out infinite; }
 .mm-ziel:hover .mm-halo, .mm-ziel:focus-visible .mm-halo { opacity: .3; animation: none; }
 .mm-ring-spur { fill: none; stroke: var(--flaeche-3); stroke-width: 3; }
 .mm-ring { fill: none; stroke: var(--farbe); stroke-width: 3; stroke-linecap: round; }
-.mm-kern { fill: color-mix(in srgb, var(--farbe) 22%, var(--flaeche)); stroke: var(--farbe); stroke-width: 1.5; transition: transform .2s;
-  transform-box: fill-box; transform-origin: center; }
-.mm-ziel:hover .mm-kern, .mm-ziel:focus-visible .mm-kern { transform: scale(1.07); }
-.mm-ziel.gewaehlt .mm-kern { stroke-width: 2.5; }
+.mm-kern { fill: color-mix(in srgb, var(--farbe) 18%, var(--flaeche)); stroke: color-mix(in srgb, var(--farbe) 38%, transparent); stroke-width: 3; stroke-linejoin: round; transition: fill .2s; }
+.mm-ring { stroke-linejoin: round; }
+.mm-ziel:hover .mm-kern, .mm-ziel:focus-visible .mm-kern { fill: color-mix(in srgb, var(--farbe) 32%, var(--flaeche)); }
+.mm-ziel.gewaehlt .mm-kern { stroke: color-mix(in srgb, var(--farbe) 70%, transparent); }
+/* Pracht wie bei den Emblemen: Doppelrahmen → Lorbeer → Orbit → Strahlen */
+.mm-hex-innen { fill: none; stroke: var(--farbe); stroke-opacity: .3; stroke-width: 1; }
+.mm-hex-aussen { fill: none; stroke: var(--farbe); stroke-opacity: .55; stroke-width: 1.2; stroke-linejoin: round; }
+.mm-lorbeer ellipse { fill: color-mix(in srgb, var(--farbe) 45%, transparent); stroke: var(--farbe); stroke-width: .8; }
+.mm-orbit { animation: mm-dreh 60s linear infinite; }
+.mm-orbit circle { fill: none; stroke: var(--farbe); stroke-opacity: .5; stroke-width: 1; stroke-dasharray: 1 5; stroke-linecap: round; }
+.mm-orbit .mm-orbit-punkt { fill: var(--farbe); stroke: none; }
+.mm-strahlen line { stroke: var(--farbe); stroke-width: 1.4; stroke-linecap: round; opacity: .55; }
+.mm-motiv-farbe { fill: var(--farbe); }
+.mm-motiv-licht { opacity: .3; mix-blend-mode: screen; pointer-events: none; }
+.mm-motiv-kunst { pointer-events: none; }
+@keyframes mm-dreh { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .mm-orbit { animation: none; } }
 .mm-sym { color: var(--farbe); fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
-.mm-abzeichen circle { fill: var(--flaeche); stroke: var(--farbe); stroke-width: 1.5; }
+.mm-abzeichen polygon { fill: var(--flaeche); stroke: var(--farbe); stroke-width: 1.5; }
 .mm-level { font-size: 11px; font-weight: 700; fill: var(--text); }
 .mm-name { font-size: 12.5px; fill: var(--text); font-weight: 500; paint-order: stroke; stroke: var(--flaeche); stroke-width: 4px; stroke-linejoin: round; }
 @keyframes mm-puls { 50% { opacity: .32; } }
@@ -1514,6 +1566,30 @@ button.leiste-bereich:hover { background: color-mix(in srgb, var(--farbe) 12%, t
 .tb-leg:first-child { margin-left: 0; }
 .tb-leg.thema { border-top: 1.5px dashed var(--akzent); }
 .tb-leg.bereit { width: 12px; height: 12px; border: 2.5px solid var(--akzent); border-radius: 50%; }
+.tb-leg.schloss { width: 14px; height: 14px; border: 0; color: var(--leise); }
+.tb-leg.schloss .sym { width: 100%; height: 100%; }
+/* gesperrte Knoten: Schloss statt Emblem */
+.tb-knoten .hex.tb-schloss { width: calc(var(--h) * .74); height: calc(var(--h) * .85); }
+.tb-knoten .hex.tb-schloss .sym { width: 40%; height: 40%; }
+.tb-knoten.bereit .hex.tb-schloss { --hex: var(--baum); opacity: .9; }
+/* So wächst der Baum */
+.tb-nahrung { margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: var(--flaeche-2); }
+.tb-nahrung h3 { margin: 0 0 2px; font-size: 15px; }
+.tb-nahrung ul { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
+.tb-nahrung li { display: grid; grid-template-columns: 150px 1fr; align-items: center; gap: 10px; }
+.tb-nahrung-ast { display: flex; align-items: center; gap: 8px; }
+.tb-nahrung-ast .hex { --hex: var(--baum); }
+.tb-nahrung-chips, .waechst-durch { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.waechst-durch { justify-content: center; margin: 2px 0 6px; }
+.waechst-durch > small { margin-right: 2px; }
+.nahrung-chip { display: inline-flex; align-items: baseline; border-radius: 999px; padding: 2px 9px; font-size: 12.5px; line-height: 1.5;
+  border: 1px solid color-mix(in srgb, var(--baum, var(--akzent)) 55%, transparent); color: var(--text); }
+.nahrung-chip.haupt { background: color-mix(in srgb, var(--baum, var(--akzent)) 20%, transparent); font-weight: 600; }
+.nahrung-chip.neben { color: var(--text-2); }
+.nahrung-chip.vorschlag { border-style: dashed; color: var(--leise); }
+.nahrung-chip small { font-size: 11px; color: var(--leise); margin-left: 3px; }
+.nahrung-leer { font-size: 12.5px; font-style: italic; }
+@media (max-width: 560px) { .tb-nahrung li { grid-template-columns: 1fr; gap: 4px; } }
 
 /* farbige Embleme (Bilddateien) */
 .emblem-bild { display: block; aspect-ratio: 4 / 3; object-fit: contain; }
